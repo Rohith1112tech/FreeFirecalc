@@ -91,8 +91,8 @@
   // Primary: Supabase Auth (ff-scrims); Fallback: Server / Netlify Function
   // =========================================================================
 
-  const SUPABASE_URL = "https://fajjslwudnzpvwywotbi.supabase.co";
-  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_iJH3YL62yZSc5yO4U1knFQ_2E-jlwd9";
+  const SUPABASE_URL = "https://ohbuayzqwlgnlwfbyejz.supabase.co";
+  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_qCIdET7oWLO2n63IzpjYUQ_uMPi89YS";
 
   let supabaseClientInstance = null;
   let inMemoryUser = null;
