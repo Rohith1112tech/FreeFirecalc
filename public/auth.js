@@ -345,12 +345,17 @@
       return { success: false, error: "No active Super Admin session. Please log in again." };
     }
 
+    const cfg = resolveSupabaseConfig();
+    if (cfg.misconfigured || !cfg.url || !cfg.key) {
+      return { success: false, error: "Supabase environment is not configured." };
+    }
+
     try {
-      const res = await fetch(`${SUPABASE_URL}/functions/v1/admin-users`, {
+      const res = await fetch(`${cfg.url}/functions/v1/admin-users`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "apikey": SUPABASE_PUBLISHABLE_KEY,
+          "apikey": cfg.key,
           "Authorization": `Bearer ${accessToken}`
         },
         body: JSON.stringify(payload || {})
