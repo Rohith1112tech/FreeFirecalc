@@ -8270,7 +8270,12 @@ async function autoSyncTournamentToDrive({ silent = true } = {}) {
         }
 
         if (casConflict) {
-          if (typeof setSyncStatus === "function") setSyncStatus("failed", `Newer cloud update detected for ${lobbyInfo.label}`);
+          if (autosaveStatusPill && autosaveText) {
+            autosaveStatusPill.classList.remove("syncing-drive", "drive-synced", "saving");
+            autosaveStatusPill.classList.add("sync-conflict");
+            autosaveText.textContent = "SYNC CONFLICT — RE-SYNC NEEDED";
+            autosaveStatusPill.title = `Newer cloud update detected for ${lobbyInfo.label}. Your local edits are preserved.`;
+          }
           return { success: false, conflict: true };
         }
         if (!sbWriteErr) {

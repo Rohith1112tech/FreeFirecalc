@@ -262,6 +262,7 @@ function runVercelShareAndDriveTests() {
   assert(appJs.includes("MAX_SHARE_PARAM_LENGTH = 32768"), "Share param length bound must exist");
   assert(appJs.includes("Unverified shared snapshot — results may have been modified."), "Unverified snapshot notice must exist");
   assert(appJs.includes("Newer cloud update detected"), "Cloud sync conflict check must exist");
+  assert(appJs.includes("SYNC CONFLICT — RE-SYNC NEEDED"), "CAS conflict must update visible autosaveText indicator");
 
   const fnMatch = appJs.match(/function buildSafeDriveTitle[\s\S]*?\n\}/);
   assert(fnMatch, "buildSafeDriveTitle helper must exist");
