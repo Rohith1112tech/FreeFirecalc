@@ -6,7 +6,7 @@
   "framework": null,
   "rewrites": [
     { "source": "/oauth2callback", "destination": "/index.html" },
-    { "source": "/((?!admin\\.html|admin\\.js|auth\\.js|app\\.js|style\\.css|styles/.*|assets/.*).*)", "destination": "/index.html" }
+    { "source": "/((?!admin\\.html|admin\\.js|auth\\.js|app\\.js|env\\.js|style\\.css|styles/.*|assets/.*).*)", "destination": "/index.html" }
   ],
   "headers": [
     {

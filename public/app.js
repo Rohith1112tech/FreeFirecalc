@@ -6353,9 +6353,13 @@ const LZString = (function() {
     return idx === -1 ? 0 : idx;
   }
 
-  function decompress(input) {
+  function decompress(input, maxOutputChars) {
     if (input == null) return "";
     if (input === "") return null;
+    const outputLimit = Number.isFinite(Number(maxOutputChars)) && Number(maxOutputChars) > 0
+      ? Number(maxOutputChars)
+      : 0;
+    let totalOutputChars = 0;
     let dictionary = [],
         next,
         enlargeIn = 4,
@@ -6501,6 +6505,10 @@ const LZString = (function() {
           return null;
         }
       }
+      totalOutputChars += entry.length;
+      if (outputLimit && totalOutputChars > outputLimit) {
+        return null;
+      }
       result.push(entry);
 
       dictionary[dictSize++] = w + entry.charAt(0);
@@ -6639,12 +6647,22 @@ function decompressTournamentState(param) {
   try {
     let jsonStr = "";
     if (param.startsWith("l:")) {
-      jsonStr = LZString.decompressFromEncodedURIComponent(param.slice(2));
+      jsonStr = LZString.decompressFromEncodedURIComponent(param.slice(2), MAX_SHARE_JSON_LENGTH);
+    } else if (param.startsWith("r:")) {
+      const raw = param.slice(2);
+      let b64 = raw.replace(/-/g, "+").replace(/_/g, "/");
+      while (b64.length % 4 !== 0) b64 += "=";
+      const binary = atob(b64);
+      if (binary.length > MAX_SHARE_JSON_LENGTH) {
+        console.warn("Rejected oversized decoded share payload.");
+        return null;
+      }
+      const escaped = Array.from(binary).map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2)).join("");
+      jsonStr = decodeURIComponent(escaped);
     } else {
-      jsonStr = LZString.decompressFromEncodedURIComponent(param);
+      jsonStr = LZString.decompressFromEncodedURIComponent(param, MAX_SHARE_JSON_LENGTH);
       if (!jsonStr) {
-        const raw = param.startsWith("r:") ? param.slice(2) : param;
-        let b64 = raw.replace(/-/g, "+").replace(/_/g, "/");
+        let b64 = param.replace(/-/g, "+").replace(/_/g, "/");
         while (b64.length % 4 !== 0) b64 += "=";
         const binary = atob(b64);
         if (binary.length > MAX_SHARE_JSON_LENGTH) {
@@ -8182,31 +8200,46 @@ async function autoSyncTournamentToDrive({ silent = true } = {}) {
     // 0. Primary Authenticated Cloud Route: Supabase Postgres (`lobby_states`)
     if (sbSyncClient && sbSyncUser) {
       try {
-        // Optimistic conflict check: never silently overwrite newer cloud state from another device
+        // Atomic Compare-and-Set (CAS): update only if remote updated_at matches expectedAt
         const expectedAt = lastSupabaseSyncSentAt[lobbyId] || null;
-        if (expectedAt) {
-          const { data: remoteRow } = await sbSyncClient
-            .from("lobby_states")
-            .select("updated_at")
-            .eq("lobby_id", lobbyId)
-            .maybeSingle();
-          if (remoteRow && remoteRow.updated_at && new Date(remoteRow.updated_at).getTime() > new Date(expectedAt).getTime()) {
-            if (typeof setSyncStatus === "function") setSyncStatus("failed", `Newer cloud update detected for ${lobbyInfo.label}`);
-            return { success: false, conflict: true, remoteUpdatedAt: remoteRow.updated_at };
-          }
-        }
-        lastSupabaseSyncSentAt[lobbyId] = backupData.savedAt;
-        const { error: sbUpsertErr } = await sbSyncClient.from("lobby_states").upsert({
-          lobby_id: lobbyId,
+        let sbWriteErr = null;
+        let casConflict = false;
+        const rowPayload = {
           tournament_title: state.tournamentTitle || lobbyInfo.label,
           total_matches: parseInt(state.totalMatches, 10) || 3,
           state_json: backupData,
           updated_by: sbSyncUser.id || null,
           updated_by_username: sbSyncUser.username || null,
           updated_at: backupData.savedAt
-        }, { onConflict: "lobby_id" });
+        };
 
-        if (!sbUpsertErr) {
+        if (expectedAt) {
+          const { data: updatedRows, error: updErr } = await sbSyncClient
+            .from("lobby_states")
+            .update(rowPayload)
+            .eq("lobby_id", lobbyId)
+            .eq("updated_at", expectedAt)
+            .select("updated_at");
+          sbWriteErr = updErr;
+          if (!updErr && (!Array.isArray(updatedRows) || updatedRows.length === 0)) {
+            casConflict = true;
+          }
+        } else {
+          const { error: insErr } = await sbSyncClient
+            .from("lobby_states")
+            .insert({ lobby_id: lobbyId, ...rowPayload });
+          sbWriteErr = insErr;
+          if (insErr && insErr.code === "23505") {
+            casConflict = true;
+          }
+        }
+
+        if (casConflict) {
+          if (typeof setSyncStatus === "function") setSyncStatus("failed", `Newer cloud update detected for ${lobbyInfo.label}`);
+          return { success: false, conflict: true };
+        }
+        if (!sbWriteErr) {
+          lastSupabaseSyncSentAt[lobbyId] = backupData.savedAt;
           const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
           if (autosaveStatusPill && autosaveText) {
             autosaveStatusPill.classList.remove("syncing-drive", "saving");
@@ -8219,7 +8252,7 @@ async function autoSyncTournamentToDrive({ silent = true } = {}) {
             return { success: true, method: "supabase" };
           }
         } else {
-          console.warn("[Supabase Sync Notice]:", sbUpsertErr.message);
+          console.warn("[Supabase Sync Notice]:", sbWriteErr.message);
         }
       } catch (sbSyncErr) {
         console.warn("[Supabase Sync Notice]:", sbSyncErr.message);

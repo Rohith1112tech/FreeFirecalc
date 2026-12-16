@@ -273,6 +273,59 @@ function runVercelShareAndDriveTests() {
 
   execSync("node --check app.js && node --check auth.js && node --check admin.js", { stdio: "pipe" });
   console.log("✓ Vercel routing/CSP, Share bounds, Safe Drive filename & sync conflict guards verified.");
+
+  // 6. Phase 8C: Staging fail-closed build & runtime env isolation
+  let stagingMissingFailed = false;
+  try {
+    execSync("node scripts/build.js", {
+      stdio: "pipe",
+      env: { ...process.env, JSE_ENV: "staging", JSE_SUPABASE_URL: "", JSE_SUPABASE_PUBLISHABLE_KEY: "" }
+    });
+  } catch (_) {
+    stagingMissingFailed = true;
+  }
+  assert(stagingMissingFailed, "Staging build must fail closed when JSE_SUPABASE_URL is missing");
+
+  let stagingProdRefFailed = false;
+  try {
+    execSync("node scripts/build.js", {
+      stdio: "pipe",
+      env: {
+        ...process.env,
+        JSE_ENV: "staging",
+        JSE_SUPABASE_URL: "https://ohbuayzqwlgnlwfbyejz.supabase.co",
+        JSE_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test"
+      }
+    });
+  } catch (_) {
+    stagingProdRefFailed = true;
+  }
+  assert(stagingProdRefFailed, "Staging build must refuse production project ref");
+
+  const envSandbox = {
+    __JSE_ENV__: { environment: "staging", supabaseUrl: "https://ohbuayzqwlgnlwfbyejz.supabase.co", supabasePublishableKey: "k" },
+    location: { origin: "https://staging.example", port: "", hostname: "staging.example" },
+    supabase: { createClient: () => { throw new Error("Must not initialize production client in staging"); } },
+    document: { getElementById: () => null }
+  };
+  envSandbox.window = envSandbox;
+  envSandbox.globalThis = envSandbox;
+  vm.runInNewContext(authJs, envSandbox);
+  assert.strictEqual(envSandbox.JSEAuth.getSupabaseClient(), null, "auth.js must fail closed if staging config points to production");
+
+  // 7. Phase 8C: In-loop bounded LZString decompression & Atomic CAS sync
+  const lzMatch = appJs.match(/const LZString = \(function\(\) \{[\s\S]*?\n\}\)\(\);/);
+  assert(lzMatch, "LZString module must exist in app.js");
+  const lzCtx = {};
+  vm.runInNewContext(lzMatch[0].replace(/^const LZString =/, "var LZString ="), lzCtx);
+  const bigCompressed = lzCtx.LZString.compressToEncodedURIComponent("A".repeat(150000));
+  assert.strictEqual(
+    lzCtx.LZString.decompressFromEncodedURIComponent(bigCompressed, 131072),
+    null,
+    "LZString decompression must abort mid-stream when output exceeds 131072 chars"
+  );
+  assert(appJs.includes('.eq("updated_at", expectedAt)'), "Supabase sync must use atomic compare-and-set on updated_at");
+  console.log("✓ Staging fail-closed env, bounded LZString decompression & atomic CAS sync verified.");
 }
 
 Promise.all([runConcurrencyTests(), runCorsTests(), runLogoutRoutingTest()])
