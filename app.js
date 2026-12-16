@@ -723,7 +723,7 @@ function enforceLobbyReadOnlyState() {
   }
 
   if (matchTeamsGridContainer && typeof matchTeamsGridContainer.querySelectorAll === "function") {
-    matchTeamsGridContainer.querySelectorAll("select, input").forEach((el) => {
+    matchTeamsGridContainer.querySelectorAll("select, input, .btn-kill-step").forEach((el) => {
       el.disabled = !editable;
     });
   }
@@ -732,6 +732,7 @@ function enforceLobbyReadOnlyState() {
     "btn-save-match-data",
     "auto-match-paste-input",
     "btn-parse-auto-match",
+    "btn-apply-auto-match",
     "btn-auto-sample-table",
     "btn-clear-auto-match",
     "btn-quick-fill-scores",
@@ -2183,6 +2184,10 @@ function bindEvents() {
   if (btnParseAutoMatch) {
     btnParseAutoMatch.addEventListener("click", handleParseAndSaveAutoMatch);
   }
+  const btnApplyAutoMatch = document.getElementById("btn-apply-auto-match");
+  if (btnApplyAutoMatch) {
+    btnApplyAutoMatch.addEventListener("click", handleApplyReviewedAutoMatch);
+  }
   if (btnAutoSampleTable) {
     btnAutoSampleTable.addEventListener("click", handleLoadSampleTable);
   }
@@ -2551,8 +2556,8 @@ function renderMatchSelectors() {
     // Dropdown Option
     const option = document.createElement("option");
     option.value = i;
-    const prefix = isAuto ? "⚡ Auto Match" : "Match";
-    option.textContent = `${prefix} ${matchNum} ${isSaved ? "(Saved ✓)" : "(Pending)"}`;
+    const prefix = isAuto ? "Auto Match" : "Match";
+    option.textContent = `${prefix} ${matchNum} ${isSaved ? "(Saved)" : "(Pending)"}`;
     if (i === state.selectedMatchIndex) option.selected = true;
     matchSelectDropdown.appendChild(option);
 
@@ -2561,23 +2566,36 @@ function renderMatchSelectors() {
     tabBtn.type = "button";
     tabBtn.className = `match-tab-btn ${i === state.selectedMatchIndex ? "active" : ""} ${isSaved ? "saved" : ""}`;
     tabBtn.dataset.index = i;
-    
-    const label = isAuto ? `⚡ AUTO MATCH ${matchNum}` : `MATCH ${matchNum}`;
-    let tabContent = `
-      <span class="tab-status-dot"></span>
-      <span>${label}</span>
-    `;
-    if (isSaved) {
-      tabContent += `<span class="tab-edit-pill">SAVED ✓</span>`;
-    }
+    tabBtn.setAttribute("role", "tab");
+    tabBtn.setAttribute("aria-selected", i === state.selectedMatchIndex ? "true" : "false");
 
-    tabBtn.innerHTML = tabContent;
+    const dotSpan = document.createElement("span");
+    dotSpan.className = "tab-status-dot";
+    dotSpan.setAttribute("aria-hidden", "true");
+    tabBtn.appendChild(dotSpan);
+
+    const textSpan = document.createElement("span");
+    textSpan.textContent = `Match ${matchNum}`;
+    tabBtn.appendChild(textSpan);
+
+    if (isSaved) {
+      const pillSpan = document.createElement("span");
+      pillSpan.className = "tab-edit-pill";
+      pillSpan.textContent = "Saved";
+      tabBtn.appendChild(pillSpan);
+    }
 
     tabBtn.addEventListener("click", () => {
       selectMatch(i);
     });
 
     matchTabsContainer.appendChild(tabBtn);
+  }
+
+  const subtitleEl = document.getElementById("scoring-match-subtitle");
+  if (subtitleEl) {
+    const savedCount = Array.isArray(state.matches) ? state.matches.filter((m) => m && m.isSaved).length : 0;
+    subtitleEl.textContent = `Match ${state.selectedMatchIndex + 1} of ${state.totalMatches} · ${savedCount} / ${state.totalMatches} saved`;
   }
 
   if (isAuto) {
@@ -2609,10 +2627,10 @@ function updateAutoMatchView() {
   const matchData = state.matches[state.selectedMatchIndex];
 
   if (autoPasteTitle) {
-    autoPasteTitle.textContent = `AUTO MATCH ${matchNum} DATA (PASTE TABLE)`;
+    autoPasteTitle.textContent = `Auto-paste Match ${matchNum} results`;
   }
   if (btnParseAutoMatchText) {
-    btnParseAutoMatchText.textContent = `PARSE & SAVE MATCH ${matchNum}`;
+    btnParseAutoMatchText.textContent = `Review Match ${matchNum} results`;
   }
 
   if (autoMatchAlert) {
@@ -2848,16 +2866,83 @@ function parseMatchResultsTable(text, targetMatchNum = null) {
 /**
  * Handle Parse and Save Auto Match Data
  */
+let pendingAutoMatchReview = null;
+
+function renderAutoMatchReviewSummary(review) {
+  if (typeof document === "undefined") return;
+  const summaryEl = document.getElementById("auto-match-review-summary");
+  if (!summaryEl) return;
+  summaryEl.innerHTML = "";
+
+  const pills = [
+    { text: `${review.matchedCount} matched`, cls: "jse-review-pill" }
+  ];
+  if (review.unmatchedRows.length > 0) {
+    pills.push({ text: `${review.unmatchedRows.length} unmatched`, cls: "jse-review-pill jse-review-pill--warn" });
+  }
+  if (review.duplicateTeams.length > 0) {
+    pills.push({ text: `${review.duplicateTeams.length} duplicate team(s)`, cls: "jse-review-pill jse-review-pill--err" });
+  }
+  if (review.duplicatePlacements.length > 0) {
+    pills.push({ text: `Duplicate rank: ${review.duplicatePlacements.map((p) => `#${p}`).join(", ")}`, cls: "jse-review-pill jse-review-pill--err" });
+  }
+  if (review.willOverwrite) {
+    pills.push({ text: "Overwrites saved match", cls: "jse-review-pill jse-review-pill--warn" });
+  }
+
+  pills.forEach((p) => {
+    const span = document.createElement("span");
+    span.className = p.cls;
+    span.textContent = p.text;
+    summaryEl.appendChild(span);
+  });
+}
+
+function renderAutoMatchReviewRows(review) {
+  if (!autoMatchPreviewWrap || !autoPreviewTbody) return;
+  autoPreviewTbody.innerHTML = "";
+  review.previewRows.forEach((row) => {
+    const tr = document.createElement("tr");
+
+    const statusTd = document.createElement("td");
+    statusTd.textContent = row.status;
+
+    const teamTd = document.createElement("td");
+    teamTd.textContent = row.teamName;
+
+    const posTd = document.createElement("td");
+    posTd.textContent = row.placement ? `#${row.placement}` : "--";
+
+    const placeTd = document.createElement("td");
+    placeTd.textContent = String(row.placePts);
+
+    const killsTd = document.createElement("td");
+    killsTd.textContent = String(row.kills);
+
+    const totalTd = document.createElement("td");
+    totalTd.textContent = String(row.totalPts);
+
+    tr.appendChild(statusTd);
+    tr.appendChild(teamTd);
+    tr.appendChild(posTd);
+    tr.appendChild(placeTd);
+    tr.appendChild(killsTd);
+    tr.appendChild(totalTd);
+    autoPreviewTbody.appendChild(tr);
+  });
+  autoMatchPreviewWrap.style.display = "block";
+}
+
 function handleParseAndSaveAutoMatch() {
   if (!canEditLobby(state.activeLobby)) {
-    showAutoMatchFeedback("🔒 View-only lobby: switch to your assigned lobby to import match data.", "error");
+    showAutoMatchFeedback("View-only lobby: switch to your assigned lobby to import match data.", "error");
     return;
   }
   if (!autoMatchPasteInput) return;
   const rawText = autoMatchPasteInput.value.trim();
 
   if (!rawText) {
-    showAutoMatchFeedback("⚠️ Please paste the match results table text in the box above.", "error");
+    showAutoMatchFeedback("Please paste the match results table text in the box above.", "error");
     autoMatchPasteInput.focus();
     return;
   }
@@ -2866,24 +2951,125 @@ function handleParseAndSaveAutoMatch() {
   const matchNum = matchIdx + 1;
   const parseResult = parseMatchResultsTable(rawText, matchNum);
   if (!parseResult.success) {
-    showAutoMatchFeedback(`❌ Parse Error: ${parseResult.error}`, "error");
+    pendingAutoMatchReview = null;
+    if (autoMatchPreviewWrap) autoMatchPreviewWrap.style.display = "none";
+    showAutoMatchFeedback(`Parse error: ${parseResult.error}`, "error");
     return;
   }
 
   const parsedRows = parseResult.rows;
   const currentMatch = state.matches[matchIdx];
-
   if (!currentMatch) {
-    showAutoMatchFeedback("⚠️ Match index not found.", "error");
+    showAutoMatchFeedback("Match index not found.", "error");
     return;
   }
 
   const norm = (s) => (s || "").toUpperCase().replace(/[\s\-_]+/g, "");
-
-  // If tournament teams in state.teams are empty, placeholders, or fewer than parsed:
   const isDefaultTeams = !state.teams || state.teams.length === 0 || state.teams.every((t) => !t || t.trim() === "" || /^Team\s+\d+$/i.test(t));
-  if (isDefaultTeams) {
-    state.teams = parsedRows.map((r) => r.teamName);
+
+  // Analyze duplicates, unmatched teams, and duplicate placements before applying
+  const seenTeamKeys = new Set();
+  const duplicateTeams = [];
+  const placementCounts = {};
+  const duplicatePlacements = [];
+
+  parsedRows.forEach((r) => {
+    const key = norm(r.teamName);
+    if (seenTeamKeys.has(key) && !duplicateTeams.includes(r.teamName)) {
+      duplicateTeams.push(r.teamName);
+    }
+    seenTeamKeys.add(key);
+
+    if (r.placement) {
+      placementCounts[r.placement] = (placementCounts[r.placement] || 0) + 1;
+      if (placementCounts[r.placement] === 2) {
+        duplicatePlacements.push(r.placement);
+      }
+    }
+  });
+
+  const registeredKeys = new Set((state.teams || []).filter((t) => t && t.trim()).map((t) => norm(t)));
+  const unmatchedRows = isDefaultTeams
+    ? []
+    : parsedRows.filter((r) => !registeredKeys.has(norm(r.teamName)));
+
+  const matchedCount = parsedRows.length - unmatchedRows.length;
+  const previewRows = parsedRows.map((r) => {
+    const isMatched = isDefaultTeams || registeredKeys.has(norm(r.teamName));
+    const isDupRank = duplicatePlacements.includes(r.placement);
+    const placePts = getPlacementPoints(r.placement);
+    const kills = Math.max(0, parseInt(r.kills, 10) || 0);
+    return {
+      status: isDupRank ? "Conflict" : (isMatched ? "Matched" : "Unmatched"),
+      teamName: r.teamName,
+      placement: r.placement,
+      placePts,
+      kills,
+      totalPts: placePts + kills
+    };
+  });
+
+  const review = {
+    matchIdx,
+    matchNum,
+    parsedRows,
+    isDefaultTeams,
+    matchedCount,
+    unmatchedRows,
+    duplicateTeams,
+    duplicatePlacements,
+    willOverwrite: Boolean(currentMatch.isSaved),
+    previewRows
+  };
+  pendingAutoMatchReview = review;
+
+  renderAutoMatchReviewSummary(review);
+  renderAutoMatchReviewRows(review);
+
+  const applyBtn = document.getElementById("btn-apply-auto-match");
+  const hasBlockingIssues = duplicatePlacements.length > 0 || duplicateTeams.length > 0 || matchedCount === 0;
+  if (applyBtn) {
+    applyBtn.disabled = hasBlockingIssues;
+  }
+
+  if (duplicatePlacements.length > 0) {
+    showAutoMatchFeedback(`Duplicate placements detected (${duplicatePlacements.map((p) => `#${p}`).join(", ")}). Fix placements before applying.`, "error");
+  } else if (duplicateTeams.length > 0) {
+    showAutoMatchFeedback(`Duplicate team entries detected (${duplicateTeams.join(", ")}). Remove duplicates before applying.`, "error");
+  } else if (unmatchedRows.length > 0) {
+    showAutoMatchFeedback(`Review ready: ${matchedCount} matched, ${unmatchedRows.length} unmatched (${unmatchedRows.map((u) => u.teamName).join(", ")}). Unmatched teams will not be silently assigned.`, "warning");
+  } else {
+    showAutoMatchFeedback(`Review ready for Match ${matchNum}: ${matchedCount} team(s) matched. Click "Apply & save match" to confirm.`, "success");
+  }
+}
+
+function handleApplyReviewedAutoMatch() {
+  if (!canEditLobby(state.activeLobby)) {
+    showAutoMatchFeedback("View-only lobby: switch to your assigned lobby to import match data.", "error");
+    return;
+  }
+  const review = pendingAutoMatchReview;
+  if (!review || review.matchIdx !== state.selectedMatchIndex) {
+    showAutoMatchFeedback("Please click Review results first to inspect parsed rows.", "error");
+    return;
+  }
+  if (review.duplicatePlacements.length > 0 || review.duplicateTeams.length > 0 || review.matchedCount === 0) {
+    showAutoMatchFeedback("Cannot apply: resolve duplicate placements, duplicate teams, or unmatched rows first.", "error");
+    return;
+  }
+
+  const currentMatch = state.matches[review.matchIdx];
+  if (!currentMatch) return;
+
+  if (currentMatch.isSaved && typeof confirm === "function") {
+    if (!confirm(`Match ${review.matchNum} already has saved scores. Overwrite with reviewed auto-paste results?`)) {
+      return;
+    }
+  }
+
+  const norm = (s) => (s || "").toUpperCase().replace(/[\s\-_]+/g, "");
+  if (review.isDefaultTeams) {
+    state.teams = review.parsedRows.map((r) => r.teamName);
     state.matches.forEach((m) => {
       m.teamData = state.teams.map((name) => ({
         teamName: name,
@@ -2892,45 +3078,32 @@ function handleParseAndSaveAutoMatch() {
         minus: 0
       }));
     });
-  } else {
-    parsedRows.forEach((r) => {
-      const exists = state.teams.some((t) => norm(t) === norm(r.teamName));
-      if (!exists) {
-        const emptyIdx = state.teams.findIndex((t) => !t || !t.trim());
-        if (emptyIdx !== -1) {
-          state.teams[emptyIdx] = r.teamName;
-        } else if (state.teams.length < 12) {
-          state.teams.push(r.teamName);
-        }
-      }
-    });
   }
 
   currentMatch.teamData = state.teams.map((teamName) => {
-    const row = parsedRows.find((r) => norm(r.teamName) === norm(teamName));
+    const row = review.parsedRows.find((r) => norm(r.teamName) === norm(teamName));
     if (row) {
       return {
         teamName,
         placement: row.placement,
-        kills: row.kills,
-        minus: 0
-      };
-    } else {
-      return {
-        teamName,
-        placement: "",
-        kills: 0,
+        kills: Math.max(0, parseInt(row.kills, 10) || 0),
         minus: 0
       };
     }
+    return {
+      teamName,
+      placement: "",
+      kills: 0,
+      minus: 0
+    };
   });
 
   currentMatch.isSaved = true;
+  pendingAutoMatchReview = null;
 
-  // Re-render UI & components
   renderAutoMatchPreview(currentMatch.teamData);
   renderMatchSelectors();
-  renderMatchTeamForms(); // Keep manual form synchronized!
+  renderMatchTeamForms();
   updateProgressBadge();
   renderLeaderboardRows();
   renderMatrixTable();
@@ -2939,10 +3112,8 @@ function handleParseAndSaveAutoMatch() {
   }
   saveState();
 
-  showAutoMatchFeedback(`✅ Match ${matchNum} parsed and saved successfully! Scores sent to Leaderboard.`, "success");
-
-  // Automatic Google Sheets & Drive Sync
-  syncMatchScoresToGoogleSheets(matchNum, currentMatch.teamData, { silent: false, lobbyId: state.activeLobby }).catch(console.warn);
+  showAutoMatchFeedback(`Match ${review.matchNum} applied and saved. Standings updated.`, "success");
+  syncMatchScoresToGoogleSheets(review.matchNum, currentMatch.teamData, { silent: false, lobbyId: state.activeLobby }).catch(console.warn);
   autoSyncTournamentToDrive({ silent: true }).catch(console.warn);
 }
 
@@ -3024,32 +3195,27 @@ function updateActiveMatchBanner() {
   const isSaved = matchData && matchData.isSaved;
 
   if (isSaved) {
-    // Prompt 7 Edit Mode
-    if (activeMatchTitleText) activeMatchTitleText.textContent = `CORRECTING DATA: MATCH ${matchNum}`;
+    if (activeMatchTitleText) activeMatchTitleText.textContent = `Editing Match ${matchNum}`;
     if (activeMatchStatusPill) {
-      activeMatchStatusPill.textContent = "✏️ EDIT MODE (SAVED ✓)";
+      activeMatchStatusPill.textContent = "Edit mode (Saved)";
       activeMatchStatusPill.className = "match-status-pill editing";
     }
     if (activeMatchBanner) activeMatchBanner.classList.add("editing-saved-match");
     if (matchEditBanner) matchEditBanner.style.display = "flex";
 
-    // Change Save button visual cue to Update & Recalculate
     if (btnSaveMatchData) btnSaveMatchData.classList.add("btn-edit-mode");
-    if (saveMatchBtnText) saveMatchBtnText.textContent = "UPDATE & RECALCULATE MATCH SCORES";
-    if (saveMatchBtnIcon) saveMatchBtnIcon.textContent = "⚡";
+    if (saveMatchBtnText) saveMatchBtnText.textContent = "Update match";
   } else {
-    // Standard Pending Data Entry
-    if (activeMatchTitleText) activeMatchTitleText.textContent = `ENTERING DATA: MATCH ${matchNum}`;
+    if (activeMatchTitleText) activeMatchTitleText.textContent = `Entering Match ${matchNum}`;
     if (activeMatchStatusPill) {
-      activeMatchStatusPill.textContent = "STATUS: PENDING";
+      activeMatchStatusPill.textContent = "Pending";
       activeMatchStatusPill.className = "match-status-pill";
     }
     if (activeMatchBanner) activeMatchBanner.classList.remove("editing-saved-match");
     if (matchEditBanner) matchEditBanner.style.display = "none";
 
     if (btnSaveMatchData) btnSaveMatchData.classList.remove("btn-edit-mode");
-    if (saveMatchBtnText) saveMatchBtnText.textContent = "SAVE MATCH DATA";
-    if (saveMatchBtnIcon) saveMatchBtnIcon.textContent = "💾";
+    if (saveMatchBtnText) saveMatchBtnText.textContent = "Save match";
   }
 }
 
@@ -3088,16 +3254,40 @@ function triggerLiveMatchAutoSave() {
 /**
  * Render Team Forms for the selected match with Player Roster hints (Prompt 2 & 3)
  */
+// UI-only expanded player elimination rows (kept separate from match scoring data)
+const expandedMatchPlayerRows = new Set();
+
+function toggleMatchPlayerDetails(teamIdx, forceState) {
+  if (typeof document === "undefined") return;
+  const next = typeof forceState === "boolean" ? forceState : !expandedMatchPlayerRows.has(teamIdx);
+  if (next) expandedMatchPlayerRows.add(teamIdx);
+  else expandedMatchPlayerRows.delete(teamIdx);
+
+  const panel = document.getElementById(`match-players-${teamIdx}`);
+  const btn = document.getElementById(`btn-match-players-${teamIdx}`);
+  if (panel && panel.classList) panel.classList.toggle("collapsed", !next);
+  if (btn) btn.setAttribute("aria-expanded", next ? "true" : "false");
+}
+
+function updateMatchCompletionStatus() {
+  if (typeof document === "undefined") return;
+  const infoEl = document.getElementById("save-status-info");
+  const currentMatch = state.matches && state.matches[state.selectedMatchIndex];
+  if (!infoEl || !currentMatch) return;
+  const totalTeams = state.teams.length;
+  const placed = (currentMatch.teamData || []).filter(
+    (t) => t && t.placement !== "" && t.placement !== null && t.placement !== undefined
+  ).length;
+  const matchNum = state.selectedMatchIndex + 1;
+  infoEl.textContent = `Match ${matchNum} · ${placed} / ${totalTeams} placements assigned`;
+}
+
 function renderMatchTeamForms() {
   matchTeamsGridContainer.innerHTML = "";
   const currentMatch = state.matches[state.selectedMatchIndex];
   if (!currentMatch) return;
 
   const totalTeamsCount = state.teams.length;
-  const halfRows = Math.max(1, Math.ceil(totalTeamsCount / 2));
-  if (matchTeamsGridContainer.style && typeof matchTeamsGridContainer.style.setProperty === "function") {
-    matchTeamsGridContainer.style.setProperty("--match-col-rows", String(halfRows));
-  }
 
   state.teams.forEach((teamName, teamIdx) => {
     const slotNumber = String(teamIdx + 1).padStart(2, "0");
@@ -3109,66 +3299,65 @@ function renderMatchTeamForms() {
 
     const score = calculateTeamMatchScore(existing.placement, existing.kills, existing.minus);
     const roster = (state.teamRosters && state.teamRosters[teamIdx]) ? state.teamRosters[teamIdx].filter((p) => p && p.trim()) : [];
+    const isPlayersExpanded = expandedMatchPlayerRows.has(teamIdx);
 
-    const card = document.createElement("div");
-    card.className = "match-team-form-card";
-    card.dataset.teamIndex = teamIdx;
+    const row = document.createElement("div");
+    row.className = "match-team-form-card";
+    row.dataset.teamIndex = teamIdx;
 
-    // Card Header: Team Name, Mini Badge, and Live Points Formula Preview
-    const cardHeader = document.createElement("div");
-    cardHeader.className = "card-team-header";
+    // 1. Slot Cell
+    const slotCell = document.createElement("div");
+    slotCell.className = "jse-score-slot-cell";
+    const slotBadge = document.createElement("span");
+    slotBadge.className = "jse-score-slot-badge";
+    slotBadge.textContent = `#${slotNumber}`;
+    slotCell.appendChild(slotBadge);
+    row.appendChild(slotCell);
 
-    const metaGroup = document.createElement("div");
-    metaGroup.className = "team-meta-group";
-    metaGroup.innerHTML = `
-      <span class="team-mini-badge">#${slotNumber}</span>
-      <span class="team-label-name">${escapeHtml(teamName)}</span>
-    `;
+    // 2. Team Name + Booyah Badge Cell
+    const teamCell = document.createElement("div");
+    teamCell.className = "jse-score-team-cell";
+    const nameRow = document.createElement("div");
+    nameRow.className = "jse-score-team-name-row";
 
-    const minusPreview = score.minusPoints > 0 ? ` - ${score.minusPoints} Minus` : "";
-    const ptsPreview = document.createElement("div");
-    ptsPreview.className = "team-pts-preview";
-    ptsPreview.id = `pts-preview-${teamIdx}`;
-    ptsPreview.innerHTML = `PTS: <b id="pts-val-${teamIdx}">${score.totalPoints}</b> <span style="font-size:0.75rem;opacity:0.85;margin-left:4px;">(${score.placementPoints} Place + ${score.killPoints} Kills${minusPreview})</span>`;
+    const nameSpan = document.createElement("span");
+    nameSpan.className = "jse-score-team-name";
+    nameSpan.textContent = teamName;
+    nameSpan.title = teamName;
+    nameRow.appendChild(nameSpan);
 
-    cardHeader.appendChild(metaGroup);
-    cardHeader.appendChild(ptsPreview);
-    card.appendChild(cardHeader);
+    const booyahTag = document.createElement("span");
+    booyahTag.id = `booyah-tag-${teamIdx}`;
+    booyahTag.className = "jse-booyah-tag";
+    booyahTag.textContent = "Booyah";
+    booyahTag.style.display = Number(existing.placement) === 1 ? "inline-flex" : "none";
+    nameRow.appendChild(booyahTag);
 
-    // Player Roster Bar (helps admin quickly identify which squad/players are playing)
-    if (roster.length > 0) {
-      const playersBar = document.createElement("div");
-      playersBar.className = "card-team-players-bar";
-      playersBar.innerHTML = `<span class="roster-prefix-tag">ROSTER:</span>` +
-        roster.map((p) => `<span class="roster-player-chip">👤 ${escapeHtml(p)}</span>`).join("");
-      card.appendChild(playersBar);
-    }
+    teamCell.appendChild(nameRow);
+    row.appendChild(teamCell);
 
-    // Card Inputs Row: Placement select (1 to totalTeamsCount) and Kills number input
-    const inputsRow = document.createElement("div");
-    inputsRow.className = "card-inputs-row";
-
-    // Placement Field
+    // 3. Placement Select Cell
     const placementBlock = document.createElement("div");
-    placementBlock.className = "field-block";
-
-    const placementLabel = document.createElement("label");
-    placementLabel.textContent = `PLACEMENT (1-${totalTeamsCount})`;
+    placementBlock.className = "jse-score-placement-cell";
+    const pLbl = document.createElement("span");
+    pLbl.className = "jse-score-cell-label";
+    pLbl.textContent = "Placement";
+    placementBlock.appendChild(pLbl);
 
     const placementSelect = document.createElement("select");
     placementSelect.className = "placement-select";
     placementSelect.dataset.teamIndex = teamIdx;
-    placementSelect.innerHTML = `<option value="">-- Select Placement --</option>`;
+    placementSelect.setAttribute("aria-label", `${teamName} placement`);
+    const defaultOpt = document.createElement("option");
+    defaultOpt.value = "";
+    defaultOpt.textContent = "Select rank";
+    placementSelect.appendChild(defaultOpt);
 
     for (let p = 1; p <= totalTeamsCount; p++) {
       const pts = PLACEMENT_POINTS[p] !== undefined ? PLACEMENT_POINTS[p] : 0;
       const opt = document.createElement("option");
       opt.value = p;
-      if (p === 1) {
-        opt.textContent = `#${p} (Booyah - ${pts} pts)`;
-      } else {
-        opt.textContent = `#${p} (${pts} pts)`;
-      }
+      opt.textContent = p === 1 ? `#1 (Booyah · ${pts} pts)` : `#${p} (${pts} pts)`;
       if (String(existing.placement) === String(p)) {
         opt.selected = true;
       }
@@ -3182,22 +3371,32 @@ function renderMatchTeamForms() {
 
       updateCardPointsPreview(teamIdx);
       checkPlacementConflicts();
+      updateMatchCompletionStatus();
       triggerLiveMatchAutoSave();
     });
-
-    placementBlock.appendChild(placementLabel);
     placementBlock.appendChild(placementSelect);
+    row.appendChild(placementBlock);
 
-    // Kills Field
+    // 4. Placement Points Cell
+    const placePtsCell = document.createElement("div");
+    placePtsCell.className = "jse-place-pts-cell";
+    const ppLbl = document.createElement("span");
+    ppLbl.className = "jse-score-cell-label";
+    ppLbl.textContent = "Place pts";
+    const ppVal = document.createElement("span");
+    ppVal.id = `place-pts-val-${teamIdx}`;
+    ppVal.textContent = String(score.placementPoints);
+    placePtsCell.appendChild(ppLbl);
+    placePtsCell.appendChild(ppVal);
+    row.appendChild(placePtsCell);
+
+    // 5. Eliminations Cell
     const killsBlock = document.createElement("div");
-    killsBlock.className = "field-block";
-
-    const killsLabel = document.createElement("label");
-    killsLabel.textContent = "KILLS (💀 1 PT/KILL)";
-
-    const killsWrap = document.createElement("div");
-    killsWrap.className = "kills-input-wrap";
-    killsWrap.innerHTML = `<span class="skull-prefix">💀</span>`;
+    killsBlock.className = "jse-score-kills-cell";
+    const kLbl = document.createElement("span");
+    kLbl.className = "jse-score-cell-label";
+    kLbl.textContent = "Eliminations";
+    killsBlock.appendChild(kLbl);
 
     const killsInput = document.createElement("input");
     killsInput.type = "number";
@@ -3206,6 +3405,7 @@ function renderMatchTeamForms() {
     killsInput.max = "99";
     killsInput.value = existing.kills !== undefined ? existing.kills : 0;
     killsInput.dataset.teamIndex = teamIdx;
+    killsInput.setAttribute("aria-label", `${teamName} eliminations`);
 
     killsInput.addEventListener("input", (e) => {
       let val = parseInt(e.target.value, 10);
@@ -3216,30 +3416,16 @@ function renderMatchTeamForms() {
       updateCardPointsPreview(teamIdx);
       triggerLiveMatchAutoSave();
     });
+    killsBlock.appendChild(killsInput);
+    row.appendChild(killsBlock);
 
-    killsWrap.appendChild(killsInput);
-    killsBlock.appendChild(killsLabel);
-    killsBlock.appendChild(killsWrap);
-
-    inputsRow.appendChild(placementBlock);
-    inputsRow.appendChild(killsBlock);
-
-    card.appendChild(inputsRow);
-
-    // Minus Points Row under Placement Section
-    const minusRow = document.createElement("div");
-    minusRow.className = "card-minus-row";
-
+    // 6. Penalty Deductions Cell
     const minusBlock = document.createElement("div");
-    minusBlock.className = "minus-field-block";
-
-    const minusLabel = document.createElement("label");
-    minusLabel.className = "minus-label";
-    minusLabel.innerHTML = `<span>⛔ MINUS POINTS (PENALTY DEDUCTION)</span>`;
-
-    const minusWrap = document.createElement("div");
-    minusWrap.className = "minus-input-wrap";
-    minusWrap.innerHTML = `<span class="minus-prefix">⛔</span>`;
+    minusBlock.className = "jse-score-minus-cell";
+    const mLbl = document.createElement("span");
+    mLbl.className = "jse-score-cell-label";
+    mLbl.textContent = "Penalty";
+    minusBlock.appendChild(mLbl);
 
     const minusInput = document.createElement("input");
     minusInput.type = "number";
@@ -3249,6 +3435,7 @@ function renderMatchTeamForms() {
     minusInput.value = existing.minus !== undefined ? existing.minus : 0;
     minusInput.dataset.teamIndex = teamIdx;
     minusInput.placeholder = "0";
+    minusInput.setAttribute("aria-label", `${teamName} penalty points`);
 
     minusInput.addEventListener("input", (e) => {
       let val = parseInt(e.target.value, 10);
@@ -3259,15 +3446,43 @@ function renderMatchTeamForms() {
       updateCardPointsPreview(teamIdx);
       triggerLiveMatchAutoSave();
     });
+    minusBlock.appendChild(minusInput);
+    row.appendChild(minusBlock);
 
-    minusWrap.appendChild(minusInput);
-    minusBlock.appendChild(minusLabel);
-    minusBlock.appendChild(minusWrap);
-    minusRow.appendChild(minusBlock);
+    // 7. Total Points Cell
+    const totalCell = document.createElement("div");
+    totalCell.className = score.totalPoints < 0 ? "jse-total-pts-cell negative" : "jse-total-pts-cell";
+    totalCell.id = `pts-preview-${teamIdx}`;
+    const tLbl = document.createElement("span");
+    tLbl.className = "jse-score-cell-label";
+    tLbl.textContent = "Total";
+    const tVal = document.createElement("b");
+    tVal.id = `pts-val-${teamIdx}`;
+    tVal.textContent = String(score.totalPoints);
+    totalCell.appendChild(tLbl);
+    totalCell.appendChild(tVal);
+    row.appendChild(totalCell);
 
-    card.appendChild(minusRow);
+    // 8. Expandable Player Details Button Cell
+    const playersCell = document.createElement("div");
+    playersCell.className = "jse-score-players-cell";
+    const playersBtn = document.createElement("button");
+    playersBtn.type = "button";
+    playersBtn.id = `btn-match-players-${teamIdx}`;
+    playersBtn.className = "jse-player-details-btn";
+    playersBtn.setAttribute("aria-expanded", isPlayersExpanded ? "true" : "false");
+    playersBtn.setAttribute("aria-controls", `match-players-${teamIdx}`);
+    if (roster.length > 0) {
+      playersBtn.textContent = `Players (${roster.length})`;
+      playersBtn.addEventListener("click", () => toggleMatchPlayerDetails(teamIdx));
+    } else {
+      playersBtn.textContent = "No roster";
+      playersBtn.disabled = true;
+    }
+    playersCell.appendChild(playersBtn);
+    row.appendChild(playersCell);
 
-    // Individual Player Kills Section (for MVP Tracking)
+    // Expandable Player Eliminations Sub-Row
     if (roster.length > 0) {
       if (!currentMatch.teamData[teamIdx]) {
         currentMatch.teamData[teamIdx] = { teamName, placement: "", kills: existing.kills || 0, minus: existing.minus || 0 };
@@ -3277,14 +3492,17 @@ function renderMatchTeamForms() {
       }
 
       const playerKillsSection = document.createElement("div");
-      playerKillsSection.className = "card-player-kills-section";
+      playerKillsSection.id = `match-players-${teamIdx}`;
+      playerKillsSection.className = isPlayersExpanded ? "card-player-kills-section" : "card-player-kills-section collapsed";
 
       const pkTitle = document.createElement("div");
       pkTitle.className = "player-kills-title";
-      pkTitle.innerHTML = `
-        <span>🎯 SQUAD PLAYER KILLS (MVP)</span>
-        <span style="font-size:0.65rem;opacity:0.8;font-weight:600;">Auto-sums kills</span>
-      `;
+      const pkTitleSpan = document.createElement("span");
+      pkTitleSpan.textContent = `${teamName} — Player eliminations (MVP tracking)`;
+      const pkHintSpan = document.createElement("span");
+      pkHintSpan.textContent = "Auto-sums to team eliminations";
+      pkTitle.appendChild(pkTitleSpan);
+      pkTitle.appendChild(pkHintSpan);
       playerKillsSection.appendChild(pkTitle);
 
       const pkGrid = document.createElement("div");
@@ -3306,7 +3524,7 @@ function renderMatchTeamForms() {
         minusBtn.type = "button";
         minusBtn.className = "btn-kill-step";
         minusBtn.textContent = "-";
-        minusBtn.title = "Decrease kill";
+        minusBtn.title = `Decrease ${playerName} eliminations`;
         minusBtn.tabIndex = -1;
 
         const killInput = document.createElement("input");
@@ -3314,6 +3532,7 @@ function renderMatchTeamForms() {
         killInput.min = "0";
         killInput.max = "99";
         killInput.className = "player-kill-input";
+        killInput.setAttribute("aria-label", `${playerName} eliminations`);
         const currentVal = (currentMatch.teamData[teamIdx].playerKills && currentMatch.teamData[teamIdx].playerKills[playerName] !== undefined)
           ? currentMatch.teamData[teamIdx].playerKills[playerName]
           : 0;
@@ -3323,7 +3542,7 @@ function renderMatchTeamForms() {
         plusBtn.type = "button";
         plusBtn.className = "btn-kill-step";
         plusBtn.textContent = "+";
-        plusBtn.title = "Increase kill";
+        plusBtn.title = `Increase ${playerName} eliminations`;
         plusBtn.tabIndex = -1;
 
         const updatePlayerKillsAndSum = (newVal) => {
@@ -3337,7 +3556,6 @@ function renderMatchTeamForms() {
           }
           currentMatch.teamData[teamIdx].playerKills[playerName] = newVal;
 
-          // Auto-sum squad kills and update total team kills input
           const sumKills = roster.reduce((sum, p) => {
             const pk = currentMatch.teamData[teamIdx].playerKills[p];
             return sum + (typeof pk === "number" ? pk : (parseInt(pk, 10) || 0));
@@ -3375,12 +3593,13 @@ function renderMatchTeamForms() {
       });
 
       playerKillsSection.appendChild(pkGrid);
-      card.appendChild(playerKillsSection);
+      row.appendChild(playerKillsSection);
     }
 
-    matchTeamsGridContainer.appendChild(card);
+    matchTeamsGridContainer.appendChild(row);
   });
 
+  updateMatchCompletionStatus();
   checkPlacementConflicts();
   if (typeof enforceLobbyReadOnlyState === "function") {
     enforceLobbyReadOnlyState();
@@ -3388,7 +3607,7 @@ function renderMatchTeamForms() {
 }
 
 /**
- * Update the points preview on a specific team card with explicit formula breakdown
+ * Update the points preview on a specific team row
  */
 function updateCardPointsPreview(teamIdx) {
   const currentMatch = state.matches[state.selectedMatchIndex];
@@ -3396,10 +3615,19 @@ function updateCardPointsPreview(teamIdx) {
 
   const data = currentMatch.teamData[teamIdx];
   const score = calculateTeamMatchScore(data.placement, data.kills, data.minus);
+
+  const placePtsEl = document.getElementById(`place-pts-val-${teamIdx}`);
+  if (placePtsEl) placePtsEl.textContent = String(score.placementPoints);
+
+  const booyahEl = document.getElementById(`booyah-tag-${teamIdx}`);
+  if (booyahEl) booyahEl.style.display = Number(data.placement) === 1 ? "inline-flex" : "none";
+
+  const ptsValEl = document.getElementById(`pts-val-${teamIdx}`);
+  if (ptsValEl) ptsValEl.textContent = String(score.totalPoints);
+
   const ptsPreviewEl = document.getElementById(`pts-preview-${teamIdx}`);
-  if (ptsPreviewEl) {
-    const minusPreview = score.minusPoints > 0 ? ` - ${score.minusPoints} Minus` : "";
-    ptsPreviewEl.innerHTML = `PTS: <b id="pts-val-${teamIdx}">${score.totalPoints}</b> <span style="font-size:0.75rem;opacity:0.85;margin-left:4px;">(${score.placementPoints} Place + ${score.killPoints} Kills${minusPreview})</span>`;
+  if (ptsPreviewEl && ptsPreviewEl.classList) {
+    ptsPreviewEl.classList.toggle("negative", score.totalPoints < 0);
   }
 }
 
@@ -3442,7 +3670,7 @@ function checkPlacementConflicts() {
 
       const warnTag = document.createElement("div");
       warnTag.className = "conflict-warning-tag";
-      warnTag.innerHTML = `⚠️ Conflict: Another team is also set to Rank #${p}!`;
+      warnTag.textContent = `Conflict: ${state.teams[teamIdx] || "Team"} shares rank #${p} with another team.`;
       card.appendChild(warnTag);
     } else {
       card.classList.remove("has-conflict");
@@ -3466,9 +3694,12 @@ function checkPlacementConflicts() {
  * Save Match Data Action (Prompt 2, 3 & 4)
  * Automatically updates leaderboard with latest calculated cumulative data
  */
+let isSavingMatchData = false;
+
 function handleSaveMatchData() {
+  if (isSavingMatchData) return;
   if (!canEditLobby(state.activeLobby)) {
-    showMatchAlert("🔒 View-only lobby: switch to your assigned lobby to save or edit scores.", "error");
+    showMatchAlert("View-only lobby: switch to your assigned lobby to save or edit scores.", "error");
     return;
   }
   hideMatchAlerts();
@@ -3476,10 +3707,6 @@ function handleSaveMatchData() {
   if (!currentMatch) return;
 
   const totalTeamsCount = state.teams.length;
-  const halfRows = Math.max(1, Math.ceil(totalTeamsCount / 2));
-  if (matchTeamsGridContainer.style && typeof matchTeamsGridContainer.style.setProperty === "function") {
-    matchTeamsGridContainer.style.setProperty("--match-col-rows", String(halfRows));
-  }
 
   // 1. Check for missing placements
   const unplacedTeams = [];
@@ -3497,57 +3724,59 @@ function handleSaveMatchData() {
   // 2. Check for duplicate placements
   const conflictCheck = checkPlacementConflicts();
   if (conflictCheck.hasConflict) {
-    showMatchAlert(`Cannot save: Placements must be unique for all teams! Found duplicate(s): ${conflictCheck.duplicates.map((p) => `#${p}`).join(", ")}`, "error");
+    showMatchAlert(`Cannot save: Placements must be unique for all teams. Duplicate(s): ${conflictCheck.duplicates.map((p) => `#${p}`).join(", ")}`, "error");
     return;
   }
 
-  // 3. Normalize kills, minus, and playerKills
-  currentMatch.teamData.forEach((t) => {
-    const k = parseInt(t.kills, 10);
-    t.kills = isNaN(k) || k < 0 ? 0 : k;
-    const m = parseInt(t.minus, 10);
-    t.minus = isNaN(m) || m < 0 ? 0 : m;
+  isSavingMatchData = true;
+  if (btnSaveMatchData) btnSaveMatchData.disabled = true;
 
-    if (t.playerKills && typeof t.playerKills === "object") {
-      const normalizedPK = {};
-      Object.entries(t.playerKills).forEach(([pName, pKills]) => {
-        const pk = parseInt(pKills, 10);
-        normalizedPK[pName] = isNaN(pk) || pk < 0 ? 0 : pk;
-      });
-      t.playerKills = normalizedPK;
+  try {
+    // 3. Normalize kills, minus, and playerKills
+    currentMatch.teamData.forEach((t) => {
+      const k = parseInt(t.kills, 10);
+      t.kills = isNaN(k) || k < 0 ? 0 : k;
+      const m = parseInt(t.minus, 10);
+      t.minus = isNaN(m) || m < 0 ? 0 : m;
+
+      if (t.playerKills && typeof t.playerKills === "object") {
+        const normalizedPK = {};
+        Object.entries(t.playerKills).forEach(([pName, pKills]) => {
+          const pk = parseInt(pKills, 10);
+          normalizedPK[pName] = isNaN(pk) || pk < 0 ? 0 : pk;
+        });
+        t.playerKills = normalizedPK;
+      }
+    });
+
+    const wasPreviouslySaved = currentMatch.isSaved === true;
+    currentMatch.isSaved = true;
+    saveState();
+
+    updateActiveMatchBanner();
+    updateProgressBadge();
+    renderMatchSelectors();
+    renderLeaderboardRows();
+    renderMatrixTable();
+
+    const matchNum = state.selectedMatchIndex + 1;
+    if (wasPreviouslySaved) {
+      showMatchAlert(`Match ${matchNum} updated. Standings recalculated.`, "success");
+    } else {
+      showMatchAlert(`Match ${matchNum} saved. Standings updated.`, "success");
     }
-  });
 
-  // Determine if this was an edit correction
-  const wasPreviouslySaved = currentMatch.isSaved === true;
+    syncMatchScoresToGoogleSheets(matchNum, currentMatch.teamData, { silent: false, lobbyId: state.activeLobby }).catch((err) => {
+      console.warn("Google Sheets background sync notice:", err);
+    });
 
-  // Mark match as saved
-  currentMatch.isSaved = true;
-  saveState();
-
-  // Automatic real-time updates for leaderboard & matrix (Prompt 4 & 7)
-  updateActiveMatchBanner();
-  updateProgressBadge();
-  renderMatchSelectors();
-  renderLeaderboardRows();
-  renderMatrixTable();
-
-  const matchNum = state.selectedMatchIndex + 1;
-  if (wasPreviouslySaved) {
-    showMatchAlert(`Match ${matchNum} corrected! Updating local data, syncing to Google Sheets & Drive...`, "success");
-  } else {
-    showMatchAlert(`Match ${matchNum} saved! Syncing scores to Google Sheets & Drive...`, "success");
+    autoSyncTournamentToDrive({ silent: true }).catch((err) => {
+      console.warn("Google Drive background sync notice:", err);
+    });
+  } finally {
+    isSavingMatchData = false;
+    if (btnSaveMatchData) btnSaveMatchData.disabled = false;
   }
-
-  // Automatic Google Sheets Synchronization (Scenario B)
-  syncMatchScoresToGoogleSheets(matchNum, currentMatch.teamData, { silent: false, lobbyId: state.activeLobby }).catch((err) => {
-    console.warn("Google Sheets background sync notice:", err);
-  });
-
-  // Automatic Google Drive Tournament Backup (Scenario A)
-  autoSyncTournamentToDrive({ silent: true }).catch((err) => {
-    console.warn("Google Drive background sync notice:", err);
-  });
 }
 
 /**
