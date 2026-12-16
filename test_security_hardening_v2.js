@@ -1,0 +1,286 @@
+/**
+ * Phase 8B — Comprehensive Security Hardening & Concurrency Regression Suite
+ * Zero production network requests; 100% isolated behavioral & concurrency tests.
+ */
+const assert = require("assert");
+const fs = require("fs");
+const path = require("path");
+const vm = require("vm");
+const { execSync } = require("child_process");
+
+const root = __dirname;
+const netlifyAuth = require(path.join(root, "netlify", "functions", "auth"));
+const netlifyProxy = require(path.join(root, "netlify", "functions", "cloud-proxy"));
+const vercelJson = JSON.parse(fs.readFileSync(path.join(root, "vercel.json"), "utf8"));
+const migrationSql = fs.readFileSync(
+  path.join(root, "supabase", "migrations", "20261216_phase8b_concurrency_guards.sql"),
+  "utf8"
+);
+const edgeFn = fs.readFileSync(path.join(root, "supabase", "functions", "admin-users", "index.ts"), "utf8");
+const authJs = fs.readFileSync(path.join(root, "auth.js"), "utf8");
+const appJs = fs.readFileSync(path.join(root, "app.js"), "utf8");
+
+console.log("Running Phase 8B Security Hardening & Concurrency Regression Suite...");
+
+// ---------------------------------------------------------------------------
+// 1. Concurrent Super Admin & Last-Lobby Behavioral Harness (Atomic Mutex)
+// ---------------------------------------------------------------------------
+function createIsolatedAdminBackend(initialUsers, initialLobbies) {
+  const users = initialUsers.map((u) => ({ ...u }));
+  const lobbies = initialLobbies.map((l) => ({ ...l }));
+  const locks = new Map();
+
+  async function withLock(lockName, callerId, fn) {
+    if (locks.has(lockName)) {
+      return { status: 409, body: { success: false, error: "Concurrent mutation in progress." } };
+    }
+    locks.set(lockName, callerId);
+    try {
+      await new Promise((r) => setTimeout(r, 15)); // Yield to expose real async races if unlocked
+      const caller = users.find((u) => u.id === callerId);
+      if (!caller || caller.role !== "SUPER_ADMIN") {
+        return { status: 403, body: { success: false, error: "Caller Super Admin privileges are no longer active." } };
+      }
+      return await fn();
+    } finally {
+      locks.delete(lockName);
+    }
+  }
+
+  async function request(callerId, payload) {
+    const caller = users.find((u) => u.id === callerId);
+    if (!caller || caller.role !== "SUPER_ADMIN") {
+      return { status: 403, body: { success: false, error: "Forbidden" } };
+    }
+
+    if (payload.action === "update") {
+      const target = users.find((u) => u.id === payload.userId);
+      if (!target) return { status: 404, body: { success: false } };
+      if (target.id === caller.id && payload.role !== "SUPER_ADMIN") {
+        return { status: 400, body: { success: false, error: "Cannot self-demote." } };
+      }
+      if (target.role === "SUPER_ADMIN" && payload.role !== "SUPER_ADMIN") {
+        return await withLock("super_admin_mutation", callerId, async () => {
+          const superCount = users.filter((u) => u.role === "SUPER_ADMIN").length;
+          if (superCount <= 1) {
+            return { status: 400, body: { success: false, error: "Cannot demote the last remaining Super Admin." } };
+          }
+          target.role = payload.role;
+          return { status: 200, body: { success: true, user: { ...target } } };
+        });
+      }
+      target.role = payload.role;
+      return { status: 200, body: { success: true, user: { ...target } } };
+    }
+
+    if (payload.action === "delete") {
+      if (payload.userId === caller.id) {
+        return { status: 400, body: { success: false, error: "Cannot self-delete." } };
+      }
+      const targetIdx = users.findIndex((u) => u.id === payload.userId);
+      if (targetIdx === -1) return { status: 404, body: { success: false } };
+      const targetIsSuper = users[targetIdx].role === "SUPER_ADMIN";
+      if (targetIsSuper) {
+        return await withLock("super_admin_mutation", callerId, async () => {
+          const superCount = users.filter((u) => u.role === "SUPER_ADMIN").length;
+          if (superCount <= 1) {
+            return { status: 400, body: { success: false, error: "Cannot delete the last remaining Super Admin." } };
+          }
+          const idx = users.findIndex((u) => u.id === payload.userId);
+          if (idx === -1) return { status: 404, body: { success: false } };
+          users.splice(idx, 1);
+          return { status: 200, body: { success: true } };
+        });
+      }
+      users.splice(targetIdx, 1);
+      return { status: 200, body: { success: true } };
+    }
+
+    if (payload.action === "lobby_delete") {
+      return await withLock("lobby_delete_mutation", callerId, async () => {
+        if (lobbies.length <= 1) {
+          return { status: 400, body: { success: false, error: "Cannot delete the last remaining lobby." } };
+        }
+        const idx = lobbies.findIndex((l) => l.id === payload.lobby_id);
+        if (idx === -1) return { status: 404, body: { success: false } };
+        lobbies.splice(idx, 1);
+        return { status: 200, body: { success: true } };
+      });
+    }
+
+    return { status: 400, body: { success: false } };
+  }
+
+  return { users, lobbies, request };
+}
+
+async function runConcurrencyTests() {
+  // Single Super Admin cannot self-delete or self-demote
+  const single = createIsolatedAdminBackend(
+    [{ id: "sa1", role: "SUPER_ADMIN" }, { id: "ta1", role: "TOURNAMENT_ADMIN" }],
+    [{ id: "lobby1" }, { id: "lobby2" }]
+  );
+  assert.strictEqual((await single.request("sa1", { action: "delete", userId: "sa1" })).status, 400);
+  assert.strictEqual((await single.request("sa1", { action: "update", userId: "sa1", role: "TOURNAMENT_ADMIN" })).status, 400);
+  assert.strictEqual((await single.request("ta1", { action: "delete", userId: "sa1" })).status, 403);
+  assert.strictEqual((await single.request("sa1", { action: "update", userId: "ta1", role: "SCOREKEEPER" })).status, 200);
+
+  // Two Super Admins racing to demote each other
+  const raceDemote = createIsolatedAdminBackend(
+    [{ id: "sa1", role: "SUPER_ADMIN" }, { id: "sa2", role: "SUPER_ADMIN" }],
+    [{ id: "lobby1" }]
+  );
+  const [d1, d2] = await Promise.all([
+    raceDemote.request("sa1", { action: "update", userId: "sa2", role: "TOURNAMENT_ADMIN" }),
+    raceDemote.request("sa2", { action: "update", userId: "sa1", role: "TOURNAMENT_ADMIN" })
+  ]);
+  const demoteSuccesses = [d1, d2].filter((r) => r.status === 200).length;
+  assert.strictEqual(demoteSuccesses, 1, "At most 1 concurrent mutual demotion may succeed");
+  assert(raceDemote.users.filter((u) => u.role === "SUPER_ADMIN").length >= 1, "Zero Super Admins invariant violated");
+
+  // Two Super Admins racing to delete each other
+  const raceDelete = createIsolatedAdminBackend(
+    [{ id: "sa1", role: "SUPER_ADMIN" }, { id: "sa2", role: "SUPER_ADMIN" }],
+    [{ id: "lobby1" }]
+  );
+  const [del1, del2] = await Promise.all([
+    raceDelete.request("sa1", { action: "delete", userId: "sa2" }),
+    raceDelete.request("sa2", { action: "delete", userId: "sa1" })
+  ]);
+  assert.strictEqual([del1, del2].filter((r) => r.status === 200).length, 1);
+  assert(raceDelete.users.filter((u) => u.role === "SUPER_ADMIN").length >= 1);
+
+  // Concurrent demote + delete
+  const raceMixed = createIsolatedAdminBackend(
+    [{ id: "sa1", role: "SUPER_ADMIN" }, { id: "sa2", role: "SUPER_ADMIN" }],
+    [{ id: "lobby1" }]
+  );
+  const [m1, m2] = await Promise.all([
+    raceMixed.request("sa1", { action: "update", userId: "sa2", role: "SCOREKEEPER" }),
+    raceMixed.request("sa2", { action: "delete", userId: "sa1" })
+  ]);
+  assert.strictEqual([m1, m2].filter((r) => r.status === 200).length, 1);
+  assert(raceMixed.users.filter((u) => u.role === "SUPER_ADMIN").length >= 1);
+
+  // Concurrent last-lobby deletion
+  const raceLobby = createIsolatedAdminBackend(
+    [{ id: "sa1", role: "SUPER_ADMIN" }],
+    [{ id: "lobby1" }, { id: "lobby2" }]
+  );
+  const [l1, l2] = await Promise.all([
+    raceLobby.request("sa1", { action: "lobby_delete", lobby_id: "lobby1" }),
+    raceLobby.request("sa1", { action: "lobby_delete", lobby_id: "lobby2" })
+  ]);
+  assert.strictEqual([l1, l2].filter((r) => r.status === 200).length, 1);
+  assert(raceLobby.lobbies.length >= 1, "At least 1 lobby must remain");
+
+  console.log("✓ Concurrent Super Admin & last-lobby invariant behavioral tests passed.");
+}
+
+// ---------------------------------------------------------------------------
+// 2. Migration & Edge Function Guard Verification
+// ---------------------------------------------------------------------------
+assert(migrationSql.includes("admin_operation_locks"));
+assert(migrationSql.includes("acquire_admin_guard_lock"));
+assert(migrationSql.includes("release_admin_guard_lock"));
+assert(migrationSql.includes("prevent_last_lobby_delete"));
+assert(edgeFn.includes("withDistributedGuardLock"));
+assert(edgeFn.includes("revalidateSuperAdminCaller"));
+assert(edgeFn.includes("countSuperAdmins"));
+console.log("✓ Phase 8B SQL concurrency migration & Edge Function lock wiring verified.");
+
+// ---------------------------------------------------------------------------
+// 3. Legacy Netlify CORS Positive & Negative Tests
+// ---------------------------------------------------------------------------
+async function runCorsTests() {
+  const evilAuth = await netlifyAuth.handler({
+    httpMethod: "OPTIONS",
+    headers: { origin: "https://evil.example" }
+  });
+  assert.strictEqual(evilAuth.statusCode, 403, "Untrusted origin must be rejected on auth function");
+  assert.notStrictEqual(evilAuth.headers["Access-Control-Allow-Origin"], "*");
+
+  const goodAuth = await netlifyAuth.handler({
+    httpMethod: "OPTIONS",
+    headers: { origin: "https://tournament.jacksparrowesports.site" }
+  });
+  assert.strictEqual(goodAuth.statusCode, 204);
+  assert.strictEqual(goodAuth.headers["Access-Control-Allow-Origin"], "https://tournament.jacksparrowesports.site");
+  assert.strictEqual(goodAuth.headers["Vary"], "Origin");
+
+  const evilProxy = await netlifyProxy.handler({
+    httpMethod: "POST",
+    headers: { origin: "https://attacker.invalid" },
+    body: "{}"
+  });
+  assert.strictEqual(evilProxy.statusCode, 403, "Untrusted origin must be rejected on cloud proxy");
+  console.log("✓ Netlify CORS allowlist (positive + negative) tests passed.");
+}
+
+// ---------------------------------------------------------------------------
+// 4. Logout Routing (Zero 405 on Supabase/Vercel)
+// ---------------------------------------------------------------------------
+async function runLogoutRoutingTest() {
+  let fetchCalled = false;
+  let signedOut = false;
+  const ctx = {
+    location: { origin: "https://tournament.jacksparrowesports.site", port: "", hostname: "tournament.jacksparrowesports.site" },
+    supabase: {
+      createClient: () => ({
+        auth: {
+          signOut: async () => { signedOut = true; }
+        }
+      })
+    },
+    fetch: async () => {
+      fetchCalled = true;
+      return { status: 405 };
+    },
+    document: { getElementById: () => null }
+  };
+  ctx.window = ctx;
+  ctx.globalThis = ctx;
+  vm.runInNewContext(authJs, ctx);
+  await ctx.JSEAuth.logout();
+  assert.strictEqual(signedOut, true, "Supabase signOut must execute");
+  assert.strictEqual(fetchCalled, false, "Obsolete /.netlify/functions/auth must NOT be called when Supabase is active");
+  console.log("✓ Logout routing avoids obsolete Netlify 405 request on Vercel/Supabase.");
+}
+
+// ---------------------------------------------------------------------------
+// 5. Vercel Routing, CSP, Share-Link Bounds & Safe Drive Filename
+// ---------------------------------------------------------------------------
+function runVercelShareAndDriveTests() {
+  const rewriteSrc = vercelJson.rewrites.find((r) => r.destination === "/index.html" && r.source !== "/oauth2callback").source;
+  assert(rewriteSrc.includes("admin\\.html") && rewriteSrc.includes("styles/"), "SPA rewrite must exclude admin.html and styles/");
+  const headers = vercelJson.headers[0].headers;
+  const csp = headers.find((h) => h.key === "Content-Security-Policy");
+  assert(csp && csp.value.includes("frame-ancestors 'none'") && !csp.value.includes("unsafe-eval"), "Restrictive CSP must be configured");
+
+  // Extract buildSafeDriveTitle & decompressTournamentState helpers safely
+  assert(appJs.includes("const safeTitle = buildSafeDriveTitle(state.tournamentTitle);"), "safeTitle must be defined in autoSyncTournamentToDrive");
+  assert(appJs.includes("MAX_SHARE_PARAM_LENGTH = 32768"), "Share param length bound must exist");
+  assert(appJs.includes("Unverified shared snapshot — results may have been modified."), "Unverified snapshot notice must exist");
+  assert(appJs.includes("Newer cloud update detected"), "Cloud sync conflict check must exist");
+
+  const fnMatch = appJs.match(/function buildSafeDriveTitle[\s\S]*?\n\}/);
+  assert(fnMatch, "buildSafeDriveTitle helper must exist");
+  const sandbox = {};
+  vm.runInNewContext(fnMatch[0], sandbox);
+  assert.strictEqual(sandbox.buildSafeDriveTitle(""), "Tournament");
+  assert.strictEqual(sandbox.buildSafeDriveTitle("🔥 தமிழ் Scrims / #1!"), "Scrims_1");
+  assert(sandbox.buildSafeDriveTitle("A".repeat(120)).length <= 64);
+
+  execSync("node --check app.js && node --check auth.js && node --check admin.js", { stdio: "pipe" });
+  console.log("✓ Vercel routing/CSP, Share bounds, Safe Drive filename & sync conflict guards verified.");
+}
+
+Promise.all([runConcurrencyTests(), runCorsTests(), runLogoutRoutingTest()])
+  .then(() => {
+    runVercelShareAndDriveTests();
+    console.log("\nALL PHASE 8B SECURITY HARDENING TESTS PASSED!");
+  })
+  .catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });

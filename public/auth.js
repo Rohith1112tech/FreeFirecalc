@@ -232,15 +232,17 @@
       try {
         await sb.auth.signOut();
       } catch (_) {}
+    } else {
+      // Legacy Netlify/Node cookie logout only when Supabase Auth is not configured
+      try {
+        await fetchAuthEndpoint({
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({ action: "logout" })
+        });
+      } catch (_) {}
     }
-    try {
-      await fetchAuthEndpoint({
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "same-origin",
-        body: JSON.stringify({ action: "logout" })
-      });
-    } catch (_) {}
     inMemoryUser = null;
     inMemoryToken = null;
     return { success: true };

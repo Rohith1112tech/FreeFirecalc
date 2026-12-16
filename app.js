@@ -6548,22 +6548,46 @@ function serializeTournamentState(tourneyState) {
 /**
  * Deserialize compact schema back to tournament state
  */
+const MAX_SHARE_PARAM_LENGTH = 32768;
+const MAX_SHARE_JSON_LENGTH = 131072;
+
+function clampInt(val, min, max, fallback = 0) {
+  const num = Number(val);
+  if (!Number.isFinite(num)) return fallback;
+  return Math.max(min, Math.min(max, Math.trunc(num)));
+}
+
 function deserializeTournamentState(compact) {
-  if (!compact || compact.v !== 1) return null;
+  if (!compact || typeof compact !== "object" || compact.v !== 1) return null;
+  if (!Array.isArray(compact.tm) || compact.tm.length === 0 || compact.tm.length > 12) return null;
 
-  const matches = (compact.d || []).map((mArr) => {
-    const matchNumber = mArr[0];
+  const teams = compact.tm.slice(0, 12).map((name) => String(name || "").slice(0, 80));
+  const totalMatches = clampInt(compact.m, 1, 20, 3);
+  const rawMatches = Array.isArray(compact.d) ? compact.d.slice(0, 20) : [];
+
+  const matches = rawMatches.map((mArr, idx) => {
+    if (!Array.isArray(mArr)) {
+      return { matchNumber: idx + 1, isSaved: false, teamData: [] };
+    }
+    const matchNumber = clampInt(mArr[0], 1, 20, idx + 1);
     const isSaved = mArr[1] === 1;
-    const rawTeamData = mArr[2] || [];
+    const rawTeamData = Array.isArray(mArr[2]) ? mArr[2] : [];
 
-    const teamData = (compact.tm || []).map((teamName, idx) => {
-      const t = rawTeamData[idx] || ["", 0, 0, {}];
+    const teamData = teams.map((teamName, tIdx) => {
+      const t = Array.isArray(rawTeamData[tIdx]) ? rawTeamData[tIdx] : ["", 0, 0, {}];
+      const rawPlace = t[0] === "" || t[0] === null || t[0] === undefined ? "" : clampInt(t[0], 1, 12, "");
+      const safePlayerKills = {};
+      if (t[3] && typeof t[3] === "object" && !Array.isArray(t[3])) {
+        Object.entries(t[3]).slice(0, 4).forEach(([k, v]) => {
+          safePlayerKills[String(k).slice(0, 64)] = clampInt(v, 0, 99, 0);
+        });
+      }
       return {
         teamName,
-        placement: t[0],
-        kills: typeof t[1] === "number" ? t[1] : 0,
-        minus: typeof t[2] === "number" ? t[2] : 0,
-        playerKills: typeof t[3] === "object" && t[3] !== null ? t[3] : {}
+        placement: rawPlace === "" ? "" : String(rawPlace),
+        kills: clampInt(t[1], 0, 999, 0),
+        minus: clampInt(t[2], 0, 999, 0),
+        playerKills: safePlayerKills
       };
     });
 
@@ -6574,12 +6598,21 @@ function deserializeTournamentState(compact) {
     };
   });
 
+  const safeRosters = {};
+  if (compact.r && typeof compact.r === "object" && !Array.isArray(compact.r)) {
+    Object.entries(compact.r).slice(0, 12).forEach(([slotKey, players]) => {
+      if (Array.isArray(players)) {
+        safeRosters[String(slotKey).slice(0, 32)] = players.slice(0, 4).map((p) => String(p || "").slice(0, 64));
+      }
+    });
+  }
+
   return {
-    tournamentTitle: compact.t,
-    totalMatches: compact.m,
-    selectedPosterTheme: compact.th || "red",
-    teams: compact.tm,
-    teamRosters: compact.r || {},
+    tournamentTitle: String(compact.t || "SHARED TOURNAMENT").slice(0, 120),
+    totalMatches,
+    selectedPosterTheme: String(compact.th || "red").slice(0, 32),
+    teams,
+    teamRosters: safeRosters,
     matches
   };
 }
@@ -6598,6 +6631,10 @@ function compressTournamentState(tourneyState) {
  */
 function decompressTournamentState(param) {
   if (!param || typeof param !== "string") return null;
+  if (param.length > MAX_SHARE_PARAM_LENGTH) {
+    console.warn("Rejected oversized share payload parameter.");
+    return null;
+  }
 
   try {
     let jsonStr = "";
@@ -6610,12 +6647,16 @@ function decompressTournamentState(param) {
         let b64 = raw.replace(/-/g, "+").replace(/_/g, "/");
         while (b64.length % 4 !== 0) b64 += "=";
         const binary = atob(b64);
+        if (binary.length > MAX_SHARE_JSON_LENGTH) {
+          console.warn("Rejected oversized decoded share payload.");
+          return null;
+        }
         const escaped = Array.from(binary).map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2)).join("");
         jsonStr = decodeURIComponent(escaped);
       }
     }
 
-    if (!jsonStr) return null;
+    if (!jsonStr || jsonStr.length > MAX_SHARE_JSON_LENGTH) return null;
     const compact = JSON.parse(jsonStr);
     return deserializeTournamentState(compact);
   } catch (err) {
@@ -6849,7 +6890,7 @@ function checkForSharedResultsUrl() {
     if (sharedViewerBanner) {
       sharedViewerBanner.style.display = "flex";
       if (sharedBannerTourneyTitle) {
-        sharedBannerTourneyTitle.textContent = state.tournamentTitle.toUpperCase();
+        sharedBannerTourneyTitle.textContent = `${state.tournamentTitle.toUpperCase()} — Unverified shared snapshot — results may have been modified.`;
       }
     }
 
@@ -7177,6 +7218,16 @@ function fallbackCopyScript() {
  * Serverless / API Cloud Proxy Gateway Dispatcher
  * Securely communicates through Netlify Function / Node API with HttpOnly session credentials.
  */
+function isLegacyCloudProxySupported() {
+  if (typeof window === "undefined" || !window.location) return false;
+  const host = String(window.location.hostname || "").toLowerCase();
+  const port = String(window.location.port || "");
+  if (host === "localhost" || host === "127.0.0.1") {
+    return port === "3000" || port === "8888";
+  }
+  return host.endsWith(".netlify.app");
+}
+
 function getCloudProxyEndpoint() {
   if (typeof window !== "undefined" && window.location && window.location.origin && typeof window.location.origin.includes === "function") {
     const origin = window.location.origin;
@@ -7188,6 +7239,9 @@ function getCloudProxyEndpoint() {
 }
 
 async function dispatchCloudProxyRequest(payload) {
+  if (!isLegacyCloudProxySupported()) {
+    throw new Error("Legacy cloud proxy is disabled on static/Supabase deployments.");
+  }
   const endpoint = getCloudProxyEndpoint();
   const token = (typeof JSEAuth !== "undefined" && JSEAuth.getAuthToken) ? JSEAuth.getAuthToken() : null;
   const headers = {
@@ -8048,6 +8102,16 @@ let debouncedDriveAutoSyncTimer = null;
  * Automatic Google Drive Tournament Data Backup
  * Seamlessly saves tournament state directly to Google Drive in the background.
  */
+function buildSafeDriveTitle(rawTitle) {
+  const normalized = String(rawTitle || "Tournament")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-zA-Z0-9_-]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 64);
+  return normalized || "Tournament";
+}
+
 async function autoSyncTournamentToDrive({ silent = true } = {}) {
   // Prevent sync in shared read-only view, unassigned lobby, or while entry login gate is locked
   if (state.isSharedView) return { success: false, reason: "shared_view" };
@@ -8093,6 +8157,7 @@ async function autoSyncTournamentToDrive({ silent = true } = {}) {
     const lobbyId = (typeof state !== "undefined" && state.activeLobby) || "lobby1";
     const lobbyInfo = LOBBY_CONFIGS[lobbyId] || { label: "LOBBY 1" };
     const lobbyPrefix = lobbyId.toUpperCase().replace(/\s+/g, "");
+    const safeTitle = buildSafeDriveTitle(state.tournamentTitle);
     const filename = `FreeFire_${lobbyPrefix}_AutoBackup.json`;
 
     const backupData = {
@@ -8117,6 +8182,19 @@ async function autoSyncTournamentToDrive({ silent = true } = {}) {
     // 0. Primary Authenticated Cloud Route: Supabase Postgres (`lobby_states`)
     if (sbSyncClient && sbSyncUser) {
       try {
+        // Optimistic conflict check: never silently overwrite newer cloud state from another device
+        const expectedAt = lastSupabaseSyncSentAt[lobbyId] || null;
+        if (expectedAt) {
+          const { data: remoteRow } = await sbSyncClient
+            .from("lobby_states")
+            .select("updated_at")
+            .eq("lobby_id", lobbyId)
+            .maybeSingle();
+          if (remoteRow && remoteRow.updated_at && new Date(remoteRow.updated_at).getTime() > new Date(expectedAt).getTime()) {
+            if (typeof setSyncStatus === "function") setSyncStatus("failed", `Newer cloud update detected for ${lobbyInfo.label}`);
+            return { success: false, conflict: true, remoteUpdatedAt: remoteRow.updated_at };
+          }
+        }
         lastSupabaseSyncSentAt[lobbyId] = backupData.savedAt;
         const { error: sbUpsertErr } = await sbSyncClient.from("lobby_states").upsert({
           lobby_id: lobbyId,

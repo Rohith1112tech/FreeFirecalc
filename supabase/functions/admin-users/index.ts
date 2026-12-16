@@ -115,6 +115,80 @@ async function fetchAssignmentMaps(supabaseAdmin: any) {
   return { byUser, byLobby };
 }
 
+async function countSuperAdmins(supabaseAdmin: any): Promise<number> {
+  let page = 1;
+  let total = 0;
+  while (true) {
+    const { data, error } = await supabaseAdmin.auth.admin.listUsers({ page, perPage: 200 });
+    if (error) {
+      throw new Error(error.message || "Failed to verify Super Admin count.");
+    }
+    const batch = data?.users || [];
+    for (const u of batch) {
+      if (u?.app_metadata?.role === "SUPER_ADMIN") total += 1;
+    }
+    if (batch.length < 200) break;
+    page += 1;
+  }
+  return total;
+}
+
+async function revalidateSuperAdminCaller(supabaseAdmin: any, callerId: string): Promise<boolean> {
+  const { data, error } = await supabaseAdmin.auth.admin.getUserById(callerId);
+  if (error || !data?.user) return false;
+  return data.user.app_metadata?.role === "SUPER_ADMIN";
+}
+
+async function withDistributedGuardLock(
+  supabaseAdmin: any,
+  lockName: string,
+  callerId: string,
+  fn: () => Promise<Response>
+): Promise<Response> {
+  const holderToken = `${callerId}:${crypto.randomUUID()}`;
+  let acquired = false;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const { data, error } = await supabaseAdmin.rpc("acquire_admin_guard_lock", {
+      p_lock_name: lockName,
+      p_holder_token: holderToken,
+      p_ttl_seconds: 15,
+    });
+    if (error) {
+      return jsonResponse({ success: false, error: "Concurrency guard lock unavailable." }, 503);
+    }
+    if (data === true) {
+      acquired = true;
+      break;
+    }
+    await new Promise((r) => setTimeout(r, 80 * (attempt + 1)));
+  }
+
+  if (!acquired) {
+    return jsonResponse({
+      success: false,
+      error: "Another administrative privilege or lobby mutation is currently in progress. Please retry.",
+    }, 409);
+  }
+
+  try {
+    const stillSuper = await revalidateSuperAdminCaller(supabaseAdmin, callerId);
+    if (!stillSuper) {
+      return jsonResponse({
+        success: false,
+        error: "Caller Super Admin privileges are no longer active.",
+      }, 403);
+    }
+    return await fn();
+  } finally {
+    try {
+      await supabaseAdmin.rpc("release_admin_guard_lock", {
+        p_lock_name: lockName,
+        p_holder_token: holderToken,
+      });
+    } catch (_) {}
+  }
+}
+
 async function fetchLobbiesList(
   supabaseAdmin: any,
   byLobby: Record<string, string[]>,
@@ -466,32 +540,49 @@ Deno.serve(async (req: Request) => {
         updateAttrs.password = nextPassword;
       }
 
-      const { data: updatedData, error: updateErr } = await supabaseAdmin.auth.admin.updateUserById(
-        userId,
-        updateAttrs
-      );
+      const performUpdate = async () => {
+        if (existingRole === "SUPER_ADMIN" && nextRole !== "SUPER_ADMIN") {
+          const superCount = await countSuperAdmins(supabaseAdmin);
+          if (superCount <= 1) {
+            return jsonResponse({
+              success: false,
+              error: "Cannot demote the last remaining Super Admin account.",
+            }, 400);
+          }
+        }
 
-      if (updateErr || !updatedData?.user) {
-        const msg = updateErr?.message || "Failed to update user.";
-        const status = /already registered|already exists|duplicate/i.test(msg) ? 409 : 400;
+        const { data: updatedData, error: updateErr } = await supabaseAdmin.auth.admin.updateUserById(
+          userId,
+          updateAttrs
+        );
+
+        if (updateErr || !updatedData?.user) {
+          const msg = updateErr?.message || "Failed to update user.";
+          const status = /already registered|already exists|duplicate/i.test(msg) ? 409 : 400;
+          return jsonResponse({
+            success: false,
+            error: status === 409 ? `Username "${nextUsername}" is already in use.` : msg,
+          }, status);
+        }
+
+        if (nextRole === "SUPER_ADMIN") {
+          await replaceUserAssignments(supabaseAdmin, userId, [], caller.id);
+        } else if (Array.isArray(body.assigned_lobbies)) {
+          await replaceUserAssignments(supabaseAdmin, userId, body.assigned_lobbies, caller.id);
+        }
+
+        const assignMaps = await fetchAssignmentMaps(supabaseAdmin);
+
         return jsonResponse({
-          success: false,
-          error: status === 409 ? `Username "${nextUsername}" is already in use.` : msg,
-        }, status);
+          success: true,
+          user: formatUserRow(updatedData.user as Record<string, any>, caller.id, assignMaps.byUser),
+        });
+      };
+
+      if (existingRole === "SUPER_ADMIN" && nextRole !== "SUPER_ADMIN") {
+        return await withDistributedGuardLock(supabaseAdmin, "super_admin_mutation", caller.id, performUpdate);
       }
-
-      if (nextRole === "SUPER_ADMIN") {
-        await replaceUserAssignments(supabaseAdmin, userId, [], caller.id);
-      } else if (Array.isArray(body.assigned_lobbies)) {
-        await replaceUserAssignments(supabaseAdmin, userId, body.assigned_lobbies, caller.id);
-      }
-
-      const assignMaps = await fetchAssignmentMaps(supabaseAdmin);
-
-      return jsonResponse({
-        success: true,
-        user: formatUserRow(updatedData.user as Record<string, any>, caller.id, assignMaps.byUser),
-      });
+      return await performUpdate();
     }
 
     // =========================================================================
@@ -509,12 +600,33 @@ Deno.serve(async (req: Request) => {
         }, 400);
       }
 
-      const { error: deleteErr } = await supabaseAdmin.auth.admin.deleteUser(userId);
-      if (deleteErr) {
-        return jsonResponse({ success: false, error: deleteErr.message || "Failed to delete user." }, 400);
+      const { data: targetData, error: targetErr } = await supabaseAdmin.auth.admin.getUserById(userId);
+      if (targetErr || !targetData?.user) {
+        return jsonResponse({ success: false, error: "Target user not found." }, 404);
       }
+      const targetIsSuper = targetData.user.app_metadata?.role === "SUPER_ADMIN";
 
-      return jsonResponse({ success: true, deletedId: userId });
+      const performDelete = async () => {
+        if (targetIsSuper) {
+          const superCount = await countSuperAdmins(supabaseAdmin);
+          if (superCount <= 1) {
+            return jsonResponse({
+              success: false,
+              error: "Cannot delete the last remaining Super Admin account.",
+            }, 400);
+          }
+        }
+        const { error: deleteErr } = await supabaseAdmin.auth.admin.deleteUser(userId);
+        if (deleteErr) {
+          return jsonResponse({ success: false, error: deleteErr.message || "Failed to delete user." }, 400);
+        }
+        return jsonResponse({ success: true, deletedId: userId });
+      };
+
+      if (targetIsSuper) {
+        return await withDistributedGuardLock(supabaseAdmin, "super_admin_mutation", caller.id, performDelete);
+      }
+      return await performDelete();
     }
 
     // =========================================================================
@@ -707,30 +819,32 @@ Deno.serve(async (req: Request) => {
         return jsonResponse({ success: false, error: "Valid lobby_id is required." }, 400);
       }
 
-      const { count, error: countErr } = await supabaseAdmin
-        .from("lobbies")
-        .select("id", { count: "exact", head: true });
+      return await withDistributedGuardLock(supabaseAdmin, "lobby_delete_mutation", caller.id, async () => {
+        const { count, error: countErr } = await supabaseAdmin
+          .from("lobbies")
+          .select("id", { count: "exact", head: true });
 
-      if (countErr) {
-        return jsonResponse({ success: false, error: countErr.message || "Failed to count lobbies." }, 400);
-      }
-      if ((count ?? 0) <= 1) {
-        return jsonResponse({
-          success: false,
-          error: "Cannot delete the last remaining lobby. At least 1 lobby is required.",
-        }, 400);
-      }
+        if (countErr) {
+          return jsonResponse({ success: false, error: countErr.message || "Failed to count lobbies." }, 400);
+        }
+        if ((count ?? 0) <= 1) {
+          return jsonResponse({
+            success: false,
+            error: "Cannot delete the last remaining lobby. At least 1 lobby is required.",
+          }, 400);
+        }
 
-      const { error: delErr } = await supabaseAdmin
-        .from("lobbies")
-        .delete()
-        .eq("id", lobbyId);
+        const { error: delErr } = await supabaseAdmin
+          .from("lobbies")
+          .delete()
+          .eq("id", lobbyId);
 
-      if (delErr) {
-        return jsonResponse({ success: false, error: delErr.message || "Failed to delete lobby." }, 400);
-      }
+        if (delErr) {
+          return jsonResponse({ success: false, error: delErr.message || "Failed to delete lobby." }, 400);
+        }
 
-      return jsonResponse({ success: true, deletedLobbyId: lobbyId });
+        return jsonResponse({ success: true, deletedLobbyId: lobbyId });
+      });
     }
 
     return jsonResponse({ success: false, error: `Unsupported action: ${action}` }, 400);
