@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="styles/utilities.css?v=1">
   <link rel="stylesheet" href="styles/auth.css?v=1">
   <link rel="stylesheet" href="styles/layout.css?v=1">
+  <link rel="stylesheet" href="styles/setup.css?v=1">
 </head>
 <body class="auth-gate-locked">
   <!-- Ambient Red Cyber Glow Effects -->
@@ -390,152 +391,197 @@
       
       <!-- SCREEN 1: TOURNAMENT SETUP -->
       <section id="setup-screen" class="screen-view active">
-        <div class="section-badge-bar">
-          <div class="badge-tag">TOURNAMENT CONFIGURATION</div>
-          <div class="badge-line"></div>
+        <div class="jse-setup-header">
+          <div class="jse-setup-title-group">
+            <h2 class="jse-setup-title">Tournament configuration</h2>
+            <p class="jse-setup-subtitle">Configure your matches and competing teams.</p>
+          </div>
+          <div class="jse-setup-stats" aria-label="Configuration summary">
+            <div class="jse-setup-stat-pill">
+              <span>Teams</span>
+              <strong id="setup-stat-teams">0 / 12</strong>
+            </div>
+            <div class="jse-setup-stat-pill">
+              <span>Matches</span>
+              <strong id="setup-stat-matches">3</strong>
+            </div>
+            <div class="jse-setup-stat-pill jse-setup-stat-pill--accent">
+              <span>Status</span>
+              <strong id="setup-stat-status">Draft</strong>
+            </div>
+          </div>
         </div>
 
         <div class="setup-grid">
-          <!-- Left Column: Tournament Configuration Details -->
+          <!-- Left Column: Match Settings, Scoring Rules & Quick Slot Importer -->
           <div class="setup-sidebar">
             <div class="cyber-card config-card">
               <div class="card-header">
-                <span class="card-icon">⚙️</span>
-                <h2>MATCH SETTINGS</h2>
+                <div class="header-title-group">
+                  <span class="card-icon-svg" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+                  </span>
+                  <h2>Match settings</h2>
+                </div>
               </div>
               <div class="card-body">
                 <!-- Tournament Title -->
                 <div class="form-group">
-                  <label for="tournament-name">TOURNAMENT / SCRIMS TITLE</label>
+                  <label for="tournament-name">Tournament name</label>
                   <div class="cyber-input-wrap">
-                    <input type="text" id="tournament-name" class="cyber-input" value="JACK SPARROW PAID SCRIMS - BATTLE 01" placeholder="Enter scrims title...">
-                    <span class="input-glow"></span>
+                    <input type="text" id="tournament-name" class="cyber-input" value="JACK SPARROW PAID SCRIMS - BATTLE 01" placeholder="Enter tournament title...">
                   </div>
                 </div>
 
                 <!-- Total Matches Input -->
                 <div class="form-group">
-                  <label for="total-matches">
-                    TOTAL NUMBER OF MATCHES 
-                    <span class="required-star">*</span>
-                  </label>
+                  <label for="total-matches">Number of matches (1–20)</label>
                   <div class="cyber-input-wrap match-count-wrap">
                     <input type="number" id="total-matches" class="cyber-input num-input" min="1" max="20" value="3" required>
-                    <span class="input-glow"></span>
                   </div>
-                  <div class="quick-match-chips">
-                    <button type="button" class="chip-btn active" data-matches="3">3 Matches</button>
-                    <button type="button" class="chip-btn" data-matches="4">4 Matches</button>
-                    <button type="button" class="chip-btn" data-matches="6">6 Matches</button>
-                    <button type="button" class="chip-btn" data-matches="8">8 Matches</button>
+                  <div class="quick-match-chips" role="group" aria-label="Quick match count">
+                    <button type="button" class="chip-btn active" data-matches="3">3 matches</button>
+                    <button type="button" class="chip-btn" data-matches="4">4 matches</button>
+                    <button type="button" class="chip-btn" data-matches="6">6 matches</button>
+                    <button type="button" class="chip-btn" data-matches="8">8 matches</button>
                   </div>
                   <p class="field-hint">Specify how many scrim matches will be scored in this tournament.</p>
                 </div>
 
-                <!-- Points System Rule Preview -->
-                <div class="scoring-preset-box">
-                  <div class="preset-title">
-                    <span>⚡ OFFICIAL FREE FIRE SCORING RULES</span>
+                <!-- Compact Collapsible Scoring Rules Table -->
+                <details class="jse-scoring-details">
+                  <summary class="jse-scoring-summary">
+                    <span>Scoring rules</span>
+                    <span class="jse-scoring-summary-meta">12 placements · +1/elim</span>
+                  </summary>
+                  <div class="jse-scoring-table-wrap">
+                    <table class="jse-scoring-table" aria-label="Official placement points table">
+                      <thead>
+                        <tr>
+                          <th scope="col">Placement</th>
+                          <th scope="col">Points</th>
+                        </tr>
+                      </thead>
+                      <tbody id="scoring-rules-tbody">
+                        <tr><td>#1 (Booyah)</td><td>12</td></tr>
+                        <tr><td>#2</td><td>9</td></tr>
+                        <tr><td>#3</td><td>8</td></tr>
+                        <tr><td>#4</td><td>7</td></tr>
+                        <tr><td>#5</td><td>6</td></tr>
+                        <tr><td>#6</td><td>5</td></tr>
+                        <tr><td>#7</td><td>4</td></tr>
+                        <tr><td>#8</td><td>3</td></tr>
+                        <tr><td>#9</td><td>2</td></tr>
+                        <tr><td>#10</td><td>1</td></tr>
+                        <tr><td>#11</td><td>0</td></tr>
+                        <tr><td>#12</td><td>0</td></tr>
+                      </tbody>
+                    </table>
+                    <div class="jse-scoring-kill-note">
+                      <span>Elimination points</span>
+                      <strong>1 elimination = +1 pt</strong>
+                    </div>
                   </div>
-                  <div class="preset-summary">
-                    <div class="rule-chip"><span class="k">#1 (Booyah)</span>: <span class="v">12 pts</span></div>
-                    <div class="rule-chip"><span class="k">#2</span>: <span class="v">9 pts</span></div>
-                    <div class="rule-chip"><span class="k">#3</span>: <span class="v">8 pts</span></div>
-                    <div class="rule-chip"><span class="k">#4</span>: <span class="v">7 pts</span></div>
-                    <div class="rule-chip"><span class="k">#5</span>: <span class="v">6 pts</span></div>
-                    <div class="rule-chip"><span class="k">#6</span>: <span class="v">5 pts</span></div>
-                    <div class="rule-chip"><span class="k">#7</span>: <span class="v">4 pts</span></div>
-                    <div class="rule-chip"><span class="k">#8</span>: <span class="v">3 pts</span></div>
-                    <div class="rule-chip"><span class="k">#9</span>: <span class="v">2 pts</span></div>
-                    <div class="rule-chip"><span class="k">#10</span>: <span class="v">1 pt</span></div>
-                    <div class="rule-chip"><span class="k">#11-#12</span>: <span class="v">0 pts</span></div>
-                    <div class="rule-chip kill-rule"><span class="k">💀 1 Kill</span>: <span class="v">+1 pt</span></div>
-                  </div>
-                </div>
+                </details>
               </div>
             </div>
 
-            <!-- Left Sidebar Dedicated Paste Box & Add to Competing Teams Area -->
+            <!-- Quick Slot Importer -->
             <div class="cyber-card paste-roster-sidebar-card" id="paste-roster-sidebar-card">
               <div class="card-header card-header-split">
                 <div class="header-title-group">
-                  <span class="card-icon">📋</span>
-                  <h2>PASTE SLOTS &amp; LINEUPS</h2>
+                  <span class="card-icon-svg" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  </span>
+                  <h2>Quick slot import</h2>
                 </div>
                 <button type="button" id="btn-paste-sample-messy" class="importer-sample-link" title="Load sample slot list and lineup">
-                  ⚡ Paste Sample
+                  Sample
                 </button>
               </div>
 
               <div class="card-body">
                 <p class="importer-card-hint">
-                  Paste WhatsApp or Discord slot messages below. Click <strong>ADD TO COMPETING TEAMS</strong> to automatically assign each team and their 4 players into Slots 01–12.
+                  Paste WhatsApp or Discord slot-list messages below to assign teams and 4-player lineups into Slots 01–12.
                 </p>
 
                 <div class="importer-textarea-container">
-                  <textarea id="messy-slot-textarea" class="messy-slot-textarea sidebar-importer-textarea" rows="9" placeholder="Paste slot list &amp; player lineups here...&#10;&#10;Example:&#10;Slot 1: Cg x E-Sports (3 Players)&#10;Dᴀʀᴇ☯Dᴇᴠɪʟ™&#10;15.Crushzz!&#10;15 Wᴏʟғ&#10;&#10;Slot 2: T2W ESPORTS 1 (4 Players)..."></textarea>
+                  <textarea id="messy-slot-textarea" class="messy-slot-textarea sidebar-importer-textarea" rows="7" placeholder="Paste slot list &amp; player lineups here...&#10;&#10;Example:&#10;Slot 1: Team Alpha&#10;Player 1&#10;Player 2&#10;Player 3&#10;Player 4"></textarea>
                 </div>
 
                 <div class="importer-sidebar-actions">
                   <button type="button" id="btn-clear-all-setup" class="action-ghost-btn danger clear-btn-sidebar" title="Clear pasted text and all slots">
-                    <span>🗑️ Clear</span>
+                    <span>Clear</span>
                   </button>
                   <button type="button" id="btn-clean-parse-slots" class="importer-clean-btn add-to-teams-btn">
-                    <span class="btn-clean-sparkle">➕</span>
-                    <span>ADD TO COMPETING TEAMS ➔</span>
+                    <span>Import teams</span>
                   </button>
                 </div>
 
+                <div id="paste-importer-feedback" class="jse-importer-feedback" role="status" aria-live="polite" style="display: none;"></div>
+
                 <div class="importer-sidebar-status">
-                  <span class="status-dot">●</span> Supports 'Slot 1:', '1)', player tags &amp; Tamil/Unicode fonts.
+                  Supports <code>Slot 1:</code>, <code>1)</code>, player tags, and Unicode fonts.
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- Right Column: Competing Teams Input Slots & Rosters -->
+          <!-- Right Column: Competing Teams & Expandable Player Rosters -->
           <div class="setup-main">
             <div class="cyber-card teams-card">
               <div class="card-header card-header-split">
                 <div class="header-title-group">
-                  <span class="card-icon">👥</span>
-                  <h2>COMPETING TEAMS &amp; PLAYER ROSTERS</h2>
+                  <span class="card-icon-svg" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                  </span>
+                  <h2>Competing teams &amp; rosters</h2>
                 </div>
-                <div class="roster-counter">
-                  <span id="teams-filled-count">0</span> REGISTERED TEAMS
+                <div class="jse-teams-header-actions">
+                  <button type="button" id="btn-expand-all-rosters" class="jse-roster-bulk-btn" title="Expand all player rosters">Expand all</button>
+                  <button type="button" id="btn-collapse-all-rosters" class="jse-roster-bulk-btn" title="Collapse all player rosters">Collapse all</button>
+                  <div class="roster-counter">
+                    <span id="teams-filled-count">0</span> / 12 teams
+                  </div>
                 </div>
               </div>
 
               <div class="card-body">
                 <p class="teams-instructions">
-                  Enter team names and their 4 players. You can register any number of teams (up to 12). During match scoring, player names will be shown to easily identify and score each team.
+                  Register up to 12 competing teams and optional 4-player rosters. Expand any team card to add or edit player names.
                 </p>
 
-                <!-- Toast / Notice banner when slot list is imported or pasted -->
-                <div id="roster-import-banner" class="match-alert-box success" style="display: none; margin-bottom: 1.25rem;">
-                  <span class="alert-icon">🎉</span>
-                  <span id="roster-import-message">12 Slots &amp; Player Lineups populated successfully!</span>
+                <!-- Import feedback banner -->
+                <div id="roster-import-banner" class="match-alert-box success" role="status" aria-live="polite" style="display: none;">
+                  <span id="roster-import-message">Slots &amp; lineups imported.</span>
                 </div>
 
                 <!-- 12 Slot Inputs Grid -->
                 <div class="teams-input-grid" id="teams-input-container">
-                  <!-- Generated dynamically by app.js with high-tech badge styling -->
+                  <!-- Generated dynamically by app.js -->
                 </div>
 
-                <!-- Start Tournament Action Bar -->
+                <!-- Start / Save Tournament Action Area -->
                 <div class="start-action-wrapper">
-                  <div class="validation-error" id="setup-error-msg"></div>
-                  <button type="button" id="btn-start-tournament" class="cyber-btn primary-start-btn">
-                    <span class="btn-cutout-left"></span>
-                    <span class="btn-content">
-                      <span class="btn-flame-icon">🔥</span>
-                      <span class="btn-text">START TOURNAMENT</span>
-                      <svg class="btn-arrow" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M5 13h11.86l-5.43 5.43 1.42 1.42L21.71 12l-8.86-7.85-1.42 1.42L16.86 11H5v2z"/>
-                      </svg>
-                    </span>
-                    <span class="btn-cutout-right"></span>
-                  </button>
+                  <div class="validation-error" id="setup-error-msg" role="alert" aria-live="polite"></div>
+                  <div class="jse-setup-action-bar">
+                    <div class="jse-setup-action-summary">
+                      <span><strong id="action-bar-teams-count">0</strong> teams ready</span>
+                      <span>&middot;</span>
+                      <span><strong id="action-bar-matches-count">3</strong> matches configured</span>
+                    </div>
+                    <div class="jse-setup-action-buttons">
+                      <button type="button" id="btn-start-tournament" class="cyber-btn primary-start-btn">
+                        <span class="btn-content">
+                          <span class="btn-text" id="btn-start-tournament-text">Start tournament</span>
+                          <svg class="btn-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M5 12h14"/>
+                            <path d="m12 5 7 7-7 7"/>
+                          </svg>
+                        </span>
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>

@@ -1238,6 +1238,38 @@ function initMatchesState() {
 /**
  * Render the 12 Team Input Cards in setup screen with 4 player roster per team
  */
+// UI-only roster expansion state (kept separate from tournament scoring data)
+const expandedRosterSlots = new Set();
+
+function getRosterFilledCount(slotIdx) {
+  const roster = (state.teamRosters && state.teamRosters[slotIdx]) || [];
+  let count = 0;
+  for (let p = 0; p < 4; p++) {
+    if (String(roster[p] || "").trim()) count++;
+  }
+  return count;
+}
+
+function setSlotRosterExpanded(slotIdx, expanded) {
+  if (typeof document === "undefined") return;
+  if (expanded) expandedRosterSlots.add(slotIdx);
+  else expandedRosterSlots.delete(slotIdx);
+
+  const slotNumber = String(slotIdx + 1).padStart(2, "0");
+  const panel = document.getElementById(`roster-panel-${slotNumber}`);
+  const btn = document.getElementById(`btn-toggle-roster-${slotNumber}`);
+  if (panel && panel.classList) panel.classList.toggle("collapsed", !expanded);
+  if (btn) btn.setAttribute("aria-expanded", expanded ? "true" : "false");
+}
+
+function expandAllRosters() {
+  for (let i = 0; i < 12; i++) setSlotRosterExpanded(i, true);
+}
+
+function collapseAllRosters() {
+  for (let i = 0; i < 12; i++) setSlotRosterExpanded(i, false);
+}
+
 function renderTeamInputs() {
   teamsInputContainer.innerHTML = "";
 
@@ -1245,21 +1277,22 @@ function renderTeamInputs() {
     const slotNumber = String(i + 1).padStart(2, "0");
     const currentVal = state.teams[i] || "";
     const currentRoster = (state.teamRosters && state.teamRosters[i]) || ["", "", "", ""];
+    const isExpanded = expandedRosterSlots.has(i);
 
     const slotCard = document.createElement("div");
     slotCard.className = "team-slot-card";
+    slotCard.dataset.slotIndex = String(i);
 
-    // Top row: Slot badge + Team Name input
+    // Top row: 2-digit slot badge + Team Name input
     const topRow = document.createElement("div");
     topRow.className = "team-slot-top-row";
 
     const badge = document.createElement("div");
     badge.className = "slot-badge";
-    if (i === 0) {
-      badge.innerHTML = `<span class="crown-slot-icon">👑</span><span class="slot-num">${slotNumber}</span>`;
-    } else {
-      badge.innerHTML = `<span class="slot-num">${slotNumber}</span>`;
-    }
+    const badgeNum = document.createElement("span");
+    badgeNum.className = "slot-num";
+    badgeNum.textContent = slotNumber;
+    badge.appendChild(badgeNum);
 
     const inputWrap = document.createElement("div");
     inputWrap.className = "slot-input-wrap";
@@ -1268,9 +1301,10 @@ function renderTeamInputs() {
     input.type = "text";
     input.className = "team-name-input";
     input.dataset.index = i;
-    input.placeholder = `TEAM ${slotNumber} NAME (OPTIONAL)`;
+    input.placeholder = `Team ${slotNumber} name (optional)`;
     input.value = currentVal;
     input.maxLength = 50;
+    input.setAttribute("aria-label", `Slot ${slotNumber} team name`);
 
     input.addEventListener("input", (e) => {
       state.teams[i] = e.target.value.trim();
@@ -1284,13 +1318,40 @@ function renderTeamInputs() {
     topRow.appendChild(inputWrap);
     slotCard.appendChild(topRow);
 
-    // 4 Players Roster Section
-    const playersSec = document.createElement("div");
-    playersSec.className = "team-players-section";
+    // Meta row: Player completion count + Expand/Collapse toggle
+    const metaRow = document.createElement("div");
+    metaRow.className = "jse-team-card-meta";
 
-    const pLabel = document.createElement("div");
-    pLabel.className = "team-players-label";
-    pLabel.innerHTML = `<span>🎮 4 PLAYERS ROSTER</span>`;
+    const filledPlayers = getRosterFilledCount(i);
+    const statusEl = document.createElement("span");
+    statusEl.className = filledPlayers === 4 ? "jse-team-roster-status complete" : "jse-team-roster-status";
+    statusEl.id = `roster-status-${slotNumber}`;
+    statusEl.textContent = `${filledPlayers}/4 players added`;
+
+    const controlsEl = document.createElement("div");
+    controlsEl.className = "jse-team-card-controls";
+
+    const toggleBtn = document.createElement("button");
+    toggleBtn.type = "button";
+    toggleBtn.id = `btn-toggle-roster-${slotNumber}`;
+    toggleBtn.className = "jse-roster-toggle-btn";
+    toggleBtn.setAttribute("aria-expanded", isExpanded ? "true" : "false");
+    toggleBtn.setAttribute("aria-controls", `roster-panel-${slotNumber}`);
+    toggleBtn.textContent = "Roster";
+    toggleBtn.addEventListener("click", () => {
+      const next = !expandedRosterSlots.has(i);
+      setSlotRosterExpanded(i, next);
+    });
+
+    controlsEl.appendChild(toggleBtn);
+    metaRow.appendChild(statusEl);
+    metaRow.appendChild(controlsEl);
+    slotCard.appendChild(metaRow);
+
+    // 4 Players Roster Section (expandable without losing values)
+    const playersSec = document.createElement("div");
+    playersSec.className = isExpanded ? "team-players-section" : "team-players-section collapsed";
+    playersSec.id = `roster-panel-${slotNumber}`;
 
     const pGrid = document.createElement("div");
     pGrid.className = "team-players-grid";
@@ -1309,11 +1370,15 @@ function renderTeamInputs() {
       pInput.placeholder = `Player ${pIdx + 1}`;
       pInput.value = currentRoster[pIdx] || "";
       pInput.maxLength = 50;
+      pInput.setAttribute("aria-label", `Slot ${slotNumber} Player ${pIdx + 1}`);
 
       pInput.addEventListener("input", (e) => {
         if (!state.teamRosters) state.teamRosters = {};
         if (!state.teamRosters[i]) state.teamRosters[i] = ["", "", "", ""];
         state.teamRosters[i][pIdx] = e.target.value.trim();
+        const nextCount = getRosterFilledCount(i);
+        statusEl.textContent = `${nextCount}/4 players added`;
+        statusEl.classList.toggle("complete", nextCount === 4);
         saveState();
       });
 
@@ -1322,7 +1387,6 @@ function renderTeamInputs() {
       pGrid.appendChild(pWrap);
     }
 
-    playersSec.appendChild(pLabel);
     playersSec.appendChild(pGrid);
     slotCard.appendChild(playersSec);
 
@@ -1619,15 +1683,43 @@ function applyParsedSlots(parsedSlots) {
   updateFilledCount();
   clearError();
 
-  const teamsCard = document.querySelector(".teams-card");
-  if (teamsCard) {
-    teamsCard.classList.remove("roster-updated-glow");
-    void teamsCard.offsetWidth; // Trigger DOM reflow to restart animation
-    teamsCard.classList.add("roster-updated-glow");
-  }
-
-  showRosterImportBanner(`🎉 Added ${count} teams & player lineups to Competing Teams!`);
+  showRosterImportBanner(`Added ${count} teams and player lineups to Competing Teams.`);
   return count;
+}
+
+function showImporterFeedback(msg, tone = "info") {
+  if (typeof document === "undefined") return;
+  const el = document.getElementById("paste-importer-feedback");
+  if (!el) return;
+  if (!msg) {
+    el.style.display = "none";
+    el.textContent = "";
+    el.removeAttribute("data-tone");
+    return;
+  }
+  el.setAttribute("data-tone", tone);
+  el.textContent = msg;
+  el.style.display = "block";
+}
+
+function inspectSlotImportConflicts(rawText, parsedSlots) {
+  const slotMatches = String(rawText || "").match(/(?:^|\n)\s*(?:slot\s*#?\s*)?(1[0-2]|[1-9])(?=\s*[:\)\.\-\s])/gim) || [];
+  const seen = new Set();
+  const duplicates = [];
+  slotMatches.forEach((m) => {
+    const numMatch = m.match(/(1[0-2]|[1-9])/);
+    if (!numMatch) return;
+    const n = numMatch[1];
+    if (seen.has(n) && !duplicates.includes(n)) duplicates.push(n);
+    seen.add(n);
+  });
+  const parsedCount = parsedSlots ? Object.keys(parsedSlots).length : 0;
+  return { duplicates, parsedCount };
+}
+
+function hasPopulatedSetupSlots() {
+  if (!Array.isArray(state.teams)) return false;
+  return state.teams.some((t) => String(t || "").trim().length > 0);
 }
 
 let rosterBannerTimeout = null;
@@ -1756,13 +1848,14 @@ function bindEvents() {
       state.totalMatches = matches;
       clearError();
       saveState();
+      if (typeof updateSetupSummary === "function") updateSetupSummary();
     });
   });
 
   // Direct number input
   totalMatchesInput.addEventListener("input", (e) => {
     const val = parseInt(e.target.value, 10);
-    state.totalMatches = isNaN(val) ? 1 : val;
+    state.totalMatches = isNaN(val) ? 1 : Math.min(20, Math.max(1, val));
 
     matchChips.forEach((chip) => {
       if (parseInt(chip.dataset.matches, 10) === val) {
@@ -1773,6 +1866,7 @@ function bindEvents() {
     });
     clearError();
     saveState();
+    if (typeof updateSetupSummary === "function") updateSetupSummary();
   });
 
   // Tournament title input
@@ -1869,13 +1963,25 @@ function bindEvents() {
     });
   }
 
+  // Expand / Collapse all rosters buttons
+  const btnExpandAllRosters = document.getElementById("btn-expand-all-rosters");
+  const btnCollapseAllRosters = document.getElementById("btn-collapse-all-rosters");
+  if (btnExpandAllRosters) {
+    btnExpandAllRosters.addEventListener("click", expandAllRosters);
+  }
+  if (btnCollapseAllRosters) {
+    btnCollapseAllRosters.addEventListener("click", collapseAllRosters);
+  }
+
   if (btnClearAllSetup) {
     btnClearAllSetup.addEventListener("click", () => {
+      if (!canEditLobby(state.activeLobby)) return;
       if (confirm("Clear all 12 teams and player rosters?")) {
         state.teams = Array(12).fill("");
         state.teamRosters = {};
         for (let i = 0; i < 12; i++) state.teamRosters[i] = ["", "", "", ""];
         if (messySlotTextarea) messySlotTextarea.value = "";
+        showImporterFeedback("");
         saveState();
         renderTeamInputs();
         updateFilledCount();
@@ -1887,26 +1993,45 @@ function bindEvents() {
   // Dedicated MESSY SLOT LIST RAW IMPORTER panel bindings
   if (btnPasteSampleMessy && messySlotTextarea) {
     btnPasteSampleMessy.addEventListener("click", () => {
+      if (!canEditLobby(state.activeLobby)) return;
+      if (hasPopulatedSetupSlots() && !confirm("Replace existing populated team slots with sample teams?")) {
+        return;
+      }
       messySlotTextarea.value = SAMPLE_LINEUP_TEXT;
       const parsed = parseSlotList(SAMPLE_LINEUP_TEXT);
-      applyParsedSlots(parsed);
+      const count = applyParsedSlots(parsed);
+      showImporterFeedback(`Imported ${count} sample teams into Slots 01–${String(count).padStart(2, "0")}.`, "success");
       messySlotTextarea.focus();
     });
   }
 
   if (btnCleanParseSlots && messySlotTextarea) {
     btnCleanParseSlots.addEventListener("click", () => {
+      if (!canEditLobby(state.activeLobby)) return;
       const text = messySlotTextarea.value.trim();
       if (!text) {
-        showRosterImportBanner("⚠️ Please paste your slot list text into the box first!");
+        showImporterFeedback("Please paste your slot list text into the box first.", "warning");
+        showRosterImportBanner("Please paste your slot list text into the box first.");
         messySlotTextarea.focus();
         return;
       }
       const parsed = parseSlotList(text);
+      const { duplicates, parsedCount } = inspectSlotImportConflicts(text, parsed);
+      if (parsedCount === 0) {
+        showImporterFeedback("No valid slots detected. Use formats like 'Slot 1: Team Name' or '1) Team Name'.", "warning");
+        showRosterImportBanner("No slots detected. Please check format and try again.");
+        return;
+      }
+      if (hasPopulatedSetupSlots() && !confirm(`Import ${parsedCount} team(s) and replace existing populated team slots?`)) {
+        return;
+      }
       const count = applyParsedSlots(parsed);
-      if (count === 0) {
-        showRosterImportBanner("⚠️ No slots detected. Please check format (e.g. 'Slot 1: Team Name') and try again.");
-      } else if (window.innerWidth <= 1024) {
+      if (duplicates.length > 0) {
+        showImporterFeedback(`Imported ${count} teams. Duplicate slot numbers (${duplicates.join(", ")}) were overwritten by their last occurrence.`, "warning");
+      } else {
+        showImporterFeedback(`Successfully imported ${count} team(s) and rosters.`, "success");
+      }
+      if (window.innerWidth <= 1024) {
         const teamsCard = document.querySelector(".teams-card");
         if (teamsCard) {
           teamsCard.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1917,12 +2042,24 @@ function bindEvents() {
 
   if (messySlotTextarea) {
     messySlotTextarea.addEventListener("paste", () => {
+      if (!canEditLobby(state.activeLobby)) return;
       setTimeout(() => {
         const text = messySlotTextarea.value.trim();
         if (text) {
           const parsed = parseSlotList(text);
-          if (Object.keys(parsed).length > 0) {
-            applyParsedSlots(parsed);
+          const { duplicates, parsedCount } = inspectSlotImportConflicts(text, parsed);
+          if (parsedCount > 0) {
+            if (hasPopulatedSetupSlots() && !confirm(`Import ${parsedCount} pasted team(s) and replace existing populated team slots?`)) {
+              return;
+            }
+            const count = applyParsedSlots(parsed);
+            if (duplicates.length > 0) {
+              showImporterFeedback(`Imported ${count} teams. Duplicate slot numbers (${duplicates.join(", ")}) were merged using last occurrence.`, "warning");
+            } else {
+              showImporterFeedback(`Successfully imported ${count} team(s) and rosters.`, "success");
+            }
+          } else {
+            showImporterFeedback("Could not detect any numbered slots in pasted text.", "warning");
           }
         }
       }, 50);
@@ -2220,7 +2357,10 @@ function bindEvents() {
 /**
  * Handle Start Tournament Action & Validation
  */
+let isStartingTournament = false;
+
 function handleStartTournament() {
+  if (isStartingTournament) return;
   if (!canEditLobby(state.activeLobby)) {
     showError("View-only lobby: Switch to your assigned lobby to start or edit teams.");
     return;
@@ -2228,61 +2368,80 @@ function handleStartTournament() {
   clearError();
 
   const matches = parseInt(totalMatchesInput.value, 10);
-  if (isNaN(matches) || matches <= 0) {
-    showError("Please enter a valid number of matches (at least 1).");
+  if (isNaN(matches) || matches < 1 || matches > 20) {
+    showError("Please enter a valid number of matches between 1 and 20.");
     totalMatchesInput.focus();
     return;
   }
-  state.totalMatches = matches;
 
-  const title = tournamentNameInput.value.trim();
-  state.tournamentTitle = title || "JACK SPARROW PAID SCRIMS";
-
-  // Collect registered teams (NO LONGER COMPULSORY 12 - at least 1 team is required)
-  const inputs = teamsInputContainer.querySelectorAll(".team-name-input");
-  const enteredTeams = [];
-
-  inputs.forEach((input, idx) => {
-    const val = input.value.trim();
-    if (val) {
-      enteredTeams.push({ name: val, index: idx });
+  // Safeguard: never silently delete saved match data when reducing match count
+  const savedBeyondNewLimit = Array.isArray(state.matches)
+    ? state.matches.filter((m) => m && m.isSaved && m.matchNumber > matches).length
+    : 0;
+  if (savedBeyondNewLimit > 0 && typeof confirm === "function") {
+    if (!confirm(`Reducing matches to ${matches} will discard ${savedBeyondNewLimit} saved match(es) beyond Match ${matches}. Continue?`)) {
+      return;
     }
-  });
-
-  if (enteredTeams.length === 0) {
-    showError("Please enter at least 1 team name to start the tournament.");
-    if (inputs[0]) inputs[0].focus();
-    return;
   }
 
-  // Check for duplicate team names among entered teams
-  const teamNames = enteredTeams.map((t) => t.name);
-  const uniqueNames = new Set(teamNames.map((n) => n.toUpperCase()));
-  if (uniqueNames.size !== teamNames.length) {
-    showError("Each entered team name must be unique. Please resolve duplicate team names.");
-    return;
-  }
+  isStartingTournament = true;
+  if (btnStartTournament) btnStartTournament.disabled = true;
 
-  // Save entered teams into state.teams
-  state.teams = teamNames;
+  try {
+    state.totalMatches = matches;
 
-  // Remap teamRosters to match the active teams
-  const newRosters = {};
-  enteredTeams.forEach((item, newIdx) => {
-    if (state.teamRosters && state.teamRosters[item.index]) {
-      newRosters[newIdx] = state.teamRosters[item.index];
-    } else {
-      newRosters[newIdx] = ["", "", "", ""];
+    const title = tournamentNameInput.value.trim();
+    state.tournamentTitle = title || "JACK SPARROW PAID SCRIMS";
+
+    // Collect registered teams (at least 1 team is required)
+    const inputs = teamsInputContainer.querySelectorAll(".team-name-input");
+    const enteredTeams = [];
+
+    inputs.forEach((input, idx) => {
+      const val = input.value.trim();
+      if (val) {
+        enteredTeams.push({ name: val, index: idx });
+      }
+    });
+
+    if (enteredTeams.length === 0) {
+      showError("Please enter at least 1 team name to start the tournament.");
+      if (inputs[0]) inputs[0].focus();
+      return;
     }
-  });
-  state.teamRosters = newRosters;
 
-  initMatchesState();
-  state.activeScreen = "tournament";
-  state.selectedMatchIndex = 0;
-  saveState();
+    // Check for duplicate team names among entered teams
+    const teamNames = enteredTeams.map((t) => t.name);
+    const uniqueNames = new Set(teamNames.map((n) => n.toUpperCase()));
+    if (uniqueNames.size !== teamNames.length) {
+      showError("Each entered team name must be unique. Please resolve duplicate team names.");
+      return;
+    }
 
-  showTournamentScreen();
+    // Save entered teams into state.teams
+    state.teams = teamNames;
+
+    // Remap teamRosters to match the active teams
+    const newRosters = {};
+    enteredTeams.forEach((item, newIdx) => {
+      if (state.teamRosters && state.teamRosters[item.index]) {
+        newRosters[newIdx] = state.teamRosters[item.index];
+      } else {
+        newRosters[newIdx] = ["", "", "", ""];
+      }
+    });
+    state.teamRosters = newRosters;
+
+    initMatchesState();
+    state.activeScreen = "tournament";
+    state.selectedMatchIndex = 0;
+    saveState();
+
+    showTournamentScreen();
+  } finally {
+    isStartingTournament = false;
+    if (btnStartTournament) btnStartTournament.disabled = false;
+  }
 }
 
 /**
@@ -2299,6 +2458,7 @@ function showSetupScreen() {
   if (typeof updateRoleBasedControls === "function") updateRoleBasedControls();
   if (typeof enforceLobbyReadOnlyState === "function") enforceLobbyReadOnlyState();
   if (typeof updateShellNavActiveState === "function") updateShellNavActiveState();
+  if (typeof updateSetupSummary === "function") updateSetupSummary();
   focusActiveScreenPrimaryInput();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -2333,6 +2493,7 @@ function showTournamentScreen() {
   switchSubView(state.activeSubView || "view-match-input");
   if (typeof enforceLobbyReadOnlyState === "function") enforceLobbyReadOnlyState();
   if (typeof updateShellNavActiveState === "function") updateShellNavActiveState();
+  if (typeof updateSetupSummary === "function") updateSetupSummary();
   focusActiveScreenPrimaryInput();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -4965,6 +5126,44 @@ function closeTeamBreakdownModal() {
 /**
  * Update filled teams counter in setup screen
  */
+function updateSetupSummary(filledCountOverride) {
+  if (typeof document === "undefined") return;
+  const filled =
+    typeof filledCountOverride === "number"
+      ? filledCountOverride
+      : (Array.isArray(state.teams) ? state.teams.filter((t) => String(t || "").trim()).length : 0);
+  const matches = parseInt((totalMatchesInput && totalMatchesInput.value) || state.totalMatches || 3, 10) || 3;
+  const savedMatches = Array.isArray(state.matches) ? state.matches.filter((m) => m && m.isSaved).length : 0;
+
+  const statTeamsEl = document.getElementById("setup-stat-teams");
+  const statMatchesEl = document.getElementById("setup-stat-matches");
+  const statStatusEl = document.getElementById("setup-stat-status");
+  const actionTeamsEl = document.getElementById("action-bar-teams-count");
+  const actionMatchesEl = document.getElementById("action-bar-matches-count");
+  const startBtnTextEl = document.getElementById("btn-start-tournament-text");
+
+  if (statTeamsEl) statTeamsEl.textContent = `${filled} / 12`;
+  if (statMatchesEl) statMatchesEl.textContent = String(matches);
+  if (actionTeamsEl) actionTeamsEl.textContent = String(filled);
+  if (actionMatchesEl) actionMatchesEl.textContent = String(matches);
+
+  if (statStatusEl) {
+    if (savedMatches >= matches && savedMatches > 0) {
+      statStatusEl.textContent = "Completed";
+    } else if (savedMatches > 0) {
+      statStatusEl.textContent = `In progress (${savedMatches}/${matches})`;
+    } else if (filled > 0) {
+      statStatusEl.textContent = "Ready";
+    } else {
+      statStatusEl.textContent = "Draft";
+    }
+  }
+
+  if (startBtnTextEl) {
+    startBtnTextEl.textContent = savedMatches > 0 ? "Save & return to matches" : "Start tournament";
+  }
+}
+
 function updateFilledCount() {
   const inputs = teamsInputContainer.querySelectorAll(".team-name-input");
   let filled = 0;
@@ -4972,6 +5171,7 @@ function updateFilledCount() {
     if (input.value.trim()) filled++;
   });
   teamsFilledCountEl.textContent = filled;
+  updateSetupSummary(filled);
 }
 
 /**
