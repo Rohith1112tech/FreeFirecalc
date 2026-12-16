@@ -9,12 +9,13 @@ console.log("=======================================================");
 console.log("🎨 RUNNING UI THEME SWITCHER (CYBER BLUE & NEON CRIMSON) TESTS");
 console.log("=======================================================\n");
 
-// 1. Verify index.html contains the theme toggle button
+// 1. Verify index.html migrated to Luxury Minimal SaaS chrome (retired legacy banner & theme toggle)
 const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf-8');
-assert(html.includes('id="btn-toggle-ui-theme"'), 'index.html must contain id="btn-toggle-ui-theme"');
-assert(html.includes('id="ui-theme-btn-text"'), 'index.html must contain id="ui-theme-btn-text"');
-assert(html.includes('UI: CYBER BLUE'), 'index.html must default to UI: CYBER BLUE');
-console.log("✓ index.html theme toggle button and label verified.");
+assert(!html.includes('id="btn-toggle-ui-theme"'), 'index.html must retire legacy #btn-toggle-ui-theme');
+assert(!html.includes('id="header-banner-img"'), 'index.html must retire legacy #header-banner-img');
+assert(html.includes('href="styles/tokens.css?v=1"'), 'index.html must include styles/tokens.css');
+assert(html.includes('href="styles/layout.css?v=1"'), 'index.html must include styles/layout.css');
+console.log("✓ index.html Luxury Minimal SaaS theme migration verified.");
 
 // 2. Verify style.css contains Cyber Blue variables on :root
 const css = fs.readFileSync(path.join(__dirname, 'style.css'), 'utf-8').replace(/\r\n/g, '\n');
@@ -97,7 +98,7 @@ function createMockElement(id, tag = 'div') {
   return el;
 }
 
-const storageStore = {};
+const storageStore = { jse_lobby1_state_v1: '{"tournamentTitle":"KEEP ME"}' };
 global.localStorage = {
   getItem: (key) => storageStore[key] || null,
   setItem: (key, val) => { storageStore[key] = String(val); },
@@ -129,31 +130,17 @@ assert.strictEqual(typeof app.getSavedUiTheme, 'function', 'app.getSavedUiTheme 
 assert.strictEqual(typeof app.applyUiTheme, 'function', 'app.applyUiTheme must be a function');
 assert.strictEqual(typeof app.toggleUiTheme, 'function', 'app.toggleUiTheme must be a function');
 
-// Test default theme
-assert.strictEqual(app.getSavedUiTheme(), 'blue', 'Default theme must be blue');
-
-// Test applyUiTheme('crimson')
+// Test legacy stored preference migration to luxury-minimal without affecting tournament data
 app.applyUiTheme('crimson');
-assert.strictEqual(mockDocElement.getAttribute('data-ui-theme'), 'crimson', 'documentElement must have data-ui-theme="crimson"');
-assert.strictEqual(document.getElementById('ui-theme-btn-text').textContent, 'UI: NEON CRIMSON', 'Button text must update to UI: NEON CRIMSON');
-assert.strictEqual(localStorage.getItem('jse_ui_theme'), 'crimson', 'localStorage jse_ui_theme must be crimson');
-assert.strictEqual(document.getElementById('header-banner-img').src, 'assets/header_banner_red.jpg', 'header-banner-img must switch to red banner in crimson theme');
-console.log("✓ applyUiTheme('crimson') correctly updates DOM attribute, label, banner image, and localStorage.");
+assert.strictEqual(mockDocElement.getAttribute('data-ui-theme'), 'luxury-minimal', 'documentElement must migrate to data-ui-theme="luxury-minimal"');
+assert.strictEqual(localStorage.getItem('jse_ui_theme'), 'luxury-minimal', 'localStorage jse_ui_theme must migrate to luxury-minimal');
+assert.strictEqual(localStorage.getItem('jse_lobby1_state_v1'), '{"tournamentTitle":"KEEP ME"}', 'Theme migration must not affect tournament data');
+console.log("✓ applyUiTheme('crimson') safely migrates legacy preference to luxury-minimal.");
 
-// Test toggleUiTheme() from crimson to blue
 app.toggleUiTheme();
-assert.strictEqual(mockDocElement.getAttribute('data-ui-theme'), undefined, 'data-ui-theme attribute must be removed for default blue');
-assert.strictEqual(document.getElementById('ui-theme-btn-text').textContent, 'UI: CYBER BLUE', 'Button text must update to UI: CYBER BLUE');
-assert.strictEqual(localStorage.getItem('jse_ui_theme'), 'blue', 'localStorage jse_ui_theme must be blue');
-assert.strictEqual(document.getElementById('header-banner-img').src, 'assets/header_banner_blue_v2.jpg', 'header-banner-img must switch to blue banner in blue theme');
-console.log("✓ toggleUiTheme() correctly switches back to Cyber Blue and persists state.");
-
-// Test toggleUiTheme() from blue to crimson
-app.toggleUiTheme();
-assert.strictEqual(mockDocElement.getAttribute('data-ui-theme'), 'crimson');
-assert.strictEqual(document.getElementById('ui-theme-btn-text').textContent, 'UI: NEON CRIMSON');
-assert.strictEqual(localStorage.getItem('jse_ui_theme'), 'crimson');
-console.log("✓ toggleUiTheme() toggles smoothly without page reload.");
+assert.strictEqual(mockDocElement.getAttribute('data-ui-theme'), 'luxury-minimal');
+assert.strictEqual(localStorage.getItem('jse_ui_theme'), 'luxury-minimal');
+console.log("✓ toggleUiTheme() remains safe and idempotent on Luxury Minimal SaaS.");
 
 console.log("\n=======================================================");
 console.log("🎉 ALL UI THEME SWITCHER TESTS PASSED 100%!");

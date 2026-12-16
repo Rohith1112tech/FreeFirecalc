@@ -162,6 +162,22 @@
     "arrow-right": [
       { tag: "path", attrs: { d: "M5 12h14" } },
       { tag: "path", attrs: { d: "m12 5 7 7-7 7" } }
+    ],
+    "chevron-left": [
+      { tag: "path", attrs: { d: "m15 18-6-6 6-6" } }
+    ],
+    "chevron-right": [
+      { tag: "path", attrs: { d: "m9 18 6-6-6-6" } }
+    ],
+    "more-vertical": [
+      { tag: "circle", attrs: { cx: "12", cy: "12", r: "1" } },
+      { tag: "circle", attrs: { cx: "12", cy: "5", r: "1" } },
+      { tag: "circle", attrs: { cx: "12", cy: "19", r: "1" } }
+    ],
+    "cloud-off": [
+      { tag: "path", attrs: { d: "m2 2 20 20" } },
+      { tag: "path", attrs: { d: "M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193" } },
+      { tag: "path", attrs: { d: "M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07" } }
     ]
   });
 

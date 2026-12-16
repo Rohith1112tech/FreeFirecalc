@@ -169,38 +169,20 @@ function getSavedUiTheme() {
 }
 
 function applyUiTheme(theme) {
-  const isCrimson = theme === "crimson";
+  // Phase 3: Website chrome migrated to Luxury Minimal SaaS.
+  // Safely retire legacy Cyber Blue / Neon Crimson attributes while handling stored preferences without affecting tournament data.
   if (typeof document !== "undefined" && document.documentElement) {
-    if (isCrimson) {
-      document.documentElement.setAttribute("data-ui-theme", "crimson");
-    } else {
-      document.documentElement.removeAttribute("data-ui-theme");
-    }
+    document.documentElement.setAttribute("data-ui-theme", "luxury-minimal");
   }
   try {
-    localStorage.setItem(UI_THEME_STORAGE_KEY, isCrimson ? "crimson" : "blue");
+    if (theme === "crimson" || theme === "blue" || theme === "luxury-minimal") {
+      localStorage.setItem(UI_THEME_STORAGE_KEY, "luxury-minimal");
+    }
   } catch (_) {}
-
-  const textEl = uiThemeBtnText || (typeof document !== "undefined" ? document.getElementById("ui-theme-btn-text") : null);
-  if (textEl) {
-    textEl.textContent = isCrimson ? "UI: NEON CRIMSON" : "UI: CYBER BLUE";
-  }
-  const btnEl = btnToggleUiTheme || (typeof document !== "undefined" ? document.getElementById("btn-toggle-ui-theme") : null);
-  if (btnEl) {
-    btnEl.setAttribute("aria-label", isCrimson ? "Switch to Cyber Blue theme" : "Switch to Neon Crimson theme");
-    btnEl.setAttribute("data-current-theme", isCrimson ? "crimson" : "blue");
-  }
-
-  const headerBannerImg = typeof document !== "undefined" ? document.getElementById("header-banner-img") : null;
-  if (headerBannerImg) {
-    headerBannerImg.src = isCrimson ? "assets/header_banner_red.jpg" : "assets/header_banner_blue_v2.jpg";
-  }
 }
 
 function toggleUiTheme() {
-  const current = getSavedUiTheme();
-  const next = current === "crimson" ? "blue" : "crimson";
-  applyUiTheme(next);
+  applyUiTheme("luxury-minimal");
 }
 
 // Immediately apply theme on script load
@@ -696,16 +678,16 @@ function enforceLobbyReadOnlyState() {
         const assignedNames = editableLobbies
           .map((id) => (LOBBY_CONFIGS[id] && LOBBY_CONFIGS[id].label) || id.toUpperCase())
           .join(", ");
-        lobbyReadonlyBannerText.textContent = `VIEW-ONLY MODE — You are viewing ${lobbyInfo.label} live. Your account can edit: ${assignedNames}.`;
+        lobbyReadonlyBannerText.textContent = `Read-only lobby — Editing is not permitted in ${lobbyInfo.label}. Authorized lobbies: ${assignedNames}.`;
         if (btnGotoAssignedLobby) {
           const targetId = editableLobbies[0];
           const targetLabel = (LOBBY_CONFIGS[targetId] && LOBBY_CONFIGS[targetId].label) || targetId.toUpperCase();
-          btnGotoAssignedLobby.textContent = `SWITCH TO ${targetLabel} →`;
+          btnGotoAssignedLobby.textContent = `Switch to ${targetLabel} →`;
           btnGotoAssignedLobby.dataset.targetLobby = targetId;
           btnGotoAssignedLobby.style.display = "inline-flex";
         }
       } else {
-        lobbyReadonlyBannerText.textContent = `VIEW-ONLY MODE — Viewing ${lobbyInfo.label}. No editable lobby is assigned to your account yet (ask Super Admin).`;
+        lobbyReadonlyBannerText.textContent = `Read-only lobby — Editing is not permitted in ${lobbyInfo.label}. No editable lobby is assigned to your account.`;
         if (btnGotoAssignedLobby) btnGotoAssignedLobby.style.display = "none";
       }
       lobbyReadonlyBanner.style.display = "flex";
@@ -1007,7 +989,10 @@ function updateRoleBasedControls() {
     setupResetEl.style.display = allowReset ? "" : "none";
   }
   if (btnResetTournament) {
-    btnResetTournament.style.display = allowReset && state.activeScreen === "tournament" ? "inline-flex" : "none";
+    const showReset = allowReset && state.activeScreen === "tournament";
+    btnResetTournament.style.display = showReset ? "inline-flex" : "none";
+    const resetDivider = typeof document !== "undefined" ? document.getElementById("tourney-reset-divider") : null;
+    if (resetDivider) resetDivider.style.display = showReset ? "block" : "none";
   }
   if (btnOpenAdminPanel) {
     const activeUser = typeof JSEAuth !== "undefined" && typeof JSEAuth.getActiveSession === "function"
@@ -1020,7 +1005,13 @@ function updateRoleBasedControls() {
     : null;
   if (btnGateLogout && activeUser) {
     const roleLabel = activeUser.role === "SUPER_ADMIN" ? "Super Admin" : "Admin";
-    btnGateLogout.title = `Signed in as ${activeUser.username} (${roleLabel}) — Click to Logout`;
+    btnGateLogout.title = `Signed in as ${activeUser.username} (${roleLabel}) — Click to Sign out`;
+  }
+  if (typeof updateShellAccountUI === "function") {
+    updateShellAccountUI(activeUser);
+  }
+  if (typeof updateTopbarSyncStatus === "function") {
+    updateTopbarSyncStatus();
   }
 }
 
@@ -1787,6 +1778,7 @@ function bindEvents() {
   // Tournament title input
   tournamentNameInput.addEventListener("input", (e) => {
     state.tournamentTitle = e.target.value.trim() || "JACK SPARROW PAID SCRIMS";
+    if (typeof updateShellNavActiveState === "function") updateShellNavActiveState();
     saveState();
   });
 
@@ -1997,14 +1989,30 @@ function bindEvents() {
   }
 
   // Tournament Sub-navigation (Matches vs Leaderboard vs Matrix vs Slot List)
-  tabBtnMatches.addEventListener("click", () => switchSubView("view-match-input"));
+  const navBtnSetup = document.getElementById("nav-btn-setup");
+  if (navBtnSetup) {
+    navBtnSetup.addEventListener("click", () => {
+      showSetupScreen();
+      closeMobileDrawer();
+    });
+  }
+  const navigateToSubView = (viewId) => {
+    if (state.activeScreen !== "tournament") {
+      showTournamentScreen();
+    }
+    switchSubView(viewId);
+    closeMobileDrawer();
+  };
+  tabBtnMatches.addEventListener("click", () => navigateToSubView("view-match-input"));
   if (tabBtnSlotList) {
-    tabBtnSlotList.addEventListener("click", () => switchSubView("view-slot-list"));
+    tabBtnSlotList.addEventListener("click", () => navigateToSubView("view-slot-list"));
   }
-  tabBtnLeaderboard.addEventListener("click", () => switchSubView("view-leaderboard"));
+  tabBtnLeaderboard.addEventListener("click", () => navigateToSubView("view-leaderboard"));
   if (tabBtnMatrix) {
-    tabBtnMatrix.addEventListener("click", () => switchSubView("view-matrix"));
+    tabBtnMatrix.addEventListener("click", () => navigateToSubView("view-matrix"));
   }
+
+  initShellControls();
 
   // Slot List Download and Copy
   if (btnDownloadSlotList) {
@@ -2286,8 +2294,11 @@ function showSetupScreen() {
   setupScreen.classList.add("active");
   if (btnBackSetup) btnBackSetup.style.display = "none";
   if (btnResetTournament) btnResetTournament.style.display = "none";
+  const resetDivider = typeof document !== "undefined" ? document.getElementById("tourney-reset-divider") : null;
+  if (resetDivider) resetDivider.style.display = "none";
   if (typeof updateRoleBasedControls === "function") updateRoleBasedControls();
   if (typeof enforceLobbyReadOnlyState === "function") enforceLobbyReadOnlyState();
+  if (typeof updateShellNavActiveState === "function") updateShellNavActiveState();
   focusActiveScreenPrimaryInput();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -2301,7 +2312,10 @@ function showTournamentScreen() {
   tournamentScreen.classList.add("active");
   if (btnBackSetup) btnBackSetup.style.display = "inline-flex";
   if (btnResetTournament) {
-    btnResetTournament.style.display = canResetTournament() ? "inline-flex" : "none";
+    const showReset = canResetTournament();
+    btnResetTournament.style.display = showReset ? "inline-flex" : "none";
+    const resetDivider = typeof document !== "undefined" ? document.getElementById("tourney-reset-divider") : null;
+    if (resetDivider) resetDivider.style.display = showReset ? "block" : "none";
   }
   if (typeof updateRoleBasedControls === "function") updateRoleBasedControls();
 
@@ -2318,6 +2332,7 @@ function showTournamentScreen() {
   }
   switchSubView(state.activeSubView || "view-match-input");
   if (typeof enforceLobbyReadOnlyState === "function") enforceLobbyReadOnlyState();
+  if (typeof updateShellNavActiveState === "function") updateShellNavActiveState();
   focusActiveScreenPrimaryInput();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -2347,6 +2362,7 @@ function switchSubView(viewId) {
   } else if (viewId === "view-matrix") {
     renderMatrixTable();
   }
+  if (typeof updateShellNavActiveState === "function") updateShellNavActiveState();
 }
 
 /**
@@ -5186,6 +5202,7 @@ function handleExecuteTournamentReset() {
  */
 let autoSaveTimeout = null;
 function flashAutoSaveIndicator() {
+  if (typeof updateTopbarSyncStatus === "function") updateTopbarSyncStatus("saved");
   if (!autosaveStatusPill || !autosaveText) return;
 
   autosaveStatusPill.classList.add("saving");
@@ -6473,7 +6490,8 @@ async function fetchTournamentFromCloud({ lobbyId = state.activeLobby, force = f
   isCloudPulling = true;
 
   if (syncSpinIcon) syncSpinIcon.classList.add("spinning");
-  if (syncBtnText) syncBtnText.textContent = "SYNCING...";
+  if (syncBtnText) syncBtnText.textContent = "Syncing...";
+  if (typeof updateTopbarSyncStatus === "function") updateTopbarSyncStatus("syncing");
 
   try {
     const targetLobby = lobbyId || state.activeLobby || "lobby1";
@@ -6599,11 +6617,18 @@ async function fetchTournamentFromCloud({ lobbyId = state.activeLobby, force = f
         setTimeout(() => clearError(), 4000);
       }
     }
+    if (typeof updateTopbarSyncStatus === "function") updateTopbarSyncStatus("failed");
     return { success: false, error: err.message };
   } finally {
     isCloudPulling = false;
     if (syncSpinIcon) syncSpinIcon.classList.remove("spinning");
-    if (syncBtnText) syncBtnText.textContent = "SYNC FROM CLOUD";
+    if (syncBtnText) syncBtnText.textContent = "Sync from cloud";
+    if (typeof updateTopbarSyncStatus === "function") {
+      const pill = document.getElementById("topbar-sync-status");
+      if (!pill || pill.getAttribute("data-sync-state") === "syncing") {
+        updateTopbarSyncStatus();
+      }
+    }
   }
 }
 
@@ -7529,6 +7554,241 @@ async function handleCloudDrivePosterExport(format = "jpg") {
       alert(`⚠️ Could not upload poster to Google Drive: ${err.message}`);
     }
   });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PHASE 3 — LUXURY MINIMAL SAAS APPLICATION SHELL CONTROLS
+// ─────────────────────────────────────────────────────────────────────────────
+const SIDEBAR_COLLAPSED_STORAGE_KEY = "jse_sidebar_collapsed_v1";
+
+function closeMobileDrawer() {
+  if (typeof document === "undefined") return;
+  const appShell = document.getElementById("app-shell");
+  const backdrop = document.getElementById("jse-sidebar-backdrop");
+  const mobileBtn = document.getElementById("btn-mobile-menu");
+  if (appShell && appShell.classList) appShell.classList.remove("mobile-drawer-open");
+  if (backdrop && backdrop.classList) backdrop.classList.remove("open");
+  if (mobileBtn) mobileBtn.setAttribute("aria-expanded", "false");
+}
+
+function openMobileDrawer() {
+  if (typeof document === "undefined") return;
+  const appShell = document.getElementById("app-shell");
+  const backdrop = document.getElementById("jse-sidebar-backdrop");
+  const mobileBtn = document.getElementById("btn-mobile-menu");
+  if (appShell && appShell.classList) appShell.classList.add("mobile-drawer-open");
+  if (backdrop && backdrop.classList) backdrop.classList.add("open");
+  if (mobileBtn) mobileBtn.setAttribute("aria-expanded", "true");
+}
+
+function updateShellNavActiveState() {
+  if (typeof document === "undefined") return;
+  const navBtnSetup = document.getElementById("nav-btn-setup");
+  const isSetup = !state || state.activeScreen !== "tournament";
+  if (navBtnSetup && navBtnSetup.classList) {
+    navBtnSetup.classList.toggle("active", isSetup);
+  }
+  if (isSetup) {
+    [tabBtnMatches, tabBtnSlotList, tabBtnLeaderboard, tabBtnMatrix].forEach((btn) => {
+      if (btn && btn.classList) btn.classList.remove("active");
+    });
+  }
+
+  const titleEl = document.getElementById("topbar-page-title");
+  if (titleEl) {
+    if (isSetup) {
+      titleEl.textContent = "Tournament Setup";
+    } else {
+      const titles = {
+        "view-match-input": "Match Data Input",
+        "view-slot-list": "Slot List",
+        "view-leaderboard": "Leaderboard Poster",
+        "view-matrix": "Cumulative Matrix"
+      };
+      titleEl.textContent = titles[state.activeSubView] || "Tournament Workspace";
+    }
+  }
+
+  const tourneyNameEl = document.getElementById("topbar-tournament-name");
+  if (tourneyNameEl && state && state.tournamentTitle) {
+    tourneyNameEl.textContent = state.tournamentTitle.toUpperCase();
+  }
+}
+
+function updateShellAccountUI(activeUser) {
+  if (typeof document === "undefined") return;
+  const nameEl = document.getElementById("sidebar-user-name");
+  const roleEl = document.getElementById("sidebar-user-role");
+  const avatarEl = document.getElementById("sidebar-user-avatar");
+  const topPill = document.getElementById("topbar-user-pill");
+  const topName = document.getElementById("topbar-user-name");
+  const topRole = document.getElementById("topbar-user-role");
+
+  if (!activeUser || !activeUser.username) {
+    if (nameEl) nameEl.textContent = "Account";
+    if (roleEl) roleEl.textContent = "Signed out";
+    if (avatarEl) avatarEl.textContent = "JS";
+    if (topPill) topPill.style.display = "none";
+    return;
+  }
+
+  const roleLabels = {
+    SUPER_ADMIN: "Super Admin",
+    TOURNAMENT_ADMIN: "Admin",
+    SCOREKEEPER: "Scorekeeper",
+    PUBLIC: "Viewer"
+  };
+  const roleLabel = roleLabels[activeUser.role] || "Admin";
+  const initials = String(activeUser.username).slice(0, 2).toUpperCase();
+
+  if (nameEl) nameEl.textContent = activeUser.username;
+  if (roleEl) roleEl.textContent = roleLabel;
+  if (avatarEl) avatarEl.textContent = initials;
+  if (topName) topName.textContent = activeUser.username;
+  if (topRole) topRole.textContent = roleLabel;
+  if (topPill) topPill.style.display = "inline-flex";
+}
+
+function updateTopbarSyncStatus(explicitState, explicitText) {
+  if (typeof document === "undefined") return;
+  const pill = document.getElementById("topbar-sync-status");
+  const textEl = document.getElementById("topbar-sync-status-text");
+  if (!pill || !textEl) return;
+
+  const activeLobby = (typeof state !== "undefined" && state.activeLobby) || "lobby1";
+  const isOffline = typeof navigator !== "undefined" && navigator.onLine === false;
+  const isReadOnly = typeof canEditLobby === "function" && !canEditLobby(activeLobby);
+
+  let nextState = explicitState;
+  let nextLabel = explicitText;
+
+  if (!nextState) {
+    if (isOffline) {
+      nextState = "offline";
+      nextLabel = "Offline";
+    } else if (isReadOnly) {
+      nextState = "readonly";
+      nextLabel = "Read-only";
+    } else {
+      nextState = "saved";
+      nextLabel = "Saved";
+    }
+  } else if (!nextLabel) {
+    const labels = {
+      saved: "Saved",
+      syncing: "Synchronizing",
+      offline: "Offline",
+      failed: "Sync failed",
+      readonly: "Read-only"
+    };
+    nextLabel = labels[nextState] || "Saved";
+  }
+
+  pill.setAttribute("data-sync-state", nextState);
+  textEl.textContent = nextLabel;
+}
+
+function initShellControls() {
+  if (typeof document === "undefined") return;
+  const appShell = document.getElementById("app-shell");
+  const collapseBtn = document.getElementById("btn-sidebar-collapse");
+  const mobileBtn = document.getElementById("btn-mobile-menu");
+  const backdrop = document.getElementById("jse-sidebar-backdrop");
+  const actionBtn = document.getElementById("btn-tourney-actions");
+  const actionMenu = document.getElementById("tourney-actions-dropdown");
+
+  // Restore desktop collapsed preference
+  try {
+    if (appShell && localStorage.getItem(SIDEBAR_COLLAPSED_STORAGE_KEY) === "1") {
+      appShell.classList.add("sidebar-collapsed");
+      if (collapseBtn) {
+        collapseBtn.setAttribute("aria-expanded", "false");
+        collapseBtn.setAttribute("aria-label", "Expand sidebar");
+      }
+    }
+  } catch (_) {}
+
+  if (collapseBtn && appShell) {
+    collapseBtn.addEventListener("click", () => {
+      const collapsed = appShell.classList.toggle("sidebar-collapsed");
+      collapseBtn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+      collapseBtn.setAttribute("aria-label", collapsed ? "Expand sidebar" : "Collapse sidebar");
+      if (typeof JSEIcons !== "undefined" && typeof JSEIcons.renderInto === "function") {
+        JSEIcons.renderInto(collapseBtn, collapsed ? "chevron-right" : "chevron-left", { size: 16 });
+      }
+      try {
+        localStorage.setItem(SIDEBAR_COLLAPSED_STORAGE_KEY, collapsed ? "1" : "0");
+      } catch (_) {}
+    });
+  }
+
+  if (mobileBtn) {
+    mobileBtn.addEventListener("click", () => {
+      const isOpen = appShell && appShell.classList.contains("mobile-drawer-open");
+      if (isOpen) closeMobileDrawer();
+      else openMobileDrawer();
+    });
+  }
+
+  if (backdrop) {
+    backdrop.addEventListener("click", closeMobileDrawer);
+  }
+
+  // Close mobile drawer when switching lobbies
+  if (lobbyTabsGroup) {
+    lobbyTabsGroup.addEventListener("click", (e) => {
+      if (e.target && e.target.closest && e.target.closest(".lobby-tab-btn")) {
+        closeMobileDrawer();
+      }
+    });
+  }
+
+  // Tournament Action Menu dropdown
+  const closeActionMenu = () => {
+    if (actionMenu) actionMenu.classList.remove("open");
+    if (actionBtn) actionBtn.setAttribute("aria-expanded", "false");
+  };
+
+  if (actionBtn && actionMenu) {
+    actionBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = !actionMenu.classList.contains("open");
+      actionMenu.classList.toggle("open", willOpen);
+      actionBtn.setAttribute("aria-expanded", willOpen ? "true" : "false");
+    });
+
+    actionMenu.addEventListener("click", (e) => {
+      if (e.target && e.target.closest && e.target.closest(".jse-action-item")) {
+        closeActionMenu();
+      }
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!actionMenu.contains(e.target) && !actionBtn.contains(e.target)) {
+        closeActionMenu();
+      }
+    });
+  }
+
+  // Escape dismisses mobile drawer and action menu
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      closeActionMenu();
+      if (appShell && appShell.classList.contains("mobile-drawer-open")) {
+        closeMobileDrawer();
+        if (mobileBtn && typeof mobileBtn.focus === "function") mobileBtn.focus();
+      }
+    }
+  });
+
+  // Online / Offline listener for accurate sync status
+  if (typeof window !== "undefined") {
+    window.addEventListener("online", () => updateTopbarSyncStatus());
+    window.addEventListener("offline", () => updateTopbarSyncStatus("offline", "Offline"));
+  }
+
+  updateShellNavActiveState();
+  updateTopbarSyncStatus();
 }
 
 // Node.js CommonJS exports for test suites

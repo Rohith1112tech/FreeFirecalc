@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="styles/components.css?v=1">
   <link rel="stylesheet" href="styles/utilities.css?v=1">
   <link rel="stylesheet" href="styles/auth.css?v=1">
+  <link rel="stylesheet" href="styles/layout.css?v=1">
 </head>
 <body class="auth-gate-locked">
   <!-- Ambient Red Cyber Glow Effects -->
@@ -170,86 +171,222 @@
     </div>
   </div>
 
-  <div class="app-container">
-    <!-- Top Header Banner - Exact Custom Graphic Banner -->
-    <header class="scrims-header scrims-header-img-wrap">
-      <img id="header-banner-img" src="assets/header_banner_blue_v2.jpg" alt="Free Fire Paid Scrims - JACK SPARROW ESPORTS Points Calculator" class="scrims-header-banner-img">
-    </header>
+  <div class="app-container" id="app-shell">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="jse-sidebar-backdrop" class="jse-sidebar-backdrop" aria-hidden="true"></div>
 
-    <!-- 3-LOBBY SELECTOR & MULTI-DATABASE CONTROLLER -->
-    <section class="lobby-selector-bar" id="lobby-selector-bar" aria-label="Lobby Multi-Database Selector">
-      <div class="lobby-bar-inner">
-        <div class="lobby-bar-label">
-          <span class="lobby-icon">⚡</span>
-          <span class="lobby-label-title">ACTIVE LOBBY:</span>
-          <span class="lobby-label-sub">SEPARATE CLOUD &amp; LOCAL DATABASE</span>
+    <!-- =====================================================================
+         LUXURY MINIMAL SAAS LEFT SIDEBAR
+         ===================================================================== -->
+    <aside id="app-sidebar" class="jse-sidebar" aria-label="Primary Navigation">
+      <div class="jse-sidebar-header">
+        <div class="jse-sidebar-brand">
+          <div class="jse-sidebar-monogram" aria-hidden="true">JS</div>
+          <div class="jse-sidebar-brand-text">
+            <span class="jse-sidebar-wordmark">Jack Sparrow Esports</span>
+            <span class="jse-sidebar-sublabel">Points Maker 2.0</span>
+          </div>
         </div>
+        <button
+          type="button"
+          id="btn-sidebar-collapse"
+          class="jse-sidebar-collapse-btn"
+          aria-label="Collapse sidebar"
+          aria-expanded="true"
+          title="Collapse / Expand Sidebar"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m15 18-6-6 6-6"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Lobby Workspace Selector -->
+      <section class="jse-sidebar-section jse-sidebar-lobbies" id="lobby-selector-bar" aria-label="Lobby Workspace Selector">
+        <span class="jse-sidebar-section-label">Lobbies</span>
         <div class="lobby-tabs-group" id="lobby-tabs-group" role="tablist" aria-label="Lobby Switcher">
           <button type="button" class="lobby-tab-btn active" id="btn-lobby-1" data-lobby="lobby1" role="tab" aria-selected="true" title="Switch to Lobby 1 (Database 1)">
-            <span class="lobby-tab-dot"></span>
+            <span class="lobby-tab-dot" aria-hidden="true"></span>
             <span class="lobby-tab-text">LOBBY 1</span>
             <span class="lobby-tab-db-tag">DB 1</span>
           </button>
           <button type="button" class="lobby-tab-btn" id="btn-lobby-2" data-lobby="lobby2" role="tab" aria-selected="false" title="Switch to Lobby 2 (Database 2)">
-            <span class="lobby-tab-dot"></span>
+            <span class="lobby-tab-dot" aria-hidden="true"></span>
             <span class="lobby-tab-text">LOBBY 2</span>
             <span class="lobby-tab-db-tag">DB 2</span>
           </button>
           <button type="button" class="lobby-tab-btn" id="btn-lobby-3" data-lobby="lobby3" role="tab" aria-selected="false" title="Switch to Lobby 3 (Database 3)">
-            <span class="lobby-tab-dot"></span>
+            <span class="lobby-tab-dot" aria-hidden="true"></span>
             <span class="lobby-tab-text">LOBBY 3</span>
             <span class="lobby-tab-db-tag">DB 3</span>
           </button>
         </div>
-        <div class="lobby-actions-group">
-          <!-- One-Click UI Theme Toggle Switch (Cyber Blue / Neon Crimson) -->
-          <button type="button" class="lobby-ui-theme-btn" id="btn-toggle-ui-theme" title="Switch UI Theme (Cyber Blue / Neon Crimson)">
-            <span class="ui-theme-icon">🎨</span>
-            <span class="ui-theme-text" id="ui-theme-btn-text">UI: CYBER BLUE</span>
+      </section>
+
+      <!-- Tournament Destinations -->
+      <nav class="jse-sidebar-section jse-sidebar-section--grow" aria-label="Tournament Navigation">
+        <span class="jse-sidebar-section-label">Workspace</span>
+        <div class="jse-sidebar-nav">
+          <button type="button" class="jse-nav-item active" id="nav-btn-setup" data-screen="setup" title="Tournament Configuration">
+            <span class="jse-nav-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+            </span>
+            <span class="jse-nav-label">Tournament Setup</span>
           </button>
-          <button type="button" class="lobby-cloud-sync-btn" id="btn-lobby-cloud-pull" title="Pull latest scores and teams from Google Drive onto this device">
-            <span class="sync-spin-icon" id="sync-spin-icon">🔄</span>
-            <span class="sync-btn-text" id="sync-btn-text">SYNC FROM CLOUD</span>
+
+          <button type="button" class="jse-nav-item tourney-nav-btn" id="tab-btn-matches" data-target="view-match-input" title="Match Data Input">
+            <span class="jse-nav-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            </span>
+            <span class="jse-nav-label">Match Input</span>
+            <span class="jse-nav-badge match-progress-badge" id="match-progress-badge">0 / 6</span>
           </button>
-          <button type="button" class="lobby-back-setup-btn" id="btn-back-setup" style="display: none;" title="Return to Configuration & Teams Setup">
-            <span>⚙️ EDIT SETUP</span>
+
+          <button type="button" class="jse-nav-item tourney-nav-btn" id="tab-btn-slot-list" data-target="view-slot-list" title="Slot List">
+            <span class="jse-nav-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="10" y1="6" x2="21" y2="6"/><line x1="10" y1="12" x2="21" y2="12"/><line x1="10" y1="18" x2="21" y2="18"/><path d="M4 6h1v4"/><path d="M4 10h2"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></svg>
+            </span>
+            <span class="jse-nav-label">Slot List</span>
           </button>
-          <button type="button" class="lobby-reset-btn" id="btn-reset-tournament" style="display: none;" title="Reset tournament for active lobby and start fresh">
-            <span class="reset-icon">🗑️</span>
-            <span class="reset-btn-text">RESET TOURNAMENT</span>
+
+          <button type="button" class="jse-nav-item tourney-nav-btn" id="tab-btn-leaderboard" data-target="view-leaderboard" title="Leaderboard Poster">
+            <span class="jse-nav-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            </span>
+            <span class="jse-nav-label">Leaderboard Poster</span>
           </button>
-          <button type="button" class="lobby-admin-btn" id="btn-open-admin-panel" style="display: none;" title="Super Admin: Manage Usernames &amp; Passwords">
-            <svg class="admin-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-              <circle cx="12" cy="11" r="2.5"/>
-            </svg>
-            <span>ADMIN</span>
+
+          <button type="button" class="jse-nav-item tourney-nav-btn" id="tab-btn-matrix" data-target="view-matrix" title="Cumulative Matrix">
+            <span class="jse-nav-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/></svg>
+            </span>
+            <span class="jse-nav-label">Cumulative Matrix</span>
           </button>
-          <button type="button" class="lobby-logout-btn" id="btn-gate-logout" style="display: none;" title="Sign out and return to Login">
-            <svg class="logout-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-            <span>LOGOUT</span>
-          </button>
-          <div class="lobby-sync-tag" id="lobby-active-sync-badge">
-            <span class="active-dot"></span>
-            <span id="lobby-active-badge-text">LOBBY 1 ACTIVE</span>
+        </div>
+      </nav>
+
+      <!-- Management & Account Footer -->
+      <div class="jse-sidebar-footer">
+        <div class="jse-sidebar-user-card" id="sidebar-user-card">
+          <div class="jse-user-avatar" id="sidebar-user-avatar" aria-hidden="true">JS</div>
+          <div class="jse-user-meta">
+            <span class="jse-user-name" id="sidebar-user-name">Account</span>
+            <span class="jse-user-role" id="sidebar-user-role">Signed out</span>
           </div>
         </div>
+        <div class="jse-sidebar-footer-actions">
+          <button type="button" class="jse-nav-item" id="btn-open-admin-panel" style="display: none;" title="Super Admin: Manage Users &amp; Lobbies">
+            <span class="jse-nav-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><circle cx="12" cy="11" r="2.5"/></svg>
+            </span>
+            <span class="jse-nav-label">Admin Panel</span>
+          </button>
+          <button type="button" class="jse-nav-item jse-nav-item--danger" id="btn-gate-logout" style="display: none;" title="Sign out and return to Login">
+            <span class="jse-nav-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            </span>
+            <span class="jse-nav-label">Sign out</span>
+          </button>
+        </div>
       </div>
-    </section>
+    </aside>
 
-    <!-- View-Only Mode Banner (shown when viewing an unassigned lobby) -->
-    <div id="lobby-readonly-banner" class="lobby-readonly-banner" role="status" aria-live="polite" style="display: none;">
-      <div class="lobby-readonly-banner-msg">
-        <span>🔒</span>
-        <span id="lobby-readonly-banner-text">VIEW-ONLY MODE — You are viewing this lobby in read-only mode.</span>
+    <!-- =====================================================================
+         MAIN WORKSPACE COLUMN (TOP HEADER + BANNER + CONTENT)
+         ===================================================================== -->
+    <div class="jse-main-shell">
+      <header id="app-top-header" class="jse-top-header">
+        <div class="jse-header-left">
+          <button
+            type="button"
+            id="btn-mobile-menu"
+            class="jse-mobile-menu-btn"
+            aria-label="Open navigation menu"
+            aria-expanded="false"
+            aria-controls="app-sidebar"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="4" y1="12" x2="20" y2="12"/>
+              <line x1="4" y1="6" x2="20" y2="6"/>
+              <line x1="4" y1="18" x2="20" y2="18"/>
+            </svg>
+          </button>
+          <div class="jse-header-title-group">
+            <div class="jse-header-breadcrumb">
+              <h1 class="jse-header-page-title" id="topbar-page-title">Tournament Setup</h1>
+              <div class="jse-header-lobby-pill" id="lobby-active-sync-badge">
+                <span class="active-dot" aria-hidden="true"></span>
+                <span id="lobby-active-badge-text">LOBBY 1 ACTIVE</span>
+              </div>
+            </div>
+            <div class="jse-header-context">
+              <span class="jse-header-tourney-name" id="topbar-tournament-name">JACK SPARROW PAID SCRIMS</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="jse-header-right">
+          <div class="jse-sync-status-pill" id="topbar-sync-status" data-sync-state="saved" role="status" aria-live="polite" title="Synchronization status">
+            <span class="jse-sync-status-dot" aria-hidden="true"></span>
+            <span class="jse-sync-status-label" id="topbar-sync-status-text">Saved</span>
+          </div>
+
+          <div class="jse-action-menu-wrap" id="tourney-actions-menu-wrap">
+            <button
+              type="button"
+              id="btn-tourney-actions"
+              class="jse-action-menu-trigger"
+              aria-haspopup="menu"
+              aria-expanded="false"
+              aria-controls="tourney-actions-dropdown"
+              title="Tournament Actions"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/>
+              </svg>
+              <span>Actions</span>
+            </button>
+            <div class="jse-action-dropdown" id="tourney-actions-dropdown" role="menu" aria-labelledby="btn-tourney-actions">
+              <button type="button" class="jse-action-item" id="btn-lobby-cloud-pull" role="menuitem" title="Pull latest scores and teams from cloud onto this device">
+                <span class="sync-spin-icon" id="sync-spin-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+                </span>
+                <span id="sync-btn-text">Sync from cloud</span>
+              </button>
+              <button type="button" class="jse-action-item" id="btn-back-setup" role="menuitem" style="display: none;" title="Return to Configuration &amp; Teams Setup">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+                <span>Edit tournament setup</span>
+              </button>
+              <div class="jse-action-divider" id="tourney-reset-divider" style="display: none;"></div>
+              <button type="button" class="jse-action-item jse-action-item--danger" id="btn-reset-tournament" role="menuitem" style="display: none;" title="Reset tournament for active lobby and start fresh">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                <span>Reset tournament</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="jse-header-user-pill" id="topbar-user-pill" style="display: none;">
+            <span id="topbar-user-name">User</span>
+            <span class="jse-header-user-role" id="topbar-user-role">Admin</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Read-Only Lobby Information Alert (shown when viewing an unassigned lobby) -->
+      <div id="lobby-readonly-banner" class="lobby-readonly-banner" role="status" aria-live="polite" style="display: none;">
+        <div class="lobby-readonly-banner-msg">
+          <span class="jse-readonly-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </span>
+          <span id="lobby-readonly-banner-text">Read-only lobby — Editing is not permitted for your account.</span>
+        </div>
+        <button type="button" id="btn-goto-assigned-lobby" class="lobby-goto-assigned-btn" style="display: none;">
+          Switch to my lobby &rarr;
+        </button>
       </div>
-      <button type="button" id="btn-goto-assigned-lobby" class="lobby-goto-assigned-btn" style="display: none;">
-        SWITCH TO MY LOBBY &rarr;
-      </button>
-    </div>
 
-    <!-- MAIN SCREENS CONTAINER -->
-    <main class="main-content">
+      <!-- MAIN SCREENS CONTAINER -->
+      <main class="main-content">
       
       <!-- SCREEN 1: TOURNAMENT SETUP -->
       <section id="setup-screen" class="screen-view active">
@@ -456,22 +593,7 @@
           </div>
         </div>
 
-        <!-- Tournament Section Navigation Bar -->
-        <div class="tournament-nav-tabs">
-          <button type="button" class="tourney-nav-btn active" id="tab-btn-matches" data-target="view-match-input">
-            <span>⚔️ MATCH DATA INPUT</span>
-            <span class="match-progress-badge" id="match-progress-badge">0 / 6 SAVED</span>
-          </button>
-          <button type="button" class="tourney-nav-btn" id="tab-btn-slot-list" data-target="view-slot-list">
-            <span>📋 SLOT LIST</span>
-          </button>
-          <button type="button" class="tourney-nav-btn" id="tab-btn-leaderboard" data-target="view-leaderboard">
-            <span>🏆 LEADERBOARD POSTER</span>
-          </button>
-          <button type="button" class="tourney-nav-btn" id="tab-btn-matrix" data-target="view-matrix">
-            <span>📊 CUMULATIVE MATRIX</span>
-          </button>
-        </div>
+        <!-- Tournament Section Navigation moved to Sidebar -->
 
         <!-- SECTION A: MATCH INPUT INTERFACE (Prompt 2) -->
         <div id="view-match-input" class="tourney-subview active">
@@ -917,6 +1039,7 @@
       </section>
 
     </main>
+    </div>
   </div>
 
   <!-- HTML2Canvas Library for High Quality Poster Export (Prompt 5) -->
