@@ -43,4 +43,20 @@ if (fs.existsSync(srcAssets)) {
   });
 }
 
+// Copy modular styles/
+const srcStyles = path.join(rootDir, 'styles');
+const destStyles = path.join(publicDir, 'styles');
+if (fs.existsSync(srcStyles)) {
+  if (!fs.existsSync(destStyles)) {
+    fs.mkdirSync(destStyles, { recursive: true });
+  }
+  const styleFiles = fs.readdirSync(srcStyles);
+  styleFiles.forEach((f) => {
+    const src = path.join(srcStyles, f);
+    const dest = path.join(destStyles, f);
+    fs.copyFileSync(src, dest);
+    console.log(`✓ Copied style styles/${f} -> public/styles/${f}`);
+  });
+}
+
 console.log('\n🎉 Build successful! Production bundle ready in /public folder.');

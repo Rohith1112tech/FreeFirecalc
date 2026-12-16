@@ -1,0 +1,242 @@
+/* ==========================================================================
+   JACK SPARROW POINTS MAKER 2.0 — DESIGN TOKENS
+   Aesthetic: Luxury Minimal SaaS (Matte Obsidian, Champagne Gold, Clean Hairlines)
+   Scope: Website UI chrome & shared primitives only (poster canvas untouched).
+   ========================================================================== */
+
+:root {
+  /* ------------------------------------------------------------------------
+     1. Core Surfaces & Backgrounds
+     ------------------------------------------------------------------------ */
+  --ds-bg: #101113;
+  --ds-surface: #191A1E;
+  --ds-surface-elevated: #202126;
+  --ds-surface-hover: #24262C;
+  --ds-surface-active: #2A2C33;
+  --ds-overlay: rgba(10, 11, 13, 0.78);
+
+  /* ------------------------------------------------------------------------
+     2. Brand & Accent Colours (Champagne Gold)
+     ------------------------------------------------------------------------ */
+  --ds-accent: #C9A96E;
+  --ds-accent-hover: #D4B883;
+  --ds-accent-active: #B89658;
+  --ds-accent-subtle: rgba(201, 169, 110, 0.12);
+  --ds-accent-border: rgba(201, 169, 110, 0.35);
+  --ds-accent-text: #101113;
+
+  /* ------------------------------------------------------------------------
+     3. Text Hierarchy
+     ------------------------------------------------------------------------ */
+  --ds-text-primary: #F5F5F5;
+  --ds-text-secondary: #909095;
+  --ds-text-muted: #6C6D74;
+  --ds-text-inverse: #101113;
+
+  /* ------------------------------------------------------------------------
+     4. Borders & Dividers
+     ------------------------------------------------------------------------ */
+  --ds-border: #2C2D32;
+  --ds-border-subtle: #222328;
+  --ds-border-strong: #3E4047;
+
+  /* ------------------------------------------------------------------------
+     5. Semantic Status Colours
+     ------------------------------------------------------------------------ */
+  --ds-success: #22C55E;
+  --ds-success-bg: rgba(34, 197, 94, 0.12);
+  --ds-success-border: rgba(34, 197, 94, 0.32);
+
+  --ds-warning: #F59E0B;
+  --ds-warning-bg: rgba(245, 158, 11, 0.12);
+  --ds-warning-border: rgba(245, 158, 11, 0.32);
+
+  --ds-error: #EF4444;
+  --ds-error-bg: rgba(239, 68, 68, 0.12);
+  --ds-error-border: rgba(239, 68, 68, 0.35);
+
+  --ds-info: #60A5FA;
+  --ds-info-bg: rgba(96, 165, 250, 0.12);
+  --ds-info-border: rgba(96, 165, 250, 0.32);
+
+  /* ------------------------------------------------------------------------
+     6. Typography Scale (Inter)
+     ------------------------------------------------------------------------ */
+  --ds-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --ds-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --ds-text-page-title: clamp(1.75rem, 2.2vw, 2rem); /* 28px - 32px */
+  --ds-text-section: clamp(1.125rem, 1.5vw, 1.375rem); /* 18px - 22px */
+  --ds-text-card: 1rem; /* 16px */
+  --ds-text-card-sm: 0.9375rem; /* 15px */
+  --ds-text-body: 0.875rem; /* 14px */
+  --ds-text-table: 0.8125rem; /* 13px */
+  --ds-text-support: 0.75rem; /* 12px */
+
+  --ds-weight-regular: 400;
+  --ds-weight-medium: 500;
+  --ds-weight-semibold: 600;
+  --ds-weight-bold: 700;
+
+  --ds-leading-tight: 1.25;
+  --ds-leading-normal: 1.5;
+
+  /* ------------------------------------------------------------------------
+     7. Spacing Scale
+     ------------------------------------------------------------------------ */
+  --ds-space-1: 4px;
+  --ds-space-2: 8px;
+  --ds-space-3: 12px;
+  --ds-space-4: 16px;
+  --ds-space-5: 20px;
+  --ds-space-6: 24px;
+  --ds-space-8: 32px;
+  --ds-space-12: 48px;
+
+  /* ------------------------------------------------------------------------
+     8. Border Radius
+     ------------------------------------------------------------------------ */
+  --ds-radius-input: 8px;
+  --ds-radius-btn: 8px;
+  --ds-radius-card: 12px;
+  --ds-radius-modal: 16px;
+  --ds-radius-pill: 9999px;
+
+  /* ------------------------------------------------------------------------
+     9. Elevation & Focus Rings (Restrained, Zero Neon Glow)
+     ------------------------------------------------------------------------ */
+  --ds-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --ds-shadow-elevated: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --ds-shadow-modal: 0 20px 48px rgba(0, 0, 0, 0.65);
+  --ds-focus-ring: 0 0 0 2px var(--ds-bg), 0 0 0 4px var(--ds-accent);
+
+  /* ------------------------------------------------------------------------
+     10. Layout Dimensions & Breakpoints (Reference)
+     --ds-bp-tablet: 1024px | --ds-bp-mobile: 768px
+     ------------------------------------------------------------------------ */
+  --ds-container-max: 1360px;
+  --ds-sidebar-width: 260px;
+  --ds-topbar-height: 64px;
+  --ds-card-pad-desktop: var(--ds-space-6); /* 24px */
+  --ds-card-pad-mobile: var(--ds-space-4);  /* 16px */
+  --ds-transition-fast: 150ms ease;
+
+  /* ------------------------------------------------------------------------
+     11. Legacy Variable Bridge (Website UI Only — Keeps Poster Logic Isolated)
+     ------------------------------------------------------------------------ */
+  --bg-dark: var(--ds-bg);
+  --bg-gradient: none;
+  --bg-card: var(--ds-surface);
+  --bg-card-gradient: none;
+  --bg-card-hover: var(--ds-surface-elevated);
+  --bg-slot: var(--ds-surface-elevated);
+  --bg-input: var(--ds-bg);
+  --bg-input-focus: var(--ds-surface-elevated);
+  --bg-table-header: var(--ds-surface-elevated);
+  --bg-table-row-alt: rgba(255, 255, 255, 0.02);
+
+  --primary-accent: var(--ds-accent);
+  --primary-accent-text: var(--ds-accent-text);
+  --primary-accent-glow: none;
+  --primary-accent-glow-subtle: none;
+  --primary-border: 1px solid var(--ds-border);
+  --primary-border-hover: 1px solid var(--ds-accent);
+  --primary-btn-grad: var(--ds-accent);
+
+  --secondary-accent: var(--ds-surface-elevated);
+  --secondary-accent-end: var(--ds-surface-elevated);
+  --secondary-badge-bg: var(--ds-accent-subtle);
+  --secondary-badge-border: 1px solid var(--ds-accent-border);
+  --secondary-badge-text: var(--ds-accent);
+  --secondary-badge-grad: var(--ds-surface-elevated);
+
+  --card-border: 1px solid var(--ds-border);
+  --card-border-glow: var(--ds-border-strong);
+
+  --text-white: var(--ds-text-primary);
+  --text-primary: var(--ds-text-primary);
+  --text-muted: var(--ds-text-secondary);
+  --text-dim: var(--ds-text-secondary);
+  --text-darker: var(--ds-text-muted);
+  --text-gold: var(--ds-accent);
+
+  --modal-overlay-bg: var(--ds-overlay);
+  --modal-backdrop: blur(6px);
+  --modal-radius: var(--ds-radius-modal);
+
+  --btn-danger-bg: var(--ds-error-bg);
+  --btn-danger-border: 1px solid var(--ds-error-border);
+  --btn-danger-text: #FCA5A5;
+  --btn-danger-hover-bg: var(--ds-error);
+  --btn-danger-hover-border: var(--ds-error);
+  --btn-danger-hover-text: #FFFFFF;
+  --btn-danger-glow: none;
+
+  --badge-tag-bg: var(--ds-accent-subtle);
+  --badge-tag-border: 1px solid var(--ds-accent-border);
+  --badge-tag-text: var(--ds-accent);
+  --badge-tag-glow: none;
+
+  --minus-tag-bg: var(--ds-error-bg);
+  --minus-tag-border: 1px solid var(--ds-error-border);
+  --minus-tag-text: #FCA5A5;
+  --minus-input-bg: var(--ds-bg);
+  --minus-input-border: 1px solid var(--ds-border);
+  --minus-input-focus-border: var(--ds-error);
+  --minus-input-focus-glow: none;
+
+  --pts-preview-bg: var(--ds-surface-elevated);
+  --pts-preview-border: 1px solid var(--ds-border);
+  --pts-preview-text: var(--ds-text-secondary);
+  --pts-preview-num: var(--ds-accent);
+
+  --prefix-tag-text: var(--ds-accent);
+  --rules-box-bg: var(--ds-surface-elevated);
+  --rules-box-border: 1px solid var(--ds-border);
+  --rules-title-text: var(--ds-text-primary);
+  --rules-title-border: 1px solid var(--ds-border);
+  --rules-val-text: var(--ds-accent);
+  --rules-kill-bg: var(--ds-accent-subtle);
+  --rules-kill-border: 1px solid var(--ds-accent-border);
+  --rules-kill-text: var(--ds-accent);
+
+  --btn-update-grad: var(--ds-accent);
+  --btn-update-glow: none;
+  --btn-update-text: var(--ds-accent-text);
+
+  --crimson-primary: var(--ds-accent);
+  --crimson-glow: transparent;
+  --crimson-dark: var(--ds-surface-elevated);
+  --crimson-gradient: var(--ds-accent);
+  --crimson-badge-grad: var(--ds-surface-elevated);
+
+  --font-display: var(--ds-font-sans);
+  --font-tech: var(--ds-font-sans);
+  --font-condensed: var(--ds-font-sans);
+}
+
+/* Keep legacy data-ui-theme="crimson" attribute aligned with Luxury Minimal SaaS */
+[data-ui-theme="crimson"] {
+  --bg-dark: var(--ds-bg);
+  --bg-gradient: none;
+  --bg-card: var(--ds-surface);
+  --bg-card-gradient: none;
+  --bg-card-hover: var(--ds-surface-elevated);
+  --bg-slot: var(--ds-surface-elevated);
+  --bg-input: var(--ds-bg);
+  --bg-input-focus: var(--ds-surface-elevated);
+  --bg-table-header: var(--ds-surface-elevated);
+  --bg-table-row-alt: rgba(255, 255, 255, 0.02);
+  --primary-accent: var(--ds-accent);
+  --primary-accent-text: var(--ds-accent-text);
+  --primary-accent-glow: none;
+  --primary-accent-glow-subtle: none;
+  --primary-border: 1px solid var(--ds-border);
+  --primary-border-hover: 1px solid var(--ds-accent);
+  --primary-btn-grad: var(--ds-accent);
+  --card-border: 1px solid var(--ds-border);
+  --text-primary: var(--ds-text-primary);
+  --text-muted: var(--ds-text-secondary);
+  --badge-tag-text: var(--ds-accent);
+  --minus-tag-text: #FCA5A5;
+}

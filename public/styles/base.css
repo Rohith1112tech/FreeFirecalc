@@ -1,0 +1,111 @@
+/* ==========================================================================
+   JACK SPARROW POINTS MAKER 2.0 — BASE & ACCESSIBILITY FOUNDATION
+   Flat obsidian canvas, Inter typography, tabular numerals, clean focus rings.
+   Disables decorative ambient glows & grid overlays safely.
+   ========================================================================== */
+
+html {
+  background-color: var(--ds-bg);
+  color: var(--ds-text-primary);
+  font-family: var(--ds-font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  background: var(--ds-bg) !important;
+  background-image: none !important;
+  color: var(--ds-text-primary);
+  font-family: var(--ds-font-sans) !important;
+  font-size: var(--ds-text-body);
+  font-weight: var(--ds-weight-regular);
+  line-height: var(--ds-leading-normal);
+}
+
+/* Disable decorative background glows & gaming grid overlays */
+.ambient-glow,
+.glow-top-left,
+.glow-top-right,
+.glow-bottom-center,
+.cyber-grid-overlay {
+  display: none !important;
+}
+
+/* Clean SaaS Typography outside downloadable poster captures */
+body :not(#scrims-poster-capture):not(#scrims-poster-capture *):not(#slot-list-poster-capture):not(#slot-list-poster-capture *) {
+  font-family: var(--ds-font-sans);
+}
+
+h1, .ds-page-title {
+  font-size: var(--ds-text-page-title);
+  font-weight: var(--ds-weight-bold);
+  line-height: var(--ds-leading-tight);
+  letter-spacing: -0.02em;
+  color: var(--ds-text-primary);
+}
+
+h2, .ds-section-heading {
+  font-size: var(--ds-text-section);
+  font-weight: var(--ds-weight-semibold);
+  line-height: var(--ds-leading-tight);
+  letter-spacing: -0.01em;
+  color: var(--ds-text-primary);
+}
+
+h3, .ds-card-heading {
+  font-size: var(--ds-text-card);
+  font-weight: var(--ds-weight-semibold);
+  line-height: var(--ds-leading-tight);
+  color: var(--ds-text-primary);
+}
+
+/* Tabular numerals for ranks, placements, eliminations, penalties & scores */
+input[type="number"],
+.ds-tabular,
+.rank-cell,
+.pts-cell,
+.kills-cell,
+.minus-cell,
+.booyah-cell,
+.cyber-matrix-table td,
+.leaderboard-table td,
+.team-pts-preview,
+.roster-counter,
+.match-progress-badge {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Consistent Accessible Keyboard Focus Outline */
+button:focus-visible,
+a:focus-visible,
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--ds-accent) !important;
+  outline-offset: 2px !important;
+  box-shadow: none !important;
+}
+
+/* Screen-reader only utility */
+.ds-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Reduced motion friendliness */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
