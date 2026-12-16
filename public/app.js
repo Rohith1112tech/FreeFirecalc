@@ -2154,7 +2154,7 @@ function bindEvents() {
 
   // Slot List Download and Copy
   if (btnDownloadSlotList) {
-    btnDownloadSlotList.addEventListener("click", () => handleDownloadSlotList("jpg"));
+    btnDownloadSlotList.addEventListener("click", () => handleDownloadSlotList(luxurySlotFormat || "jpg"));
   }
   if (btnCopySlotList) {
     btnCopySlotList.addEventListener("click", handleCopySlotListToClipboard);
@@ -2260,8 +2260,43 @@ function bindEvents() {
   // Download Results & Poster as Image (Prompt 5)
   if (btnDownloadResultsBottom) {
     btnDownloadResultsBottom.addEventListener("click", () => {
-      handleExportResults(state.exportFormat || "jpg");
+      handleExportResults(luxuryPosterFormat || state.exportFormat || "png");
     });
+  }
+
+  // Phase 6 Poster Studio Controls (Aspect Ratio, Format, Copy Image)
+  document.querySelectorAll("#poster-aspect-buttons [data-aspect]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      luxuryPosterAspect = btn.dataset.aspect || "4:5";
+      document.querySelectorAll("#poster-aspect-buttons [data-aspect]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.aspect === luxuryPosterAspect);
+      });
+      renderLuxuryLeaderboardPreview(calculateCumulativeStats());
+    });
+  });
+
+  document.querySelectorAll("#poster-format-buttons [data-poster-format]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      luxuryPosterFormat = btn.dataset.posterFormat || "png";
+      state.exportFormat = luxuryPosterFormat;
+      document.querySelectorAll("#poster-format-buttons [data-poster-format]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.posterFormat === luxuryPosterFormat);
+      });
+    });
+  });
+
+  document.querySelectorAll("[data-slot-format]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      luxurySlotFormat = btn.dataset.slotFormat || "jpg";
+      document.querySelectorAll("[data-slot-format]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.slotFormat === luxurySlotFormat);
+      });
+    });
+  });
+
+  const btnCopyPosterImg = document.getElementById("btn-copy-poster-image");
+  if (btnCopyPosterImg) {
+    btnCopyPosterImg.addEventListener("click", handleCopyPosterImage);
   }
 
   if (btnDownloadPoster) {
@@ -3080,7 +3115,7 @@ function handleApplyReviewedAutoMatch() {
     });
   }
 
-  currentMatch.teamData = state.teams.map((teamName) => {
+  currentMatch.teamData = state.teams.map((teamName, idx) => {
     const row = review.parsedRows.find((r) => norm(r.teamName) === norm(teamName));
     if (row) {
       return {
@@ -3090,6 +3125,10 @@ function handleApplyReviewedAutoMatch() {
         minus: 0
       };
     }
+    const existingRow = currentMatch.teamData && currentMatch.teamData[idx];
+    if (existingRow && (existingRow.placement !== "" || existingRow.kills > 0 || existingRow.minus > 0)) {
+      return { ...existingRow, teamName };
+    }
     return {
       teamName,
       placement: "",
@@ -3098,7 +3137,11 @@ function handleApplyReviewedAutoMatch() {
     };
   });
 
-  currentMatch.isSaved = true;
+  const placedAfterApply = currentMatch.teamData.filter(
+    (t) => t && t.placement !== "" && t.placement !== null && t.placement !== undefined
+  ).length;
+  const isCompleteMatch = state.teams.length > 0 && placedAfterApply === state.teams.length;
+  currentMatch.isSaved = isCompleteMatch;
   pendingAutoMatchReview = null;
 
   renderAutoMatchPreview(currentMatch.teamData);
@@ -3112,9 +3155,13 @@ function handleApplyReviewedAutoMatch() {
   }
   saveState();
 
-  showAutoMatchFeedback(`Match ${review.matchNum} applied and saved. Standings updated.`, "success");
-  syncMatchScoresToGoogleSheets(review.matchNum, currentMatch.teamData, { silent: false, lobbyId: state.activeLobby }).catch(console.warn);
-  autoSyncTournamentToDrive({ silent: true }).catch(console.warn);
+  if (isCompleteMatch) {
+    showAutoMatchFeedback(`Match ${review.matchNum} applied and saved. Standings updated.`, "success");
+    syncMatchScoresToGoogleSheets(review.matchNum, currentMatch.teamData, { silent: false, lobbyId: state.activeLobby }).catch(console.warn);
+    autoSyncTournamentToDrive({ silent: true }).catch(console.warn);
+  } else {
+    showAutoMatchFeedback(`Partial import applied (${placedAfterApply} / ${state.teams.length} teams placed). Existing unmatched team results were preserved; complete remaining placements to finalize Match ${review.matchNum}.`, "warning");
+  }
 }
 
 
@@ -4235,31 +4282,228 @@ const POSTER_THEMES = {
 /**
  * Switch Poster Template Theme ('red' | 'cyan' | 'green' | 'orange' | 'pink' | 'cyan-purple' | 'purple-blue')
  */
+let luxuryPosterAspect = "4:5";
+let luxuryPosterFormat = "png";
+let luxurySlotFormat = "jpg";
+
+function getActiveLobbyDisplayLabel() {
+  const activeId = (typeof state !== "undefined" && state.activeLobby) || "lobby1";
+  return (LOBBY_CONFIGS[activeId] && LOBBY_CONFIGS[activeId].label) || activeId.toUpperCase();
+}
+
+function renderOverallStandingsUI(cumulativeStats) {
+  if (typeof document === "undefined") return;
+  const stats = Array.isArray(cumulativeStats) ? cumulativeStats : [];
+  const totalMatches = (state && state.totalMatches) || 3;
+  const savedMatches = Array.isArray(state && state.matches) ? state.matches.filter((m) => m && m.isSaved).length : 0;
+  const isFinalized = stats.length > 0 && savedMatches >= totalMatches;
+
+  const subtitleEl = document.getElementById("standings-subtitle");
+  const matchesBadge = document.getElementById("standings-matches-badge");
+  const teamsBadge = document.getElementById("standings-teams-badge");
+  const stateBadge = document.getElementById("standings-state-badge");
+  const top3El = document.getElementById("standings-top3-showcase");
+  const tbodyEl = document.getElementById("standings-live-tbody");
+
+  if (subtitleEl) {
+    subtitleEl.textContent = `${(state.tournamentTitle || "JACK SPARROW PAID SCRIMS").toUpperCase()} · ${getActiveLobbyDisplayLabel()}`;
+  }
+  if (matchesBadge) {
+    matchesBadge.textContent = `${savedMatches} / ${totalMatches} matches`;
+  }
+  if (teamsBadge) {
+    teamsBadge.textContent = `${stats.length} team${stats.length === 1 ? "" : "s"}`;
+  }
+  if (stateBadge) {
+    stateBadge.textContent = isFinalized ? "Finalized" : "Provisional";
+    stateBadge.className = isFinalized
+      ? "jse-status-badge jse-status-badge--final"
+      : "jse-status-badge jse-status-badge--provisional";
+  }
+
+  if (top3El) {
+    top3El.innerHTML = "";
+    const topTeams = stats.slice(0, 3);
+    if (topTeams.length === 0) {
+      top3El.style.display = "none";
+    } else {
+      top3El.style.display = "grid";
+      topTeams.forEach((t, idx) => {
+        const rankNum = idx + 1;
+        const card = document.createElement("div");
+        card.className = `jse-top3-card jse-top3-card--${rankNum}`;
+
+        const head = document.createElement("div");
+        head.className = "jse-top3-head";
+        const rankSpan = document.createElement("span");
+        rankSpan.className = "jse-top3-rank";
+        rankSpan.textContent = rankNum === 1 ? (isFinalized ? "#1 · Leader" : "#1 · Current leader") : `#${rankNum}`;
+        const ptsSpan = document.createElement("span");
+        ptsSpan.className = "jse-top3-pts";
+        ptsSpan.textContent = `${t.totalPoints} pts`;
+        head.appendChild(rankSpan);
+        head.appendChild(ptsSpan);
+
+        const nameDiv = document.createElement("div");
+        nameDiv.className = "jse-top3-name";
+        nameDiv.textContent = t.teamName;
+        nameDiv.title = t.teamName;
+
+        const statsDiv = document.createElement("div");
+        statsDiv.className = "jse-top3-stats";
+        const placePts = t.placementPoints !== undefined ? t.placementPoints : (t.totalPlacementPoints || 0);
+        const elimPts = t.eliminationPoints !== undefined ? t.eliminationPoints : (t.totalKills || 0);
+        statsDiv.textContent = `${t.booyahs || 0} Booyah · ${placePts} Pos · ${elimPts} Elim`;
+
+        card.appendChild(head);
+        card.appendChild(nameDiv);
+        card.appendChild(statsDiv);
+        top3El.appendChild(card);
+      });
+    }
+  }
+
+  if (tbodyEl) {
+    tbodyEl.innerHTML = "";
+    if (stats.length === 0) {
+      const tr = document.createElement("tr");
+      const td = document.createElement("td");
+      td.colSpan = 6;
+      td.textContent = "No teams registered yet. Add teams in Tournament Setup.";
+      tr.appendChild(td);
+      tbodyEl.appendChild(tr);
+      return;
+    }
+
+    stats.forEach((t, idx) => {
+      const rank = idx + 1;
+      const tr = document.createElement("tr");
+      tr.addEventListener("click", () => openTeamBreakdownModal(t.teamName));
+
+      const tdRank = document.createElement("td");
+      tdRank.className = rank <= 3 ? `jse-standings-rank jse-standings-rank--${rank}` : "jse-standings-rank";
+      tdRank.textContent = String(rank).padStart(2, "0");
+
+      const tdTeam = document.createElement("td");
+      tdTeam.className = "jse-standings-team";
+      tdTeam.textContent = t.teamName;
+      if (t.totalMinus > 0) {
+        const pen = document.createElement("span");
+        pen.className = "jse-penalty-note";
+        pen.textContent = `-${t.totalMinus} pen`;
+        tdTeam.appendChild(pen);
+      }
+
+      const tdBooyah = document.createElement("td");
+      tdBooyah.className = "num";
+      tdBooyah.textContent = String(t.booyahs || 0);
+
+      const tdPos = document.createElement("td");
+      tdPos.className = "num";
+      tdPos.textContent = String(t.placementPoints !== undefined ? t.placementPoints : (t.totalPlacementPoints || 0));
+
+      const tdElim = document.createElement("td");
+      tdElim.className = "num";
+      tdElim.textContent = String(t.eliminationPoints !== undefined ? t.eliminationPoints : (t.totalKills || 0));
+
+      const tdTotal = document.createElement("td");
+      tdTotal.className = "num jse-standings-total";
+      tdTotal.textContent = String(t.totalPoints || 0);
+
+      tr.appendChild(tdRank);
+      tr.appendChild(tdTeam);
+      tr.appendChild(tdBooyah);
+      tr.appendChild(tdPos);
+      tr.appendChild(tdElim);
+      tr.appendChild(tdTotal);
+      tbodyEl.appendChild(tr);
+    });
+  }
+}
+
+function renderLuxuryLeaderboardPreview(cumulativeStats) {
+  if (typeof document === "undefined" || typeof JSELuxuryPosters === "undefined") return;
+  const activeTheme = state.selectedPosterTheme || "red";
+  if (!JSELuxuryPosters.isLuxuryTheme(activeTheme)) return;
+
+  const canvas = document.getElementById("luxury-poster-canvas");
+  if (!canvas) return;
+
+  const totalMatches = (state && state.totalMatches) || 3;
+  const savedMatches = Array.isArray(state && state.matches) ? state.matches.filter((m) => m && m.isSaved).length : 0;
+  const stats = Array.isArray(cumulativeStats) ? cumulativeStats : calculateCumulativeStats();
+
+  JSELuxuryPosters.drawLeaderboardPoster(canvas, {
+    themeId: activeTheme,
+    aspectRatio: luxuryPosterAspect,
+    brandName: "JACK SPARROW ESPORTS",
+    lobbyLabel: getActiveLobbyDisplayLabel(),
+    tournamentTitle: state.tournamentTitle || "JACK SPARROW PAID SCRIMS",
+    completedMatches: savedMatches,
+    totalMatches,
+    isFinalized: stats.length > 0 && savedMatches >= totalMatches,
+    standings: stats
+  });
+}
+
+function renderLuxurySlotListPreview() {
+  if (typeof document === "undefined" || typeof JSELuxuryPosters === "undefined") return;
+  const activeTheme = state.selectedSlotListTheme || "crimson";
+  if (!JSELuxuryPosters.isLuxuryTheme(activeTheme)) return;
+
+  const canvas = document.getElementById("luxury-slot-canvas");
+  if (!canvas) return;
+
+  const teams = Array.isArray(state.teams) ? state.teams : [];
+  const registeredCount = teams.filter((t) => String(t || "").trim()).length;
+
+  JSELuxuryPosters.drawSlotListPoster(canvas, {
+    themeId: activeTheme,
+    brandName: "JACK SPARROW ESPORTS",
+    lobbyLabel: getActiveLobbyDisplayLabel(),
+    tournamentTitle: state.tournamentTitle || "OFFICIAL SLOT LIST",
+    registeredCount,
+    teams
+  });
+}
+
 function setPosterTheme(theme) {
-  if (!POSTER_THEMES[theme]) {
+  const isLux = typeof JSELuxuryPosters !== "undefined" && JSELuxuryPosters.isLuxuryTheme(theme);
+  if (!isLux && !POSTER_THEMES[theme]) {
     theme = "red";
   }
   state.selectedPosterTheme = theme;
-  const themeConfig = POSTER_THEMES[theme];
 
+  const luxWrap = document.getElementById("luxury-poster-canvas-wrap");
+  if (luxWrap) {
+    luxWrap.style.display = isLux ? "flex" : "none";
+    if (luxWrap.classList) luxWrap.classList.toggle("jse-hidden", !isLux);
+  }
   if (scrimsPosterCapture) {
-    Object.keys(POSTER_THEMES).forEach((tKey) => {
-      scrimsPosterCapture.classList.remove(`theme-${tKey}`);
-    });
-    scrimsPosterCapture.classList.add(`theme-${theme}`);
+    scrimsPosterCapture.style.display = isLux ? "none" : "block";
+    if (scrimsPosterCapture.classList) scrimsPosterCapture.classList.toggle("jse-hidden", isLux);
   }
 
-  if (posterTemplateBg) {
-    posterTemplateBg.src = themeConfig.src;
+  document.querySelectorAll("#poster-aspect-buttons [data-aspect]").forEach((btn) => {
+    btn.disabled = !isLux;
+  });
+
+  if (!isLux) {
+    const themeConfig = POSTER_THEMES[theme];
+    if (scrimsPosterCapture) {
+      Object.keys(POSTER_THEMES).forEach((tKey) => {
+        scrimsPosterCapture.classList.remove(`theme-${tKey}`);
+      });
+      scrimsPosterCapture.classList.add(`theme-${theme}`);
+    }
+    if (posterTemplateBg) {
+      posterTemplateBg.src = themeConfig.src;
+    }
   }
 
   const buttons = document.querySelectorAll("#theme-buttons .theme-pill-btn, .theme-pill-btn[data-theme]");
   buttons.forEach((btn) => {
-    if (btn.dataset.theme === theme) {
-      btn.classList.add("active");
-    } else {
-      btn.classList.remove("active");
-    }
+    btn.classList.toggle("active", btn.dataset.theme === theme);
   });
 
   saveState();
@@ -4274,8 +4518,10 @@ function setPosterTheme(theme) {
  * - Dynamic points count-up from zero
  */
 function renderLeaderboardRows(animate = true) {
-  scrimsLeaderboardRowsEl.innerHTML = "";
   const cumulativeStats = calculateCumulativeStats();
+  renderOverallStandingsUI(cumulativeStats);
+  renderLuxuryLeaderboardPreview(cumulativeStats);
+  scrimsLeaderboardRowsEl.innerHTML = "";
 
   // Update Position Header label based on mode
   if (headerPositionLabel) {
@@ -4440,7 +4686,7 @@ function renderMatrixTable() {
     th.innerHTML = `
       <div class="matrix-match-header-wrap">
         <span>M${m}</span>
-        ${isSaved ? `<button type="button" class="matrix-edit-link" data-match-index="${matchIndex}" title="Edit Match ${m}">✏️ EDIT</button>` : `<span style="font-size:0.6rem;opacity:0.4;">-</span>`}
+        ${isSaved ? `<button type="button" class="matrix-edit-link" data-match-index="${matchIndex}" title="Edit Match ${m}">Edit</button>` : `<span style="font-size:0.65rem;opacity:0.45;">—</span>`}
       </div>
     `;
     const editBtn = th.querySelector(".matrix-edit-link");
@@ -4498,7 +4744,7 @@ function renderMatrixTable() {
         `;
       } else {
         rowHtml += `
-          <td class="match-cell" style="opacity: 0.35;">-</td>
+          <td class="match-cell" style="opacity: 0.4;">—</td>
         `;
       }
     }
@@ -4524,30 +4770,98 @@ function renderMatrixTable() {
  * Renders directly onto the high-resolution Jack Sparrow Scrims template image
  * ensuring 100% pixel-perfect text placement inside every slot and badge.
  */
-async function handleExportResults(format = "jpg") {
+async function handleExportResults(format = "png") {
   const btnTextEl = document.getElementById("download-results-btn-text");
-  const originalText = btnTextEl ? btnTextEl.textContent : "DOWNLOAD RESULTS";
+  const originalText = btnTextEl ? btnTextEl.textContent : "Download poster";
 
-  // Visual Loading Feedback
-  if (btnTextEl) btnTextEl.textContent = "GENERATING...";
+  if (btnTextEl) btnTextEl.textContent = "Generating...";
   if (btnDownloadResultsBottom) btnDownloadResultsBottom.classList.add("downloading");
-  if (exportStatusMessage) exportStatusMessage.textContent = "⏳ Generating high-definition results image...";
+  if (exportStatusMessage) exportStatusMessage.textContent = "Generating high-resolution poster...";
 
   const safeTitle = (state.tournamentTitle || "Tournament").replace(/[^a-zA-Z0-9_-]/g, "_");
   const ext = format === "png" ? "png" : "jpg";
   const filename = `FreeFire_${safeTitle}_Leaderboard_${Date.now()}.${ext}`;
 
   try {
-    fallbackCanvasExport(format, filename);
+    if (document.fonts && document.fonts.ready) {
+      await document.fonts.ready;
+    }
+    const activeTheme = state.selectedPosterTheme || "red";
+    if (typeof JSELuxuryPosters !== "undefined" && JSELuxuryPosters.isLuxuryTheme(activeTheme)) {
+      const exportCanvas = document.createElement("canvas");
+      const stats = calculateCumulativeStats();
+      const totalMatches = (state && state.totalMatches) || 3;
+      const savedMatches = Array.isArray(state && state.matches) ? state.matches.filter((m) => m && m.isSaved).length : 0;
+      JSELuxuryPosters.drawLeaderboardPoster(exportCanvas, {
+        themeId: activeTheme,
+        aspectRatio: luxuryPosterAspect,
+        brandName: "JACK SPARROW ESPORTS",
+        lobbyLabel: getActiveLobbyDisplayLabel(),
+        tournamentTitle: state.tournamentTitle || "JACK SPARROW PAID SCRIMS",
+        completedMatches: savedMatches,
+        totalMatches,
+        isFinalized: stats.length > 0 && savedMatches >= totalMatches,
+        standings: stats
+      });
+      const mime = ext === "png" ? "image/png" : "image/jpeg";
+      triggerFileDownload(exportCanvas.toDataURL(mime, 0.95), filename);
+      if (exportStatusMessage) {
+        exportStatusMessage.textContent = `Downloaded ${filename} (${exportCanvas.width}x${exportCanvas.height}).`;
+      }
+    } else {
+      fallbackCanvasExport(ext, filename);
+    }
   } catch (err) {
     console.error("Export error:", err);
     if (exportStatusMessage) {
-      exportStatusMessage.textContent = "⚠️ Error generating image. Please try again.";
+      exportStatusMessage.textContent = "Error generating image. Please try again.";
     }
   } finally {
-    // Reset button states
     if (btnTextEl) btnTextEl.textContent = originalText;
     if (btnDownloadResultsBottom) btnDownloadResultsBottom.classList.remove("downloading");
+  }
+}
+
+async function handleCopyPosterImage() {
+  if (typeof navigator === "undefined" || !navigator.clipboard || typeof ClipboardItem === "undefined") {
+    if (exportStatusMessage) exportStatusMessage.textContent = "Clipboard image copy is not supported in this browser.";
+    return;
+  }
+  try {
+    const activeTheme = state.selectedPosterTheme || "red";
+    const copyCanvas = (canvas) => new Promise((resolve, reject) => {
+      canvas.toBlob(async (blob) => {
+        if (!blob) {
+          reject(new Error("Canvas export produced empty image."));
+          return;
+        }
+        try {
+          await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+          resolve();
+        } catch (err) {
+          reject(err);
+        }
+      }, "image/png");
+    });
+
+    if (typeof JSELuxuryPosters !== "undefined" && JSELuxuryPosters.isLuxuryTheme(activeTheme)) {
+      const luxCanvas = document.getElementById("luxury-poster-canvas");
+      if (!luxCanvas) throw new Error("Poster canvas unavailable.");
+      renderLuxuryLeaderboardPreview(calculateCumulativeStats());
+      await copyCanvas(luxCanvas);
+      if (exportStatusMessage) exportStatusMessage.textContent = "Poster image copied to clipboard.";
+    } else {
+      getPosterImageAndDraw(async (canvas) => {
+        try {
+          await copyCanvas(canvas);
+          if (exportStatusMessage) exportStatusMessage.textContent = "Poster image copied to clipboard.";
+        } catch (err) {
+          if (exportStatusMessage) exportStatusMessage.textContent = `Clipboard copy failed: ${err.message}`;
+        }
+      });
+    }
+  } catch (err) {
+    if (exportStatusMessage) exportStatusMessage.textContent = `Clipboard copy failed: ${err.message}`;
   }
 }
 
@@ -5003,38 +5317,43 @@ const SLOT_LIST_THEMES = {
  * Switch Slot List Template Theme ('crimson' | 'cyan' | 'purple' | 'orange' | 'military')
  */
 function setSlotListTheme(themeKey) {
-  if (!SLOT_LIST_THEMES[themeKey]) {
+  const isLux = typeof JSELuxuryPosters !== "undefined" && JSELuxuryPosters.isLuxuryTheme(themeKey);
+  if (!isLux && !SLOT_LIST_THEMES[themeKey]) {
     themeKey = "crimson";
   }
   state.selectedSlotListTheme = themeKey;
-  const themeConfig = SLOT_LIST_THEMES[themeKey];
 
   try {
     localStorage.setItem("jse_slot_list_theme", themeKey);
   } catch (_) {}
 
+  const luxWrap = document.getElementById("luxury-slot-canvas-wrap");
   const captureEl = document.getElementById("slot-list-poster-capture");
-  if (captureEl) {
-    Object.keys(SLOT_LIST_THEMES).forEach((k) => {
-      captureEl.classList.remove(`slot-theme-${k}`);
-    });
-    captureEl.classList.add(`slot-theme-${themeKey}`);
-  }
+  if (luxWrap) luxWrap.style.display = isLux ? "flex" : "none";
+  if (captureEl) captureEl.style.display = isLux ? "none" : "block";
 
-  const bgImg = document.getElementById("slot-list-template-bg");
-  if (bgImg && themeConfig && themeConfig.src) {
-    bgImg.src = themeConfig.src;
+  if (!isLux) {
+    const themeConfig = SLOT_LIST_THEMES[themeKey];
+    if (captureEl) {
+      Object.keys(SLOT_LIST_THEMES).forEach((k) => {
+        captureEl.classList.remove(`slot-theme-${k}`);
+      });
+      captureEl.classList.add(`slot-theme-${themeKey}`);
+    }
+    const bgImg = document.getElementById("slot-list-template-bg");
+    if (bgImg && themeConfig && themeConfig.src) {
+      bgImg.src = themeConfig.src;
+    }
   }
 
   const buttons = document.querySelectorAll("#slot-list-theme-buttons .theme-pill-btn, .theme-pill-btn[data-slot-theme]");
   buttons.forEach((btn) => {
-    if (btn.dataset.slotTheme === themeKey) {
-      btn.classList.add("active");
-    } else {
-      btn.classList.remove("active");
-    }
+    btn.classList.toggle("active", btn.dataset.slotTheme === themeKey);
   });
 
+  if (isLux) {
+    renderLuxurySlotListPreview();
+  }
   if (slotListOverlayRowsEl) {
     renderSlotListRows();
   }
@@ -5045,6 +5364,14 @@ function setSlotListTheme(themeKey) {
  * Displays ONLY Team Names (no player rosters) with exact pixel-aligned slot coordinates
  */
 function renderSlotListRows() {
+  const teamsBadge = document.getElementById("slot-list-teams-badge");
+  const subtitleEl = document.getElementById("slot-list-studio-subtitle");
+  const teams = Array.isArray(state.teams) ? state.teams : [];
+  const registeredCount = teams.filter((t) => String(t || "").trim()).length;
+  if (teamsBadge) teamsBadge.textContent = `${registeredCount} / 12 teams`;
+  if (subtitleEl) subtitleEl.textContent = `${(state.tournamentTitle || "OFFICIAL SLOT LIST").toUpperCase()} · ${getActiveLobbyDisplayLabel()}`;
+  renderLuxurySlotListPreview();
+
   if (!slotListOverlayRowsEl) return;
   slotListOverlayRowsEl.innerHTML = "";
 
@@ -5054,9 +5381,6 @@ function renderSlotListRows() {
   const baseH = themeConfig.baseHeight || 1024;
   const leftPercent = ((themeConfig.xOffsetRatio || (285 / 935)) * 100).toFixed(2);
   const widthPercent = ((themeConfig.maxTextWidthRatio || 0.53) * 100).toFixed(2);
-
-  const teams = Array.isArray(state.teams) ? state.teams : [];
-  let registeredCount = 0;
 
   for (let i = 0; i < 12; i++) {
     const slotNum = i + 1;
@@ -5082,7 +5406,6 @@ function renderSlotListRows() {
     }
 
     if (teamName) {
-      registeredCount++;
       const nameEl = document.createElement("div");
       nameEl.className = "slot-team-name";
       nameEl.textContent = teamName;
@@ -5179,11 +5502,36 @@ async function handleDownloadSlotList(format = "jpg") {
   const filename = `FreeFire_${safeTitle}_SlotList_${Date.now()}.${ext}`;
 
   try {
+    if (document.fonts && document.fonts.ready) {
+      await document.fonts.ready;
+    }
+    const activeThemeKey = state.selectedSlotListTheme || "crimson";
+    if (typeof JSELuxuryPosters !== "undefined" && JSELuxuryPosters.isLuxuryTheme(activeThemeKey)) {
+      const exportCanvas = document.createElement("canvas");
+      const teams = Array.isArray(state.teams) ? state.teams : [];
+      const registeredCount = teams.filter((t) => String(t || "").trim()).length;
+      JSELuxuryPosters.drawSlotListPoster(exportCanvas, {
+        themeId: activeThemeKey,
+        brandName: "JACK SPARROW ESPORTS",
+        lobbyLabel: getActiveLobbyDisplayLabel(),
+        tournamentTitle: state.tournamentTitle || "OFFICIAL SLOT LIST",
+        registeredCount,
+        teams
+      });
+      const mime = ext === "png" ? "image/png" : "image/jpeg";
+      triggerFileDownload(exportCanvas.toDataURL(mime, ext === "png" ? 1.0 : 0.95), filename);
+      if (slotListStatusMessage) {
+        slotListStatusMessage.textContent = `Downloaded ${filename} (1080x1350).`;
+      }
+      if (btnTextEl) btnTextEl.textContent = originalText;
+      if (btnDownloadSlotList) btnDownloadSlotList.classList.remove("downloading");
+      return;
+    }
+
     const bgImg = document.getElementById("slot-list-template-bg");
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("2d");
 
-    const activeThemeKey = state.selectedSlotListTheme || "crimson";
     const themeConfig = SLOT_LIST_THEMES[activeThemeKey] || SLOT_LIST_THEMES.crimson;
     const targetSrc = (bgImg && bgImg.src) ? bgImg.src : (themeConfig.src || "assets/slot_list_crimson.jpg");
 

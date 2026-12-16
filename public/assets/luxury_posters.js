@@ -1,0 +1,435 @@
+/**
+ * =========================================================================
+ * JACK SPARROW POINTS MAKER 2.0 — LUXURY CODE-GENERATED POSTER ENGINE
+ * Phase 6: Isolated Canvas rendering for Luxury Gold, Platinum Silver,
+ * Minimal Crimson, and Midnight Blue leaderboard & slot list posters.
+ * Zero external raster backgrounds; supports 4:5 (1080x1350),
+ * 16:9 (1920x1080), and 1:1 (1080x1080) with adaptive typography.
+ * =========================================================================
+ */
+(function (root, factory) {
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = factory();
+  } else {
+    root.JSELuxuryPosters = factory();
+  }
+})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+  "use strict";
+
+  const LUXURY_THEMES = Object.freeze({
+    "luxury-gold": {
+      id: "luxury-gold",
+      name: "Luxury Gold",
+      bg: "#101113",
+      surface: "#191A1E",
+      elevated: "#202126",
+      accent: "#C9A96E",
+      text: "#F5F5F5",
+      muted: "#909095",
+      border: "#2C2D32",
+      rowAlt: "#141519"
+    },
+    "platinum-silver": {
+      id: "platinum-silver",
+      name: "Platinum Silver",
+      bg: "#111214",
+      surface: "#1C1D20",
+      elevated: "#24262B",
+      accent: "#C0C5CE",
+      text: "#F5F5F5",
+      muted: "#9499A3",
+      border: "#2F3136",
+      rowAlt: "#16171A"
+    },
+    "minimal-crimson": {
+      id: "minimal-crimson",
+      name: "Minimal Crimson",
+      bg: "#151112",
+      surface: "#21191B",
+      elevated: "#2A2023",
+      accent: "#E36565",
+      text: "#F5F5F5",
+      muted: "#A39396",
+      border: "#36292C",
+      rowAlt: "#1A1416"
+    },
+    "midnight-blue": {
+      id: "midnight-blue",
+      name: "Midnight Blue",
+      bg: "#0E141D",
+      surface: "#151F2C",
+      elevated: "#1D2A3B",
+      accent: "#79ADFA",
+      text: "#F5F5F5",
+      muted: "#8D9DB2",
+      border: "#263549",
+      rowAlt: "#111924"
+    }
+  });
+
+  const ASPECT_RATIOS = Object.freeze({
+    "4:5": { id: "4:5", label: "Portrait 4:5", width: 1080, height: 1350 },
+    "16:9": { id: "16:9", label: "Landscape 16:9", width: 1920, height: 1080 },
+    "1:1": { id: "1:1", label: "Square 1:1", width: 1080, height: 1080 }
+  });
+
+  function isLuxuryTheme(themeId) {
+    return Boolean(themeId && LUXURY_THEMES[themeId]);
+  }
+
+  function getTheme(themeId) {
+    return LUXURY_THEMES[themeId] || LUXURY_THEMES["luxury-gold"];
+  }
+
+  function getDimensions(aspectId) {
+    return ASPECT_RATIOS[aspectId] || ASPECT_RATIOS["4:5"];
+  }
+
+  function drawRoundedRect(ctx, x, y, w, h, r) {
+    const radius = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.arcTo(x + w, y, x + w, y + h, radius);
+    ctx.arcTo(x + w, y + h, x, y + h, radius);
+    ctx.arcTo(x, y + h, x, y, radius);
+    ctx.arcTo(x, y, x + w, y, radius);
+    ctx.closePath();
+  }
+
+  function fitText(ctx, text, maxWidth, baseSize, weight, family) {
+    const clean = String(text || "");
+    let size = baseSize;
+    while (size > 14) {
+      ctx.font = `${weight} ${size}px ${family}`;
+      if (ctx.measureText(clean).width <= maxWidth) {
+        return { size, lines: [clean] };
+      }
+      size -= 2;
+    }
+    ctx.font = `${weight} ${size}px ${family}`;
+    return { size, lines: [clean] };
+  }
+
+  function drawLeaderboardPoster(canvas, payload = {}) {
+    if (!canvas || typeof canvas.getContext !== "function") return null;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+
+    const theme = getTheme(payload.themeId);
+    const dims = getDimensions(payload.aspectRatio);
+    canvas.width = dims.width;
+    canvas.height = dims.height;
+
+    const W = dims.width;
+    const H = dims.height;
+    const fontStack = '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    const isLandscape = W > H;
+    const pad = isLandscape ? 56 : 52;
+
+    // 1. Matte Background + Subtle Geometric Frame
+    ctx.fillStyle = theme.bg;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.strokeStyle = theme.border;
+    ctx.lineWidth = 2;
+    drawRoundedRect(ctx, 20, 20, W - 40, H - 40, 16);
+    ctx.stroke();
+
+    // 2. Header Bar
+    const headerY = pad;
+    // JS Monogram
+    ctx.fillStyle = theme.surface;
+    drawRoundedRect(ctx, pad, headerY, 52, 52, 10);
+    ctx.fill();
+    ctx.strokeStyle = theme.accent;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = theme.accent;
+    ctx.font = `700 20px ${fontStack}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("JS", pad + 26, headerY + 27);
+
+    // Brand & Tournament Title
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillStyle = theme.accent;
+    ctx.font = `600 16px ${fontStack}`;
+    const brandLine = `${payload.brandName || "JACK SPARROW ESPORTS"}  ·  ${payload.lobbyLabel || "LOBBY 1"}`;
+    ctx.fillText(brandLine.toUpperCase(), pad + 70, headerY + 2);
+
+    const titleText = String(payload.tournamentTitle || "TOURNAMENT STANDINGS").toUpperCase();
+    const titleFit = fitText(ctx, titleText, W - pad * 2 - 320, isLandscape ? 32 : 30, 700, fontStack);
+    ctx.fillStyle = theme.text;
+    ctx.font = `700 ${titleFit.size}px ${fontStack}`;
+    ctx.fillText(titleText, pad + 70, headerY + 24);
+
+    // Right Status Pill (Provisional / Final)
+    const statusText = payload.isFinalized ? "FINAL STANDINGS" : "PROVISIONAL STANDINGS";
+    const matchInfoText = `${payload.completedMatches || 0} / ${payload.totalMatches || 0} MATCHES`;
+    ctx.textAlign = "right";
+    ctx.fillStyle = theme.accent;
+    ctx.font = `700 15px ${fontStack}`;
+    ctx.fillText(statusText, W - pad, headerY + 6);
+    ctx.fillStyle = theme.muted;
+    ctx.font = `600 15px ${fontStack}`;
+    ctx.fillText(matchInfoText, W - pad, headerY + 30);
+
+    // Divider
+    const dividerY = headerY + 74;
+    ctx.strokeStyle = theme.border;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(pad, dividerY);
+    ctx.lineTo(W - pad, dividerY);
+    ctx.stroke();
+
+    // 3. Standings Table
+    const rows = Array.isArray(payload.standings) ? payload.standings.slice(0, 12) : [];
+    const tableTop = dividerY + 22;
+    const footerH = 44;
+    const tableH = H - tableTop - footerH - 18;
+    const tableW = W - pad * 2;
+
+    // Table Container
+    ctx.fillStyle = theme.surface;
+    drawRoundedRect(ctx, pad, tableTop, tableW, tableH, 12);
+    ctx.fill();
+    ctx.strokeStyle = theme.border;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    const headH = isLandscape ? 48 : 54;
+    ctx.fillStyle = theme.elevated;
+    drawRoundedRect(ctx, pad, tableTop, tableW, headH, 12);
+    ctx.fill();
+
+    // Column X coordinates
+    const colRankX = pad + 32;
+    const colTeamX = pad + 92;
+    const colBooyahX = W - pad - 330;
+    const colPosX = W - pad - 235;
+    const colElimX = W - pad - 140;
+    const colTotalX = W - pad - 36;
+    const teamMaxW = Math.max(180, colBooyahX - colTeamX - 42);
+
+    ctx.fillStyle = theme.muted;
+    ctx.font = `600 14px ${fontStack}`;
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "center";
+    ctx.fillText("RANK", colRankX, tableTop + headH / 2);
+    ctx.textAlign = "left";
+    ctx.fillText("TEAM", colTeamX, tableTop + headH / 2);
+    ctx.textAlign = "center";
+    ctx.fillText("BOOYAH", colBooyahX, tableTop + headH / 2);
+    ctx.fillText("POS", colPosX, tableTop + headH / 2);
+    ctx.fillText("ELIM", colElimX, tableTop + headH / 2);
+    ctx.textAlign = "right";
+    ctx.fillStyle = theme.accent;
+    ctx.fillText("TOTAL", colTotalX, tableTop + headH / 2);
+
+    const rowCount = Math.max(12, rows.length);
+    const bodyTop = tableTop + headH;
+    const rowH = (tableH - headH) / rowCount;
+
+    rows.forEach((team, idx) => {
+      const y = bodyTop + idx * rowH;
+      const midY = y + rowH / 2;
+
+      if (idx % 2 === 1) {
+        ctx.fillStyle = theme.rowAlt;
+        ctx.fillRect(pad + 1, y, tableW - 2, rowH);
+      }
+
+      if (idx > 0) {
+        ctx.strokeStyle = theme.border;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(pad + 12, y);
+        ctx.lineTo(W - pad - 12, y);
+        ctx.stroke();
+      }
+
+      // Rank
+      const rankNum = String(idx + 1).padStart(2, "0");
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      if (idx === 0) {
+        ctx.fillStyle = theme.accent;
+      } else if (idx === 1) {
+        ctx.fillStyle = "#C0C5CE";
+      } else if (idx === 2) {
+        ctx.fillStyle = "#B88655";
+      } else {
+        ctx.fillStyle = theme.muted;
+      }
+      ctx.font = `700 ${isLandscape ? 19 : 21}px ${fontStack}`;
+      ctx.fillText(rankNum, colRankX, midY);
+
+      // Team Name (adaptive fit)
+      ctx.textAlign = "left";
+      ctx.fillStyle = theme.text;
+      const tFit = fitText(ctx, team.teamName || `Team ${idx + 1}`, teamMaxW, isLandscape ? 20 : 22, 600, fontStack);
+      ctx.font = `600 ${tFit.size}px ${fontStack}`;
+      ctx.fillText(tFit.lines[0], colTeamX, midY);
+
+      // Booyah, Pos, Elim
+      ctx.textAlign = "center";
+      ctx.font = `500 ${isLandscape ? 18 : 20}px ${fontStack}`;
+      ctx.fillStyle = team.booyahs > 0 ? theme.accent : theme.muted;
+      ctx.fillText(String(team.booyahs || 0), colBooyahX, midY);
+
+      ctx.fillStyle = theme.text;
+      const placePts = team.placementPoints !== undefined ? team.placementPoints : (team.totalPlacementPoints || 0);
+      const elimPts = team.eliminationPoints !== undefined ? team.eliminationPoints : (team.totalKills || 0);
+      ctx.fillText(String(placePts), colPosX, midY);
+      ctx.fillText(String(elimPts), colElimX, midY);
+
+      // Total
+      ctx.textAlign = "right";
+      ctx.fillStyle = theme.accent;
+      ctx.font = `700 ${isLandscape ? 21 : 23}px ${fontStack}`;
+      ctx.fillText(String(team.totalPoints || 0), colTotalX, midY);
+    });
+
+    // 4. Footer
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = theme.muted;
+    ctx.font = `500 14px ${fontStack}`;
+    ctx.fillText("OVERALL STANDINGS · PLACEMENT + ELIMINATIONS − PENALTIES", pad, H - 28);
+
+    ctx.textAlign = "right";
+    ctx.fillText("JACK SPARROW POINTS MAKER 2.0", W - pad, H - 28);
+
+    return canvas;
+  }
+
+  function drawSlotListPoster(canvas, payload = {}) {
+    if (!canvas || typeof canvas.getContext !== "function") return null;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+
+    const theme = getTheme(payload.themeId);
+    const W = 1080;
+    const H = 1350;
+    canvas.width = W;
+    canvas.height = H;
+
+    const fontStack = '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    const pad = 52;
+
+    // Matte Background & Frame
+    ctx.fillStyle = theme.bg;
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = theme.border;
+    ctx.lineWidth = 2;
+    drawRoundedRect(ctx, 20, 20, W - 40, H - 40, 16);
+    ctx.stroke();
+
+    // Header
+    ctx.fillStyle = theme.surface;
+    drawRoundedRect(ctx, pad, pad, 52, 52, 10);
+    ctx.fill();
+    ctx.strokeStyle = theme.accent;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = theme.accent;
+    ctx.font = `700 20px ${fontStack}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("JS", pad + 26, pad + 27);
+
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillStyle = theme.accent;
+    ctx.font = `600 16px ${fontStack}`;
+    ctx.fillText(`${payload.brandName || "JACK SPARROW ESPORTS"}  ·  ${payload.lobbyLabel || "LOBBY 1"}`.toUpperCase(), pad + 70, pad + 2);
+
+    const title = String(payload.tournamentTitle || "OFFICIAL SLOT LIST").toUpperCase();
+    const titleFit = fitText(ctx, title, W - pad * 2 - 220, 30, 700, fontStack);
+    ctx.fillStyle = theme.text;
+    ctx.font = `700 ${titleFit.size}px ${fontStack}`;
+    ctx.fillText(title, pad + 70, pad + 24);
+
+    ctx.textAlign = "right";
+    ctx.fillStyle = theme.accent;
+    ctx.font = `700 16px ${fontStack}`;
+    ctx.fillText("SLOT LIST", W - pad, pad + 8);
+    ctx.fillStyle = theme.muted;
+    ctx.font = `600 15px ${fontStack}`;
+    ctx.fillText(`${payload.registeredCount || 0} / 12 TEAMS`, W - pad, pad + 32);
+
+    // 2-Column 12-Slot Grid (Slots 01-06 left, 07-12 right)
+    const gridTop = pad + 96;
+    const gridH = H - gridTop - 72;
+    const colGap = 24;
+    const rowGap = 16;
+    const colW = (W - pad * 2 - colGap) / 2;
+    const cardH = (gridH - rowGap * 5) / 6;
+
+    const teams = Array.isArray(payload.teams) ? payload.teams : [];
+    for (let i = 0; i < 12; i++) {
+      const colIdx = i < 6 ? 0 : 1;
+      const rowIdx = i < 6 ? i : i - 6;
+      const x = pad + colIdx * (colW + colGap);
+      const y = gridTop + rowIdx * (cardH + rowGap);
+
+      ctx.fillStyle = theme.surface;
+      drawRoundedRect(ctx, x, y, colW, cardH, 12);
+      ctx.fill();
+      ctx.strokeStyle = theme.border;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Slot Badge
+      const badgeSize = 48;
+      const badgeX = x + 18;
+      const badgeY = y + (cardH - badgeSize) / 2;
+      ctx.fillStyle = theme.elevated;
+      drawRoundedRect(ctx, badgeX, badgeY, badgeSize, badgeSize, 8);
+      ctx.fill();
+      ctx.strokeStyle = theme.accent;
+      ctx.lineWidth = 1.25;
+      ctx.stroke();
+
+      ctx.fillStyle = theme.accent;
+      ctx.font = `700 20px ${fontStack}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(String(i + 1).padStart(2, "0"), badgeX + badgeSize / 2, badgeY + badgeSize / 2 + 1);
+
+      // Team Name
+      const rawName = String(teams[i] || "").trim();
+      const displayName = rawName || "Open Slot";
+      ctx.textAlign = "left";
+      ctx.fillStyle = rawName ? theme.text : theme.muted;
+      const tFit = fitText(ctx, displayName, colW - 104, 22, rawName ? 600 : 500, fontStack);
+      ctx.font = `${rawName ? 600 : 500} ${tFit.size}px ${fontStack}`;
+      ctx.fillText(tFit.lines[0], badgeX + badgeSize + 18, y + cardH / 2 + 1);
+    }
+
+    // Footer
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = theme.muted;
+    ctx.font = `500 14px ${fontStack}`;
+    ctx.fillText("CONFIRMED LINEUP · SLOTS 01–12", pad, H - 30);
+    ctx.textAlign = "right";
+    ctx.fillText("JACK SPARROW POINTS MAKER 2.0", W - pad, H - 30);
+
+    return canvas;
+  }
+
+  return {
+    LUXURY_THEMES,
+    ASPECT_RATIOS,
+    isLuxuryTheme,
+    getTheme,
+    getDimensions,
+    drawLeaderboardPoster,
+    drawSlotListPoster
+  };
+});

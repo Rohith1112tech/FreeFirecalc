@@ -600,8 +600,18 @@
 }
 
 #view-match-input .save-match-btn .btn-cutout-left,
-#view-match-input .save-match-btn .btn-cutout-right {
+#view-match-input .save-match-btn .btn-cutout-right,
+#btn-parse-auto-match .btn-cutout-left,
+#btn-parse-auto-match .btn-cutout-right,
+#btn-apply-auto-match .btn-cutout-left,
+#btn-apply-auto-match .btn-cutout-right {
   display: none;
+}
+
+#btn-parse-auto-match,
+#btn-apply-auto-match {
+  clip-path: none;
+  border-radius: 8px;
 }
 
 /* ── Auto-Paste Workspace ── */
