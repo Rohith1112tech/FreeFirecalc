@@ -26,13 +26,39 @@
   const statusIcon = document.getElementById("admin-status-icon");
   const statusText = document.getElementById("admin-status-text");
 
+  // Sidebar & Shell Navigation
+  const btnSidebarCollapse = document.getElementById("btn-sidebar-collapse");
+  const btnSidebarExpand = document.getElementById("btn-sidebar-expand");
+  const btnMobileMenu = document.getElementById("btn-admin-mobile-menu");
+  const drawerBackdrop = document.getElementById("admin-drawer-backdrop");
+  const sectionTitleEl = document.getElementById("admin-section-title");
+  const navUsersBtn = document.getElementById("nav-admin-users");
+  const navLobbiesBtn = document.getElementById("nav-admin-lobbies");
+  const navRolesBtn = document.getElementById("nav-admin-roles");
+  const navUsersBadge = document.getElementById("nav-users-badge");
+  const navLobbiesBadge = document.getElementById("nav-lobbies-badge");
+  const btnSidebarBack = document.getElementById("btn-sidebar-back");
+  const btnSidebarLogout = document.getElementById("btn-sidebar-logout");
+
+  // Overview KPI Counters
+  const statTotalUsers = document.getElementById("stat-total-users");
+  const statSuperAdmins = document.getElementById("stat-super-admins");
+  const statTournamentAdmins = document.getElementById("stat-tournament-admins");
+  const statScorekeepers = document.getElementById("stat-scorekeepers");
+  const statTotalLobbies = document.getElementById("stat-total-lobbies");
+  const roleCountSuper = document.getElementById("role-count-super");
+  const roleCountAdmin = document.getElementById("role-count-admin");
+  const roleCountScorekeeper = document.getElementById("role-count-scorekeeper");
+
   // Workspace Section Tabs
   const tabUsersBtn = document.getElementById("tab-admin-users");
   const tabLobbiesBtn = document.getElementById("tab-admin-lobbies");
+  const tabRolesBtn = document.getElementById("tab-admin-roles");
   const tabUsersBadge = document.getElementById("tab-users-badge");
   const tabLobbiesBadge = document.getElementById("tab-lobbies-badge");
   const panelUsers = document.getElementById("admin-panel-users");
   const panelLobbies = document.getElementById("admin-panel-lobbies");
+  const panelRoles = document.getElementById("admin-panel-roles");
 
   // Panel 1: Users & Assignments
   const createForm = document.getElementById("admin-create-form");
@@ -46,6 +72,7 @@
   const btnCreateSubmit = document.getElementById("btn-admin-create-submit");
 
   const searchInput = document.getElementById("admin-user-search");
+  const roleFilterSelect = document.getElementById("admin-role-filter");
   const usersCountEl = document.getElementById("admin-users-count");
   const usersTbody = document.getElementById("admin-users-tbody");
 
@@ -113,22 +140,42 @@
   let deleteTargetLobbyId = null;
   let lastTriggerButton = null;
   let statusBannerTimer = null;
+  let isSubmittingCreate = false;
+  let isSubmittingEdit = false;
+  let isSubmittingDelete = false;
+  let isSubmittingLobbyCreate = false;
+  let isSubmittingLobbyEdit = false;
+  let isSubmittingLobbyDelete = false;
+
+  function hydrateIcons(rootEl = document) {
+    if (typeof JSEIcons === "undefined" || typeof JSEIcons.createSvg !== "function") return;
+    const targets = rootEl.querySelectorAll("[data-icon]");
+    targets.forEach((el) => {
+      const name = el.getAttribute("data-icon");
+      const size = parseInt(el.getAttribute("data-icon-size") || "16", 10);
+      if (!name) return;
+      const svg = JSEIcons.createSvg(name, { size });
+      if (svg) {
+        el.innerHTML = "";
+        el.appendChild(svg);
+      }
+    });
+  }
 
   function applySavedUiTheme() {
     try {
-      const saved = localStorage.getItem("jse_ui_theme") || localStorage.getItem("jse_ui_theme_v1") || "blue";
-      if (saved === "crimson") {
-        document.documentElement.setAttribute("data-ui-theme", "crimson");
-      } else {
-        document.documentElement.removeAttribute("data-ui-theme");
-      }
+      document.documentElement.removeAttribute("data-ui-theme");
     } catch (_) {}
   }
 
   function showStatusBanner(message, type = "success") {
     if (!statusAlert || !statusText || !statusIcon) return;
-    statusAlert.className = `match-alert-box ${type === "error" ? "error" : "success"}`;
-    statusIcon.textContent = type === "error" ? "⚠️" : "✅";
+    statusAlert.className = `admin-status-alert ${type === "error" ? "is-error" : "is-success"}`;
+    statusIcon.innerHTML = "";
+    if (typeof JSEIcons !== "undefined" && typeof JSEIcons.createSvg === "function") {
+      const svg = JSEIcons.createSvg(type === "error" ? "error" : "success", { size: 18 });
+      if (svg) statusIcon.appendChild(svg);
+    }
     statusText.textContent = message;
     statusAlert.style.display = "flex";
     clearTimeout(statusBannerTimer);
@@ -137,18 +184,66 @@
     }, 5500);
   }
 
+  function setMobileDrawerOpen(open) {
+    if (!workspace) return;
+    workspace.classList.toggle("is-mobile-drawer-open", Boolean(open));
+    if (btnMobileMenu) btnMobileMenu.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+
   function switchAdminTab(tabName) {
-    const showLobbies = tabName === "lobbies";
+    const active = tabName === "lobbies" || tabName === "roles" ? tabName : "users";
+    const isUsers = active === "users";
+    const isLobbies = active === "lobbies";
+    const isRoles = active === "roles";
+
     if (tabUsersBtn) {
-      tabUsersBtn.classList.toggle("active", !showLobbies);
-      tabUsersBtn.setAttribute("aria-selected", showLobbies ? "false" : "true");
+      tabUsersBtn.classList.toggle("active", isUsers);
+      tabUsersBtn.setAttribute("aria-selected", isUsers ? "true" : "false");
     }
     if (tabLobbiesBtn) {
-      tabLobbiesBtn.classList.toggle("active", showLobbies);
-      tabLobbiesBtn.setAttribute("aria-selected", showLobbies ? "true" : "false");
+      tabLobbiesBtn.classList.toggle("active", isLobbies);
+      tabLobbiesBtn.setAttribute("aria-selected", isLobbies ? "true" : "false");
     }
-    if (panelUsers) panelUsers.style.display = showLobbies ? "none" : "grid";
-    if (panelLobbies) panelLobbies.style.display = showLobbies ? "grid" : "none";
+    if (tabRolesBtn) {
+      tabRolesBtn.classList.toggle("active", isRoles);
+      tabRolesBtn.setAttribute("aria-selected", isRoles ? "true" : "false");
+    }
+
+    if (navUsersBtn) navUsersBtn.classList.toggle("active", isUsers);
+    if (navLobbiesBtn) navLobbiesBtn.classList.toggle("active", isLobbies);
+    if (navRolesBtn) navRolesBtn.classList.toggle("active", isRoles);
+
+    if (panelUsers) panelUsers.style.display = isUsers ? "grid" : "none";
+    if (panelLobbies) panelLobbies.style.display = isLobbies ? "grid" : "none";
+    if (panelRoles) panelRoles.style.display = isRoles ? "block" : "none";
+
+    if (sectionTitleEl) {
+      sectionTitleEl.textContent = isLobbies
+        ? "Lobbies & Access"
+        : isRoles
+          ? "Roles & Permissions"
+          : "Users & Assignments";
+    }
+    setMobileDrawerOpen(false);
+  }
+
+  function updateOverviewStats() {
+    const superCount = allUsers.filter((u) => u.role === "SUPER_ADMIN").length;
+    const adminCount = allUsers.filter((u) => u.role === "TOURNAMENT_ADMIN").length;
+    const scoreCount = allUsers.filter((u) => u.role === "SCOREKEEPER").length;
+
+    if (statTotalUsers) statTotalUsers.textContent = String(allUsers.length);
+    if (statSuperAdmins) statSuperAdmins.textContent = String(superCount);
+    if (statTournamentAdmins) statTournamentAdmins.textContent = String(adminCount);
+    if (statScorekeepers) statScorekeepers.textContent = String(scoreCount);
+    if (statTotalLobbies) statTotalLobbies.textContent = String(allLobbies.length);
+
+    if (roleCountSuper) roleCountSuper.textContent = String(superCount);
+    if (roleCountAdmin) roleCountAdmin.textContent = String(adminCount);
+    if (roleCountScorekeeper) roleCountScorekeeper.textContent = String(scoreCount);
+
+    if (navUsersBadge) navUsersBadge.textContent = String(allUsers.length);
+    if (navLobbiesBadge) navLobbiesBadge.textContent = String(allLobbies.length);
   }
 
   function formatTimestamp(isoString) {
@@ -249,7 +344,7 @@
     );
     if (hintEl) {
       hintEl.textContent = isSuper
-        ? "👑 Super Admin automatically gets full edit access to ALL current and future lobbies."
+        ? "Super Admin automatically has full edit access to all current and future lobbies."
         : "Checked lobbies can be edited by this user. Unchecked lobbies remain view-only.";
     }
   }
@@ -272,14 +367,15 @@
   function renderUsersTable() {
     if (!usersTbody) return;
     const query = (searchInput ? searchInput.value : "").trim().toLowerCase();
+    const roleFilter = roleFilterSelect ? roleFilterSelect.value : "ALL";
     const filtered = allUsers.filter((u) => {
+      if (roleFilter && roleFilter !== "ALL" && u.role !== roleFilter) return false;
       if (!query) return true;
       const lobbyNames = Array.isArray(u.assigned_lobbies)
         ? u.assigned_lobbies.map((id) => (id === "*" ? "all lobbies" : getLobbyLabelById(id))).join(" ")
         : "";
       return (
         String(u.username || "").toLowerCase().includes(query) ||
-        String(u.email || "").toLowerCase().includes(query) ||
         String(u.role || "").toLowerCase().includes(query) ||
         lobbyNames.toLowerCase().includes(query)
       );
@@ -306,10 +402,11 @@
 
       // # Column
       const tdNum = document.createElement("td");
+      tdNum.className = "admin-num-cell";
       tdNum.textContent = String(idx + 1).padStart(2, "0");
       tr.appendChild(tdNum);
 
-      // Username + Email
+      // Username
       const tdUser = document.createElement("td");
       const nameWrap = document.createElement("div");
       nameWrap.className = "admin-user-cell";
@@ -323,11 +420,7 @@
         youTag.textContent = "YOU";
         nameWrap.appendChild(youTag);
       }
-      const emailSub = document.createElement("span");
-      emailSub.className = "admin-user-email";
-      emailSub.textContent = user.email;
       tdUser.appendChild(nameWrap);
-      tdUser.appendChild(emailSub);
       tr.appendChild(tdUser);
 
       // Role Pill
@@ -346,7 +439,7 @@
       if (user.role === "SUPER_ADMIN") {
         const pill = document.createElement("span");
         pill.className = "admin-lobby-chip chip-all";
-        pill.textContent = "👑 ALL LOBBIES";
+        pill.textContent = "All Lobbies";
         lobbyPillWrap.appendChild(pill);
       } else if (Array.isArray(user.assigned_lobbies) && user.assigned_lobbies.length > 0) {
         user.assigned_lobbies.forEach((lid) => {
@@ -358,7 +451,7 @@
       } else {
         const pill = document.createElement("span");
         pill.className = "admin-lobby-chip chip-none";
-        pill.textContent = "👁 VIEW ONLY (NONE)";
+        pill.textContent = "View Only (None)";
         lobbyPillWrap.appendChild(pill);
       }
       tdLobbies.appendChild(lobbyPillWrap);
@@ -378,7 +471,13 @@
       const editBtn = document.createElement("button");
       editBtn.type = "button";
       editBtn.className = "admin-row-btn edit-btn";
-      editBtn.textContent = "✏️ EDIT / ASSIGN";
+      if (typeof JSEIcons !== "undefined" && typeof JSEIcons.createSvg === "function") {
+        const svg = JSEIcons.createSvg("edit", { size: 16 });
+        if (svg) editBtn.appendChild(svg);
+      }
+      const editText = document.createElement("span");
+      editText.textContent = "Edit";
+      editBtn.appendChild(editText);
       editBtn.title = `Edit credentials or lobby assignments for ${user.username}`;
       editBtn.addEventListener("click", () => openEditModal(user, editBtn));
       actionWrap.appendChild(editBtn);
@@ -386,7 +485,13 @@
       const deleteBtn = document.createElement("button");
       deleteBtn.type = "button";
       deleteBtn.className = "admin-row-btn delete-btn";
-      deleteBtn.textContent = "🗑️ DELETE";
+      if (typeof JSEIcons !== "undefined" && typeof JSEIcons.createSvg === "function") {
+        const svg = JSEIcons.createSvg("delete", { size: 16 });
+        if (svg) deleteBtn.appendChild(svg);
+      }
+      const delText = document.createElement("span");
+      delText.textContent = "Delete";
+      deleteBtn.appendChild(delText);
       if (user.is_self) {
         deleteBtn.disabled = true;
         deleteBtn.title = "Cannot delete your own active Super Admin session";
@@ -427,6 +532,7 @@
 
       // # Column
       const tdNum = document.createElement("td");
+      tdNum.className = "admin-num-cell";
       tdNum.textContent = String(idx + 1).padStart(2, "0");
       tr.appendChild(tdNum);
 
@@ -439,7 +545,7 @@
       nameStrong.textContent = lobby.label;
       nameWrap.appendChild(nameStrong);
       const idSub = document.createElement("span");
-      idSub.className = "admin-user-email";
+      idSub.className = "admin-user-sub";
       idSub.textContent = `ID: ${lobby.id} · Order #${lobby.sort_order}`;
       tdName.appendChild(nameWrap);
       tdName.appendChild(idSub);
@@ -451,7 +557,7 @@
       tagBadge.className = "admin-lobby-chip";
       tagBadge.textContent = lobby.db_tag || "DB";
       const titleSub = document.createElement("span");
-      titleSub.className = "admin-user-email";
+      titleSub.className = "admin-user-sub";
       titleSub.textContent = lobby.default_title || "";
       tdMeta.appendChild(tagBadge);
       tdMeta.appendChild(titleSub);
@@ -486,7 +592,13 @@
       const editBtn = document.createElement("button");
       editBtn.type = "button";
       editBtn.className = "admin-row-btn edit-btn";
-      editBtn.textContent = "✏️ EDIT / ASSIGN";
+      if (typeof JSEIcons !== "undefined" && typeof JSEIcons.createSvg === "function") {
+        const svg = JSEIcons.createSvg("edit", { size: 16 });
+        if (svg) editBtn.appendChild(svg);
+      }
+      const editText = document.createElement("span");
+      editText.textContent = "Edit";
+      editBtn.appendChild(editText);
       editBtn.title = `Rename ${lobby.label} or assign admins`;
       editBtn.addEventListener("click", () => openEditLobbyModal(lobby, editBtn));
       actionWrap.appendChild(editBtn);
@@ -494,7 +606,13 @@
       const deleteBtn = document.createElement("button");
       deleteBtn.type = "button";
       deleteBtn.className = "admin-row-btn delete-btn";
-      deleteBtn.textContent = "🗑️ DELETE";
+      if (typeof JSEIcons !== "undefined" && typeof JSEIcons.createSvg === "function") {
+        const svg = JSEIcons.createSvg("delete", { size: 16 });
+        if (svg) deleteBtn.appendChild(svg);
+      }
+      const delText = document.createElement("span");
+      delText.textContent = "Delete";
+      deleteBtn.appendChild(delText);
       if (!canDelete) {
         deleteBtn.disabled = true;
         deleteBtn.title = "At least 1 lobby must remain configured";
@@ -546,6 +664,7 @@
 
     allUsers = Array.isArray(res.users) ? res.users : [];
     allLobbies = Array.isArray(res.lobbies) ? res.lobbies : [];
+    updateOverviewStats();
     renderUsersTable();
     renderLobbiesTable();
     refreshCreateFormsCheckboxes();
@@ -556,7 +675,7 @@
   // =========================================================================
   async function handleCreateSubmit(e) {
     if (e && typeof e.preventDefault === "function") e.preventDefault();
-    if (!newUsernameInput || !newPasswordInput || !newRoleSelect) return;
+    if (isSubmittingCreate || !newUsernameInput || !newPasswordInput || !newRoleSelect) return;
 
     const username = newUsernameInput.value.trim();
     const password = newPasswordInput.value;
@@ -583,8 +702,9 @@
     if (btnCreateSubmit) {
       btnCreateSubmit.disabled = true;
       const lbl = document.getElementById("btn-create-user-label") || btnCreateSubmit.querySelector("span");
-      if (lbl) lbl.textContent = "⏳ CREATING ACCOUNT...";
+      if (lbl) lbl.textContent = "Creating Account...";
     }
+    isSubmittingCreate = true;
 
     const res = await JSEAuth.adminManageUsers({
       action: "create",
@@ -594,10 +714,11 @@
       assigned_lobbies: assignedLobbies
     });
 
+    isSubmittingCreate = false;
     if (btnCreateSubmit) {
       btnCreateSubmit.disabled = false;
       const lbl = document.getElementById("btn-create-user-label") || btnCreateSubmit.querySelector("span");
-      if (lbl) lbl.textContent = "➕ CREATE USER ACCOUNT";
+      if (lbl) lbl.textContent = "Create User Account";
     }
 
     if (!res || !res.success) {
@@ -649,6 +770,7 @@
   function closeEditModal() {
     if (!editModalBackdrop) return;
     editModalBackdrop.style.display = "none";
+    if (editPasswordInput) editPasswordInput.value = "";
     JSEAuth.resetPasswordToggle(editPasswordInput, btnToggleEditPassword);
     if (lastTriggerButton && typeof lastTriggerButton.focus === "function") {
       lastTriggerButton.focus();
@@ -657,6 +779,7 @@
 
   async function handleEditSubmit(e) {
     if (e && typeof e.preventDefault === "function") e.preventDefault();
+    if (isSubmittingEdit) return;
     const userId = editUserIdInput ? editUserIdInput.value : "";
     const username = editUsernameInput ? editUsernameInput.value.trim() : "";
     const password = editPasswordInput ? editPasswordInput.value : "";
@@ -678,8 +801,9 @@
 
     if (btnSaveEdit) {
       btnSaveEdit.disabled = true;
-      btnSaveEdit.querySelector("span").textContent = "⏳ SAVING...";
+      btnSaveEdit.querySelector("span").textContent = "Saving...";
     }
+    isSubmittingEdit = true;
 
     const payload = {
       action: "update",
@@ -694,9 +818,10 @@
 
     const res = await JSEAuth.adminManageUsers(payload);
 
+    isSubmittingEdit = false;
     if (btnSaveEdit) {
       btnSaveEdit.disabled = false;
-      btnSaveEdit.querySelector("span").textContent = "💾 SAVE CHANGES";
+      btnSaveEdit.querySelector("span").textContent = "Save Changes";
     }
 
     if (!res || !res.success) {
@@ -731,12 +856,13 @@
   }
 
   async function handleConfirmDelete() {
-    if (!deleteTargetId) return;
+    if (isSubmittingDelete || !deleteTargetId) return;
     if (deleteErrorBox) deleteErrorBox.textContent = "";
     if (btnConfirmDelete) {
       btnConfirmDelete.disabled = true;
-      btnConfirmDelete.querySelector("span").textContent = "⏳ DELETING...";
+      btnConfirmDelete.querySelector("span").textContent = "Deleting...";
     }
+    isSubmittingDelete = true;
 
     const deletedName = deleteTargetNameEl ? deleteTargetNameEl.textContent : "account";
     const res = await JSEAuth.adminManageUsers({
@@ -744,9 +870,10 @@
       userId: deleteTargetId
     });
 
+    isSubmittingDelete = false;
     if (btnConfirmDelete) {
       btnConfirmDelete.disabled = false;
-      btnConfirmDelete.querySelector("span").textContent = "🗑️ DELETE USER";
+      btnConfirmDelete.querySelector("span").textContent = "Delete User";
     }
 
     if (!res || !res.success) {
@@ -764,7 +891,7 @@
   // =========================================================================
   async function handleCreateLobbySubmit(e) {
     if (e && typeof e.preventDefault === "function") e.preventDefault();
-    if (!newLobbyLabelInput) return;
+    if (isSubmittingLobbyCreate || !newLobbyLabelInput) return;
 
     const label = newLobbyLabelInput.value.trim().toUpperCase();
     const dbTag = newLobbyTagInput ? newLobbyTagInput.value.trim().toUpperCase() : "";
@@ -782,8 +909,9 @@
     if (btnCreateLobbySubmit) {
       btnCreateLobbySubmit.disabled = true;
       const lbl = document.getElementById("btn-create-lobby-label") || btnCreateLobbySubmit.querySelector("span");
-      if (lbl) lbl.textContent = "⏳ CREATING LOBBY...";
+      if (lbl) lbl.textContent = "Creating Lobby...";
     }
+    isSubmittingLobbyCreate = true;
 
     const payload = {
       action: "lobby_create",
@@ -795,10 +923,11 @@
 
     const res = await JSEAuth.adminManageUsers(payload);
 
+    isSubmittingLobbyCreate = false;
     if (btnCreateLobbySubmit) {
       btnCreateLobbySubmit.disabled = false;
       const lbl = document.getElementById("btn-create-lobby-label") || btnCreateLobbySubmit.querySelector("span");
-      if (lbl) lbl.textContent = "➕ ADD NEW LOBBY";
+      if (lbl) lbl.textContent = "Add New Lobby";
     }
 
     if (!res || !res.success) {
@@ -848,6 +977,7 @@
 
   async function handleEditLobbySubmit(e) {
     if (e && typeof e.preventDefault === "function") e.preventDefault();
+    if (isSubmittingLobbyEdit) return;
     const lobbyId = editLobbyIdInput ? editLobbyIdInput.value : "";
     const label = editLobbyLabelInput ? editLobbyLabelInput.value.trim().toUpperCase() : "";
     const dbTag = editLobbyTagInput ? editLobbyTagInput.value.trim().toUpperCase() : "";
@@ -865,8 +995,9 @@
 
     if (btnSaveEditLobby) {
       btnSaveEditLobby.disabled = true;
-      btnSaveEditLobby.querySelector("span").textContent = "⏳ SAVING...";
+      btnSaveEditLobby.querySelector("span").textContent = "Saving...";
     }
+    isSubmittingLobbyEdit = true;
 
     const res = await JSEAuth.adminManageUsers({
       action: "lobby_update",
@@ -878,9 +1009,10 @@
       assigned_user_ids: assignedUserIds
     });
 
+    isSubmittingLobbyEdit = false;
     if (btnSaveEditLobby) {
       btnSaveEditLobby.disabled = false;
-      btnSaveEditLobby.querySelector("span").textContent = "💾 SAVE LOBBY";
+      btnSaveEditLobby.querySelector("span").textContent = "Save Lobby";
     }
 
     if (!res || !res.success) {
@@ -916,12 +1048,13 @@
   }
 
   async function handleConfirmDeleteLobby() {
-    if (!deleteTargetLobbyId) return;
+    if (isSubmittingLobbyDelete || !deleteTargetLobbyId) return;
     if (lobbyDeleteErrorBox) lobbyDeleteErrorBox.textContent = "";
     if (btnConfirmDeleteLobby) {
       btnConfirmDeleteLobby.disabled = true;
-      btnConfirmDeleteLobby.querySelector("span").textContent = "⏳ DELETING...";
+      btnConfirmDeleteLobby.querySelector("span").textContent = "Deleting...";
     }
+    isSubmittingLobbyDelete = true;
 
     const deletedName = deleteTargetLobbyNameEl ? deleteTargetLobbyNameEl.textContent : deleteTargetLobbyId;
     const res = await JSEAuth.adminManageUsers({
@@ -929,9 +1062,10 @@
       lobby_id: deleteTargetLobbyId
     });
 
+    isSubmittingLobbyDelete = false;
     if (btnConfirmDeleteLobby) {
       btnConfirmDeleteLobby.disabled = false;
-      btnConfirmDeleteLobby.querySelector("span").textContent = "🗑️ DELETE LOBBY";
+      btnConfirmDeleteLobby.querySelector("span").textContent = "Delete Lobby";
     }
 
     if (!res || !res.success) {
@@ -979,7 +1113,9 @@
     document.addEventListener("keydown", (e) => {
       const activeEl = document.activeElement;
       if (e.key === "Escape") {
-        if (editModalBackdrop && editModalBackdrop.style.display !== "none") {
+        if (workspace && workspace.classList.contains("is-mobile-drawer-open")) {
+          setMobileDrawerOpen(false);
+        } else if (editModalBackdrop && editModalBackdrop.style.display !== "none") {
           closeEditModal();
         } else if (deleteModalBackdrop && deleteModalBackdrop.style.display !== "none") {
           closeDeleteModal();
@@ -1005,13 +1141,13 @@
         }
         const tabStrip = activeEl && activeEl.closest ? activeEl.closest(".admin-section-tabs") : null;
         if (tabStrip && activeEl.classList.contains("admin-section-tab-btn")) {
-          const tabs = [tabUsersBtn, tabLobbiesBtn].filter(Boolean);
+          const tabs = [tabUsersBtn, tabLobbiesBtn, tabRolesBtn].filter(Boolean);
           const idx = tabs.indexOf(activeEl);
           if (idx !== -1 && tabs.length > 1) {
             e.preventDefault();
             const nextTab = tabs[(idx + (e.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length];
             nextTab.focus();
-            switchAdminTab(nextTab === tabLobbiesBtn ? "lobbies" : "users");
+            switchAdminTab(nextTab === tabLobbiesBtn ? "lobbies" : nextTab === tabRolesBtn ? "roles" : "users");
           }
         }
       }
@@ -1020,14 +1156,32 @@
 
   async function initAdminPage() {
     applySavedUiTheme();
+    hydrateIcons(document);
 
     if (btnAdminBack) btnAdminBack.addEventListener("click", goBackToScrims);
+    if (btnSidebarBack) btnSidebarBack.addEventListener("click", goBackToScrims);
     if (btnDeniedBack) btnDeniedBack.addEventListener("click", goBackToScrims);
-    if (btnAdminLogout) {
-      btnAdminLogout.addEventListener("click", async () => {
-        if (typeof JSEAuth !== "undefined") await JSEAuth.logout();
-        goBackToScrims();
+    const handleLogoutClick = async () => {
+      if (typeof JSEAuth !== "undefined") await JSEAuth.logout();
+      goBackToScrims();
+    };
+    if (btnAdminLogout) btnAdminLogout.addEventListener("click", handleLogoutClick);
+    if (btnSidebarLogout) btnSidebarLogout.addEventListener("click", handleLogoutClick);
+
+    if (btnSidebarCollapse) {
+      btnSidebarCollapse.addEventListener("click", () => workspace && workspace.classList.add("is-sidebar-collapsed"));
+    }
+    if (btnSidebarExpand) {
+      btnSidebarExpand.addEventListener("click", () => workspace && workspace.classList.remove("is-sidebar-collapsed"));
+    }
+    if (btnMobileMenu) {
+      btnMobileMenu.addEventListener("click", () => {
+        const isOpen = workspace && workspace.classList.contains("is-mobile-drawer-open");
+        setMobileDrawerOpen(!isOpen);
       });
+    }
+    if (drawerBackdrop) {
+      drawerBackdrop.addEventListener("click", () => setMobileDrawerOpen(false));
     }
 
     if (typeof JSEAuth === "undefined" || typeof JSEAuth.checkSession !== "function") {
@@ -1057,13 +1211,17 @@
       return;
     }
 
-    if (workspace) workspace.style.display = "block";
+    if (workspace) workspace.style.display = "flex";
 
     JSEAuth.bindPasswordToggle(newPasswordInput, btnToggleNewPassword);
     JSEAuth.bindPasswordToggle(editPasswordInput, btnToggleEditPassword);
 
     if (tabUsersBtn) tabUsersBtn.addEventListener("click", () => switchAdminTab("users"));
     if (tabLobbiesBtn) tabLobbiesBtn.addEventListener("click", () => switchAdminTab("lobbies"));
+    if (tabRolesBtn) tabRolesBtn.addEventListener("click", () => switchAdminTab("roles"));
+    if (navUsersBtn) navUsersBtn.addEventListener("click", () => switchAdminTab("users"));
+    if (navLobbiesBtn) navLobbiesBtn.addEventListener("click", () => switchAdminTab("lobbies"));
+    if (navRolesBtn) navRolesBtn.addEventListener("click", () => switchAdminTab("roles"));
 
     if (newRoleSelect) {
       newRoleSelect.addEventListener("change", () => {
@@ -1080,6 +1238,7 @@
 
     if (createForm) createForm.addEventListener("submit", handleCreateSubmit);
     if (searchInput) searchInput.addEventListener("input", renderUsersTable);
+    if (roleFilterSelect) roleFilterSelect.addEventListener("change", renderUsersTable);
     if (btnAdminRefresh) btnAdminRefresh.addEventListener("click", () => loadAdminData(false));
 
     if (editForm) editForm.addEventListener("submit", handleEditSubmit);

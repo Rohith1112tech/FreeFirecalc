@@ -7,458 +7,554 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20">
   <link rel="stylesheet" href="styles/tokens.css?v=1">
   <link rel="stylesheet" href="styles/base.css?v=1">
   <link rel="stylesheet" href="styles/components.css?v=1">
   <link rel="stylesheet" href="styles/utilities.css?v=1">
+  <link rel="stylesheet" href="styles/admin.css?v=1">
 </head>
 <body class="admin-page-body">
-  <div class="ambient-glow glow-top-left"></div>
-  <div class="ambient-glow glow-top-right"></div>
-  <div class="ambient-glow glow-bottom-center"></div>
-  <div class="cyber-grid-overlay"></div>
 
-  <div class="admin-page-container">
-    <header class="cyber-card admin-top-bar">
-      <div class="admin-top-bar-left">
-        <div class="badge-tag">SUPER ADMIN CONTROL CENTER</div>
-        <h1 class="admin-page-heading">USERS, LOBBIES &amp; ACCESS ASSIGNMENTS</h1>
-        <div class="admin-session-meta">
-          <span class="active-dot"></span>
-          <span id="admin-session-pill">Checking session...</span>
+  <!-- Fail-Closed Auth Loading Gate -->
+  <section id="admin-loading-state" class="admin-gate-shell" aria-live="polite">
+    <div class="admin-state-card">
+      <div class="admin-state-icon" data-icon="admin" data-icon-size="24" aria-hidden="true"></div>
+      <h1 class="admin-state-title">Verifying Super Admin Session</h1>
+      <p class="admin-state-desc">Checking your Supabase credentials and role permissions before loading administrative controls.</p>
+    </div>
+  </section>
+
+  <!-- Fail-Closed Access Denied Gate -->
+  <section id="admin-denied-state" class="admin-gate-shell" style="display: none;" role="alert">
+    <div class="admin-state-card">
+      <div class="admin-state-icon is-error" data-icon="lock" data-icon-size="24" aria-hidden="true"></div>
+      <h1 class="admin-state-title">Access Denied</h1>
+      <p id="admin-denied-reason" class="admin-state-desc">Only the authorized Super Admin account can access User, Role &amp; Lobby Management.</p>
+      <button type="button" id="btn-denied-back" class="admin-btn admin-btn-primary">
+        <span data-icon="chevron-left" data-icon-size="16" aria-hidden="true"></span>
+        <span>Return to Tournament Workspace</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- Authenticated Super Admin Control Center Shell -->
+  <div id="admin-workspace" class="admin-shell" style="display: none;">
+    <div id="admin-drawer-backdrop" class="admin-drawer-backdrop" aria-hidden="true"></div>
+
+    <!-- Left Navigation Sidebar -->
+    <aside id="admin-sidebar" class="admin-sidebar" aria-label="Super Admin Navigation">
+      <div class="admin-sidebar-brand">
+        <a href="index.html" class="admin-brand-link" title="Jack Sparrow Esports">
+          <span class="admin-monogram" aria-hidden="true">JS</span>
+          <span class="admin-brand-text">
+            <span class="admin-brand-name">Jack Sparrow Esports</span>
+            <span class="admin-brand-sub">Administration</span>
+          </span>
+        </a>
+        <button type="button" id="btn-sidebar-collapse" class="admin-icon-btn admin-sidebar-collapse-btn" title="Collapse sidebar" aria-label="Collapse sidebar">
+          <span data-icon="chevron-left" data-icon-size="16" aria-hidden="true"></span>
+        </button>
+      </div>
+
+      <div class="admin-sidebar-body">
+        <div>
+          <div class="admin-sidebar-section-label">Control Center</div>
+          <nav class="admin-nav-list" aria-label="Administrative sections">
+            <button type="button" id="nav-admin-users" class="admin-nav-btn active" data-admin-section="users">
+              <span data-icon="teams" data-icon-size="18" aria-hidden="true"></span>
+              <span class="admin-nav-label">Users &amp; Assignments</span>
+              <span id="nav-users-badge" class="admin-nav-badge">0</span>
+            </button>
+            <button type="button" id="nav-admin-lobbies" class="admin-nav-btn" data-admin-section="lobbies">
+              <span data-icon="dashboard" data-icon-size="18" aria-hidden="true"></span>
+              <span class="admin-nav-label">Lobbies &amp; Access</span>
+              <span id="nav-lobbies-badge" class="admin-nav-badge">0</span>
+            </button>
+            <button type="button" id="nav-admin-roles" class="admin-nav-btn" data-admin-section="roles">
+              <span data-icon="admin" data-icon-size="18" aria-hidden="true"></span>
+              <span class="admin-nav-label">Roles &amp; Permissions</span>
+            </button>
+          </nav>
         </div>
       </div>
-      <div class="admin-top-bar-actions">
-        <button type="button" id="btn-admin-back" class="lobby-back-setup-btn" title="Return to Scrims Calculator">
-          <span>&larr; BACK TO SCRIMS</span>
+
+      <div class="admin-sidebar-footer">
+        <button type="button" id="btn-sidebar-back" class="admin-nav-btn">
+          <span data-icon="chevron-left" data-icon-size="18" aria-hidden="true"></span>
+          <span class="admin-nav-label">Tournament Workspace</span>
         </button>
-        <button type="button" id="btn-admin-logout" class="lobby-logout-btn" title="Sign out and return to Login">
-          <svg class="logout-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-          <span>LOGOUT</span>
+        <button type="button" id="btn-sidebar-logout" class="admin-nav-btn">
+          <span data-icon="logout" data-icon-size="18" aria-hidden="true"></span>
+          <span class="admin-nav-label">Sign out</span>
         </button>
       </div>
-    </header>
+    </aside>
 
-    <!-- Loading Verification State -->
-    <section id="admin-loading-state" class="cyber-card admin-state-card">
-      <div class="card-body admin-state-body">
-        <span class="sync-spin-icon spinning" aria-hidden="true">🔄</span>
-        <p>Verifying Super Admin credentials...</p>
-      </div>
-    </section>
-
-    <!-- Access Denied State (Non-Super Admin) -->
-    <section id="admin-denied-state" class="cyber-card admin-state-card" style="display: none;">
-      <div class="card-body admin-state-body">
-        <div class="admin-denied-icon" aria-hidden="true">🔒</div>
-        <h2>ACCESS RESTRICTED — SUPER ADMIN ONLY</h2>
-        <p id="admin-denied-reason">Only the Super Admin account (Js.Suzie) can manage user accounts and lobbies.</p>
-        <button type="button" id="btn-denied-back" class="cyber-btn primary-start-btn admin-inline-btn">
-          <span>&larr; RETURN TO SCRIMS CALCULATOR</span>
-        </button>
-      </div>
-    </section>
-
-    <!-- Active Super Admin Workspace -->
-    <main id="admin-workspace" class="admin-workspace" style="display: none;">
-      <div id="admin-status-alert" class="match-alert-box" role="status" aria-live="polite" style="display: none; margin-bottom: 1rem;">
-        <span class="alert-icon" id="admin-status-icon">✅</span>
-        <span id="admin-status-text"></span>
-      </div>
-
-      <!-- Workspace Section Tabs -->
-      <div class="admin-section-tabs" role="tablist" aria-label="Super Admin Sections">
-        <button type="button" id="tab-admin-users" class="admin-section-tab-btn active" role="tab" aria-selected="true" aria-controls="admin-panel-users">
-          <span>👥 USERS &amp; ASSIGNMENTS</span>
-          <span class="admin-tab-count" id="tab-users-badge">0</span>
-        </button>
-        <button type="button" id="tab-admin-lobbies" class="admin-section-tab-btn" role="tab" aria-selected="false" aria-controls="admin-panel-lobbies">
-          <span>⚡ LOBBIES &amp; ACCESS</span>
-          <span class="admin-tab-count" id="tab-lobbies-badge">0</span>
-        </button>
-        <button type="button" id="btn-admin-refresh" class="lobby-back-setup-btn admin-refresh-global" title="Reload users, lobbies, and assignments from Supabase">
-          <span>🔄 SYNC ALL</span>
-        </button>
-      </div>
-
-      <!-- =================================================================
-           PANEL 1: USERS & LOBBY ASSIGNMENTS
-           ================================================================= -->
-      <div id="admin-panel-users" class="admin-workspace-grid" role="tabpanel" aria-labelledby="tab-admin-users">
-        <!-- Create New User Account Card -->
-        <section class="cyber-card admin-create-card" aria-labelledby="admin-create-heading">
-          <div class="card-header">
-            <span class="card-icon">➕</span>
-            <h2 id="admin-create-heading">CREATE NEW USER</h2>
+    <!-- Main Workspace Area -->
+    <div class="admin-main-area">
+      <header class="admin-top-header">
+        <div class="admin-header-left">
+          <button type="button" id="btn-admin-mobile-menu" class="admin-icon-btn admin-mobile-menu-btn" aria-label="Open navigation menu" aria-expanded="false" aria-controls="admin-sidebar">
+            <span data-icon="menu" data-icon-size="18" aria-hidden="true"></span>
+          </button>
+          <button type="button" id="btn-sidebar-expand" class="admin-icon-btn admin-sidebar-expand-btn" aria-label="Expand sidebar" title="Expand sidebar">
+            <span data-icon="chevron-right" data-icon-size="16" aria-hidden="true"></span>
+          </button>
+          <div class="admin-page-title-wrap">
+            <h1 id="admin-section-title" class="admin-page-heading">Users &amp; Assignments</h1>
+            <span class="admin-page-subtitle">Super Admin Control Center</span>
           </div>
-          <div class="card-body">
-            <form id="admin-create-form" novalidate>
-              <div class="form-group">
-                <label for="admin-new-username">USERNAME <span class="required-star">*</span></label>
-                <div class="cyber-input-wrap">
-                  <input type="text" id="admin-new-username" class="cyber-input" placeholder="e.g. Js.NewAdmin" autocomplete="off" minlength="3" maxlength="32" required>
-                </div>
-                <p class="field-hint">3–32 characters (letters, numbers, <code>.</code>, <code>_</code>, <code>-</code>). Used directly on Login screen.</p>
+        </div>
+
+        <div class="admin-header-actions">
+          <div class="admin-session-badge" title="Authenticated Super Admin">
+            <span class="admin-session-dot" aria-hidden="true"></span>
+            <span id="admin-session-pill">Checking session...</span>
+          </div>
+          <button type="button" id="btn-admin-refresh" class="admin-btn" title="Refresh users and lobbies from Supabase">
+            <span data-icon="cloud-sync" data-icon-size="16" aria-hidden="true"></span>
+            <span class="admin-btn-label-hide-sm">Sync All</span>
+          </button>
+          <button type="button" id="btn-admin-back" class="admin-btn">
+            <span data-icon="chevron-left" data-icon-size="16" aria-hidden="true"></span>
+            <span class="admin-btn-label-hide-sm">Workspace</span>
+          </button>
+          <button type="button" id="btn-admin-logout" class="admin-btn admin-btn-danger">
+            <span data-icon="logout" data-icon-size="16" aria-hidden="true"></span>
+            <span class="admin-btn-label-hide-sm">Sign out</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="admin-content">
+        <!-- Global Status Banner -->
+        <div id="admin-status-alert" class="admin-status-alert" role="status" aria-live="polite" style="display: none;">
+          <span id="admin-status-icon" aria-hidden="true"></span>
+          <span id="admin-status-text"></span>
+        </div>
+
+        <!-- Overview Summary KPIs (Derived solely from authorized API data) -->
+        <section id="admin-overview-grid" class="admin-overview-grid" aria-label="Control Center Summary">
+          <div class="admin-stat-card">
+            <span class="admin-stat-label">Total Accounts</span>
+            <span id="stat-total-users" class="admin-stat-value">0</span>
+          </div>
+          <div class="admin-stat-card">
+            <span class="admin-stat-label">Super Admins</span>
+            <span id="stat-super-admins" class="admin-stat-value is-gold">0</span>
+          </div>
+          <div class="admin-stat-card">
+            <span class="admin-stat-label">Tournament Admins</span>
+            <span id="stat-tournament-admins" class="admin-stat-value">0</span>
+          </div>
+          <div class="admin-stat-card">
+            <span class="admin-stat-label">Scorekeepers</span>
+            <span id="stat-scorekeepers" class="admin-stat-value">0</span>
+          </div>
+          <div class="admin-stat-card">
+            <span class="admin-stat-label">Configured Lobbies</span>
+            <span id="stat-total-lobbies" class="admin-stat-value is-gold">0</span>
+          </div>
+        </section>
+
+        <!-- Primary Section Tabs (Keyboard Left/Right accessible) -->
+        <div class="admin-section-tabs" role="tablist" aria-label="Super Admin Sections">
+          <button type="button" id="tab-admin-users" class="admin-section-tab-btn active" role="tab" aria-selected="true" aria-controls="admin-panel-users">
+            <span data-icon="teams" data-icon-size="16" aria-hidden="true"></span>
+            <span>Users &amp; Assignments</span>
+            <span id="tab-users-badge" class="admin-tab-badge">0</span>
+          </button>
+          <button type="button" id="tab-admin-lobbies" class="admin-section-tab-btn" role="tab" aria-selected="false" aria-controls="admin-panel-lobbies">
+            <span data-icon="dashboard" data-icon-size="16" aria-hidden="true"></span>
+            <span>Lobbies &amp; Access</span>
+            <span id="tab-lobbies-badge" class="admin-tab-badge">0</span>
+          </button>
+          <button type="button" id="tab-admin-roles" class="admin-section-tab-btn" role="tab" aria-selected="false" aria-controls="admin-panel-roles">
+            <span data-icon="admin" data-icon-size="16" aria-hidden="true"></span>
+            <span>Roles &amp; Permissions</span>
+          </button>
+        </div>
+
+        <!-- TAB 1: USERS & ASSIGNMENTS -->
+        <section id="admin-panel-users" class="admin-panel-grid" role="tabpanel" aria-labelledby="tab-admin-users">
+          <!-- Create User Card -->
+          <div class="admin-card">
+            <div class="admin-card-header">
+              <div>
+                <h2 class="admin-card-title">
+                  <span data-icon="players" data-icon-size="18" aria-hidden="true"></span>
+                  <span>Create Account</span>
+                </h2>
+                <p class="admin-card-subtitle">Provision a user and assign editable lobbies. Press Enter to step through fields.</p>
+              </div>
+            </div>
+
+            <form id="admin-create-form" class="admin-form" autocomplete="off" novalidate>
+              <div class="admin-field">
+                <label class="admin-label" for="admin-new-username">Username</label>
+                <input type="text" id="admin-new-username" class="admin-input" placeholder="e.g. Js.NewAdmin" minlength="3" maxlength="32" autocomplete="off" required>
               </div>
 
-              <div class="form-group">
-                <label for="admin-new-password">PASSWORD <span class="required-star">*</span></label>
-                <div class="cyber-input-wrap admin-password-wrap">
-                  <input type="password" id="admin-new-password" class="cyber-input jse-password-input" placeholder="Minimum 6 characters" autocomplete="new-password" minlength="6" maxlength="128" required>
-                  <button type="button" id="btn-toggle-new-password" class="admin-eye-btn" aria-label="Show password" aria-pressed="false" title="Show / Hide Password">
-                    <svg class="jse-eye-icon jse-eye-open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-                      <circle cx="12" cy="12" r="3"/>
-                    </svg>
-                    <svg class="jse-eye-icon jse-eye-closed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: none;">
-                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
-                      <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
-                      <line x1="1" y1="1" x2="23" y2="23"/>
-                    </svg>
+              <div class="admin-field">
+                <label class="admin-label" for="admin-new-password">Password</label>
+                <div class="admin-password-wrap">
+                  <input type="password" id="admin-new-password" class="admin-input" placeholder="Minimum 6 characters" minlength="6" maxlength="128" autocomplete="new-password" required>
+                  <button type="button" id="btn-toggle-new-password" class="admin-eye-btn" aria-label="Show password" aria-pressed="false" title="Show password">
+                    <span data-icon="password-visibility" data-icon-size="16" aria-hidden="true"></span>
                   </button>
                 </div>
               </div>
 
-              <div class="form-group">
-                <label for="admin-new-role">ACCOUNT ROLE <span class="required-star">*</span></label>
-                <select id="admin-new-role" class="cyber-select admin-role-select">
-                  <option value="TOURNAMENT_ADMIN">Admin (Edit Assigned Lobbies — View Others)</option>
-                  <option value="SCOREKEEPER">Scorekeeper (Match Entry on Assigned Lobbies)</option>
-                  <option value="SUPER_ADMIN">Super Admin (Full Control + All Lobbies + Reset)</option>
+              <div class="admin-field">
+                <label class="admin-label" for="admin-new-role">Role</label>
+                <select id="admin-new-role" class="admin-select">
+                  <option value="TOURNAMENT_ADMIN" selected>Tournament Admin</option>
+                  <option value="SCOREKEEPER">Scorekeeper</option>
+                  <option value="SUPER_ADMIN">Super Admin</option>
                 </select>
               </div>
 
-              <div class="form-group">
-                <label>ASSIGN EDITABLE LOBBIES</label>
-                <div id="admin-create-lobbies-group" class="admin-check-grid" aria-label="Assign editable lobbies for new user"></div>
-                <p id="admin-create-lobbies-hint" class="field-hint">Checked lobbies can be edited by this user. All other lobbies remain view-only.</p>
+              <div class="admin-field">
+                <label class="admin-label">Assigned Lobbies (Edit Access)</label>
+                <div id="admin-create-lobbies-group" class="admin-check-grid" aria-label="Assign lobbies to new user"></div>
+                <p id="admin-create-lobbies-hint" class="admin-field-hint">Checked lobbies can be edited by this user. Unchecked lobbies remain view-only.</p>
               </div>
 
-              <div id="admin-create-error" class="admin-form-error" role="alert" aria-live="polite"></div>
+              <div id="admin-create-error" class="admin-form-error" role="alert"></div>
 
-              <button type="submit" id="btn-admin-create-submit" class="cyber-btn primary-start-btn admin-submit-btn">
-                <span class="btn-content">
-                  <span id="btn-create-user-label">➕ CREATE USER ACCOUNT</span>
-                </span>
+              <button type="submit" id="btn-admin-create-submit" class="admin-btn admin-btn-primary">
+                <span id="btn-create-user-label">Create User Account</span>
               </button>
-
-              <p class="admin-kb-hint">⌨️ Keyboard Friendly: Press <b>Enter</b> to advance, <b>Space</b> to toggle checks (<b>Shift+Enter</b> back).</p>
             </form>
           </div>
-        </section>
 
-        <!-- Registered Accounts List Card -->
-        <section class="cyber-card admin-list-card" aria-labelledby="admin-list-heading">
-          <div class="card-header card-header-split">
-            <div class="header-title-group">
-              <span class="card-icon">👥</span>
-              <h2 id="admin-list-heading">REGISTERED ACCOUNTS</h2>
+          <!-- Users Directory Card -->
+          <div class="admin-card">
+            <div class="admin-card-header">
+              <div>
+                <h2 class="admin-card-title">
+                  <span data-icon="teams" data-icon-size="18" aria-hidden="true"></span>
+                  <span>User Directory</span>
+                </h2>
+                <p class="admin-card-subtitle">Manage credentials, role tiers, and per-lobby edit permissions.</p>
+              </div>
+              <span class="admin-count-pill"><span id="admin-users-count">0</span> Users</span>
             </div>
-            <div class="admin-list-controls">
-              <span class="roster-counter"><span id="admin-users-count">0</span> ACCOUNTS</span>
-            </div>
-          </div>
-          <div class="card-body">
-            <div class="admin-search-row">
-              <input type="search" id="admin-user-search" class="cyber-input admin-search-input" placeholder="Search by username, role, or lobby... (Enter focuses first Edit)" aria-label="Search accounts">
+
+            <div class="admin-toolbar">
+              <div class="admin-search-box">
+                <span class="admin-search-icon" data-icon="search" data-icon-size="16" aria-hidden="true"></span>
+                <input type="search" id="admin-user-search" class="admin-input" placeholder="Search username, role, or lobby..." aria-label="Search accounts">
+              </div>
+              <select id="admin-role-filter" class="admin-select admin-filter-select" aria-label="Filter by role">
+                <option value="ALL">All Roles</option>
+                <option value="SUPER_ADMIN">Super Admin</option>
+                <option value="TOURNAMENT_ADMIN">Tournament Admin</option>
+                <option value="SCOREKEEPER">Scorekeeper</option>
+              </select>
             </div>
 
             <div class="admin-table-wrap">
-              <table class="cyber-matrix-table admin-users-table" aria-label="Registered user accounts">
+              <table class="admin-table" aria-label="Tournament Admin Users">
                 <thead>
                   <tr>
                     <th>#</th>
-                    <th>USERNAME</th>
-                    <th>ROLE</th>
-                    <th>ASSIGNED LOBBIES</th>
-                    <th>LAST SIGN-IN</th>
-                    <th>ACTIONS</th>
+                    <th>Username</th>
+                    <th>Role</th>
+                    <th>Assigned Lobbies</th>
+                    <th>Last Sign-In</th>
+                    <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody id="admin-users-tbody">
                   <tr>
-                    <td colspan="6" style="text-align:center; padding: 1.5rem; color: var(--text-muted);">Loading accounts...</td>
+                    <td colspan="6" class="admin-empty-cell">Loading user accounts...</td>
                   </tr>
                 </tbody>
               </table>
             </div>
           </div>
         </section>
-      </div>
 
-      <!-- =================================================================
-           PANEL 2: DYNAMIC LOBBIES & ADMIN ACCESS MANAGER
-           ================================================================= -->
-      <div id="admin-panel-lobbies" class="admin-workspace-grid" role="tabpanel" aria-labelledby="tab-admin-lobbies" style="display: none;">
-        <!-- Create New Lobby Card -->
-        <section class="cyber-card admin-create-card" aria-labelledby="admin-lobby-create-heading">
-          <div class="card-header">
-            <span class="card-icon">⚡</span>
-            <h2 id="admin-lobby-create-heading">ADD NEW LOBBY</h2>
-          </div>
-          <div class="card-body">
-            <form id="admin-lobby-create-form" novalidate>
-              <div class="form-group">
-                <label for="admin-new-lobby-label">LOBBY TAB NAME <span class="required-star">*</span></label>
-                <div class="cyber-input-wrap">
-                  <input type="text" id="admin-new-lobby-label" class="cyber-input" placeholder="e.g. LOBBY 4 or FINALS" autocomplete="off" minlength="1" maxlength="32" required>
-                </div>
-                <p class="field-hint">Appears as the button name in the top Lobby Switcher bar (max 32 chars).</p>
+        <!-- TAB 2: LOBBIES & ACCESS -->
+        <section id="admin-panel-lobbies" class="admin-panel-grid" role="tabpanel" aria-labelledby="tab-admin-lobbies" style="display: none;">
+          <!-- Create Lobby Card -->
+          <div class="admin-card">
+            <div class="admin-card-header">
+              <div>
+                <h2 class="admin-card-title">
+                  <span data-icon="dashboard" data-icon-size="18" aria-hidden="true"></span>
+                  <span>Add Lobby</span>
+                </h2>
+                <p class="admin-card-subtitle">Create an isolated lobby database and assign operators.</p>
+              </div>
+            </div>
+
+            <form id="admin-lobby-create-form" class="admin-form" autocomplete="off" novalidate>
+              <div class="admin-field">
+                <label class="admin-label" for="admin-new-lobby-label">Lobby Name</label>
+                <input type="text" id="admin-new-lobby-label" class="admin-input" placeholder="e.g. LOBBY 4 or FINALS" maxlength="32" required>
               </div>
 
-              <div class="form-group">
-                <label for="admin-new-lobby-tag">DB TAG <span class="field-optional-tag">(Optional)</span></label>
-                <div class="cyber-input-wrap">
-                  <input type="text" id="admin-new-lobby-tag" class="cyber-input" placeholder="e.g. DB-04 (auto if blank)" autocomplete="off" maxlength="12">
+              <div class="admin-field-row">
+                <div class="admin-field">
+                  <label class="admin-label" for="admin-new-lobby-tag">DB Tag (Optional)</label>
+                  <input type="text" id="admin-new-lobby-tag" class="admin-input" placeholder="e.g. DB-04" maxlength="12">
                 </div>
-              </div>
-
-              <div class="form-group">
-                <label for="admin-new-lobby-title">DEFAULT SCRIMS TITLE <span class="field-optional-tag">(Optional)</span></label>
-                <div class="cyber-input-wrap">
-                  <input type="text" id="admin-new-lobby-title" class="cyber-input" placeholder="Auto-generated if left blank" autocomplete="off" maxlength="120">
+                <div class="admin-field">
+                  <label class="admin-label" for="admin-new-lobby-title">Default Title (Optional)</label>
+                  <input type="text" id="admin-new-lobby-title" class="admin-input" placeholder="e.g. PAID SCRIMS - LOBBY 4" maxlength="120">
                 </div>
               </div>
 
-              <div class="form-group">
-                <label>ASSIGN ADMINS TO THIS LOBBY</label>
+              <div class="admin-field">
+                <label class="admin-label">Assign Admins / Scorekeepers</label>
                 <div id="admin-create-lobby-users-group" class="admin-check-grid" aria-label="Assign admins to new lobby"></div>
-                <p class="field-hint">Super Admins always have full edit access to every lobby automatically.</p>
+                <p class="admin-field-hint">Checked users can enter and edit scores in this lobby. Super Admins always have full access.</p>
               </div>
 
-              <div id="admin-lobby-create-error" class="admin-form-error" role="alert" aria-live="polite"></div>
+              <div id="admin-lobby-create-error" class="admin-form-error" role="alert"></div>
 
-              <button type="submit" id="btn-admin-create-lobby" class="cyber-btn primary-start-btn admin-submit-btn">
-                <span class="btn-content">
-                  <span id="btn-create-lobby-label">➕ ADD NEW LOBBY</span>
-                </span>
+              <button type="submit" id="btn-admin-create-lobby" class="admin-btn admin-btn-primary">
+                <span id="btn-create-lobby-label">Add New Lobby</span>
               </button>
-
-              <p class="admin-kb-hint">⌨️ New lobby appears in real time for all logged-in users.</p>
             </form>
           </div>
-        </section>
 
-        <!-- Configured Lobbies List Card -->
-        <section class="cyber-card admin-list-card" aria-labelledby="admin-lobbies-list-heading">
-          <div class="card-header card-header-split">
-            <div class="header-title-group">
-              <span class="card-icon">🗄️</span>
-              <h2 id="admin-lobbies-list-heading">CONFIGURED LOBBIES</h2>
+          <!-- Lobbies Directory Card -->
+          <div class="admin-card">
+            <div class="admin-card-header">
+              <div>
+                <h2 class="admin-card-title">
+                  <span data-icon="matrix" data-icon-size="18" aria-hidden="true"></span>
+                  <span>Configured Lobbies</span>
+                </h2>
+                <p class="admin-card-subtitle">Each lobby stores an isolated tournament state in Supabase.</p>
+              </div>
+              <span class="admin-count-pill"><span id="admin-lobbies-count">0</span> Lobbies</span>
             </div>
-            <div class="admin-list-controls">
-              <span class="roster-counter"><span id="admin-lobbies-count">0</span> LOBBIES</span>
-            </div>
-          </div>
-          <div class="card-body">
+
             <div class="admin-table-wrap">
-              <table class="cyber-matrix-table admin-users-table" aria-label="Configured tournament lobbies">
+              <table class="admin-table" aria-label="Configured Lobbies">
                 <thead>
                   <tr>
                     <th>#</th>
-                    <th>LOBBY NAME</th>
-                    <th>DB TAG &amp; DEFAULT TITLE</th>
-                    <th>ASSIGNED ADMINS</th>
-                    <th>ACTIONS</th>
+                    <th>Lobby Name &amp; ID</th>
+                    <th>DB Tag &amp; Default Title</th>
+                    <th>Assigned Admins</th>
+                    <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody id="admin-lobbies-tbody">
                   <tr>
-                    <td colspan="5" style="text-align:center; padding: 1.5rem; color: var(--text-muted);">Loading lobbies...</td>
+                    <td colspan="5" class="admin-empty-cell">Loading configured lobbies...</td>
                   </tr>
                 </tbody>
               </table>
             </div>
           </div>
         </section>
-      </div>
-    </main>
-  </div>
 
-  <!-- Modal: Edit Username / Reset Password / Change Role / Assigned Lobbies -->
-  <div id="admin-edit-modal-backdrop" class="modal-backdrop" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="admin-edit-modal-title">
-    <div class="modal-card admin-modal-card">
-      <div class="modal-header">
-        <div class="modal-title-group">
-          <span class="modal-crown">✏️</span>
-          <h3 id="admin-edit-modal-title">EDIT USER &amp; ACCESS</h3>
-        </div>
-        <button type="button" class="modal-close-btn" id="btn-close-edit-modal" aria-label="Close Edit Modal">✕</button>
-      </div>
-      <div class="modal-body">
-        <form id="admin-edit-form" novalidate>
-          <input type="hidden" id="edit-user-id" value="">
-
-          <div class="form-group">
-            <label for="edit-user-username">USERNAME</label>
-            <div class="cyber-input-wrap">
-              <input type="text" id="edit-user-username" class="cyber-input" minlength="3" maxlength="32" required>
+        <!-- TAB 3: ROLES & PERMISSIONS REFERENCE -->
+        <section id="admin-panel-roles" class="admin-card" role="tabpanel" aria-labelledby="tab-admin-roles" style="display: none;">
+          <div class="admin-card-header">
+            <div>
+              <h2 class="admin-card-title">
+                <span data-icon="admin" data-icon-size="18" aria-hidden="true"></span>
+                <span>Roles &amp; Authorization Model</span>
+              </h2>
+              <p class="admin-card-subtitle">Enforced via immutable Supabase app_metadata.role, Edge Functions, and Row-Level Security.</p>
             </div>
           </div>
 
-          <div class="form-group">
-            <label for="edit-user-password">NEW PASSWORD <span class="field-optional-tag">(Leave blank to keep current)</span></label>
-            <div class="cyber-input-wrap admin-password-wrap">
-              <input type="password" id="edit-user-password" class="cyber-input jse-password-input" placeholder="Enter new password (min 6 chars)" autocomplete="new-password" maxlength="128">
-              <button type="button" id="btn-toggle-edit-password" class="admin-eye-btn" aria-label="Show password" aria-pressed="false" title="Show / Hide Password">
-                <svg class="jse-eye-icon jse-eye-open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-                  <circle cx="12" cy="12" r="3"/>
-                </svg>
-                <svg class="jse-eye-icon jse-eye-closed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: none;">
-                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
-                  <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
-                  <line x1="1" y1="1" x2="23" y2="23"/>
-                </svg>
-              </button>
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label for="edit-user-role">ROLE</label>
-            <select id="edit-user-role" class="cyber-select admin-role-select">
-              <option value="TOURNAMENT_ADMIN">Admin (Edit Assigned Lobbies — View Others)</option>
-              <option value="SCOREKEEPER">Scorekeeper (Match Entry on Assigned Lobbies)</option>
-              <option value="SUPER_ADMIN">Super Admin (Full Control + All Lobbies)</option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label>ASSIGNED EDITABLE LOBBIES</label>
-            <div id="edit-user-lobbies-group" class="admin-check-grid" aria-label="Assigned lobbies for user"></div>
-            <p id="edit-user-lobbies-hint" class="field-hint"></p>
-          </div>
-
-          <div id="admin-edit-error" class="admin-form-error" role="alert" aria-live="polite"></div>
-
-          <div class="reset-dialog-actions" style="margin-top: 1rem;">
-            <button type="button" id="btn-cancel-edit-user" class="cyber-btn secondary-btn">
-              <span>CANCEL</span>
-            </button>
-            <button type="submit" id="btn-save-edit-user" class="cyber-btn primary-start-btn">
-              <span>💾 SAVE CHANGES</span>
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal: Delete User Confirmation -->
-  <div id="admin-delete-modal-backdrop" class="modal-backdrop" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="admin-delete-modal-title">
-    <div class="modal-card reset-dialog-card admin-modal-card">
-      <div class="modal-header reset-dialog-header">
-        <div class="modal-title-group">
-          <span class="warning-icon">⚠️</span>
-          <h3 id="admin-delete-modal-title">DELETE USER ACCOUNT?</h3>
-        </div>
-        <button type="button" class="modal-close-btn" id="btn-close-delete-modal" aria-label="Close Delete Modal">✕</button>
-      </div>
-      <div class="modal-body reset-dialog-body">
-        <p class="reset-warning-text">
-          This will permanently remove account <b id="delete-target-username">--</b> from Supabase Auth. They will no longer be able to sign in.
-        </p>
-        <div id="admin-delete-error" class="admin-form-error" role="alert" aria-live="polite"></div>
-        <div class="reset-dialog-actions">
-          <button type="button" id="btn-cancel-delete-user" class="cyber-btn secondary-btn">
-            <span>CANCEL</span>
-          </button>
-          <button type="button" id="btn-confirm-delete-user" class="cyber-btn danger-btn reset-execute-btn">
-            <span>🗑️ DELETE USER</span>
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal: Edit Lobby (Rename / Tag / Title / Order / Assigned Admins) -->
-  <div id="admin-lobby-edit-modal-backdrop" class="modal-backdrop" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="admin-lobby-edit-modal-title">
-    <div class="modal-card admin-modal-card">
-      <div class="modal-header">
-        <div class="modal-title-group">
-          <span class="modal-crown">⚡</span>
-          <h3 id="admin-lobby-edit-modal-title">EDIT LOBBY &amp; ADMINS</h3>
-        </div>
-        <button type="button" class="modal-close-btn" id="btn-close-lobby-edit-modal" aria-label="Close Lobby Edit Modal">✕</button>
-      </div>
-      <div class="modal-body">
-        <form id="admin-lobby-edit-form" novalidate>
-          <input type="hidden" id="edit-lobby-id" value="">
-
-          <div class="form-group">
-            <label for="edit-lobby-label">LOBBY TAB NAME <span class="required-star">*</span></label>
-            <div class="cyber-input-wrap">
-              <input type="text" id="edit-lobby-label" class="cyber-input" minlength="1" maxlength="32" required>
-            </div>
-          </div>
-
-          <div class="admin-two-col-row">
-            <div class="form-group">
-              <label for="edit-lobby-tag">DB TAG</label>
-              <div class="cyber-input-wrap">
-                <input type="text" id="edit-lobby-tag" class="cyber-input" maxlength="12">
+          <div class="admin-roles-grid">
+            <article class="admin-role-card">
+              <div class="admin-role-card-head">
+                <span class="admin-role-pill role-super">SUPER_ADMIN</span>
+                <span class="admin-count-pill" id="role-count-super">0</span>
               </div>
-            </div>
-            <div class="form-group">
-              <label for="edit-lobby-order">ORDER</label>
-              <div class="cyber-input-wrap">
-                <input type="number" id="edit-lobby-order" class="cyber-input" min="1" max="999">
+              <p class="admin-role-card-desc">Full platform authority across all lobbies, users, and configuration.</p>
+              <ul class="admin-role-perms">
+                <li>Manage users, roles, and passwords</li>
+                <li>Create, rename, and delete lobbies</li>
+                <li>Edit any lobby without explicit assignment</li>
+              </ul>
+            </article>
+
+            <article class="admin-role-card">
+              <div class="admin-role-card-head">
+                <span class="admin-role-pill role-admin">TOURNAMENT_ADMIN</span>
+                <span class="admin-count-pill" id="role-count-admin">0</span>
               </div>
-            </div>
+              <p class="admin-role-card-desc">Tournament operator for assigned lobbies only.</p>
+              <ul class="admin-role-perms">
+                <li>Configure teams, matches, and scores in assigned lobbies</li>
+                <li>View-only access to unassigned lobbies</li>
+                <li>Cannot access Super Admin Control Center</li>
+              </ul>
+            </article>
+
+            <article class="admin-role-card">
+              <div class="admin-role-card-head">
+                <span class="admin-role-pill role-scorekeeper">SCOREKEEPER</span>
+                <span class="admin-count-pill" id="role-count-scorekeeper">0</span>
+              </div>
+              <p class="admin-role-card-desc">Match scoring operator for assigned lobbies only.</p>
+              <ul class="admin-role-perms">
+                <li>Enter and save match scores in assigned lobbies</li>
+                <li>View-only access to unassigned lobbies</li>
+                <li>Cannot access Super Admin Control Center</li>
+              </ul>
+            </article>
+
+            <article class="admin-role-card">
+              <div class="admin-role-card-head">
+                <span class="admin-role-pill">PUBLIC</span>
+                <span class="admin-count-pill">Unauthenticated</span>
+              </div>
+              <p class="admin-role-card-desc">Default read-only tier when no authenticated operator session is present.</p>
+              <ul class="admin-role-perms">
+                <li>Read-only standings &amp; shared result links</li>
+                <li>Cannot mutate tournament or lobby state</li>
+                <li>Blocked from admin Edge Function endpoints</li>
+              </ul>
+            </article>
           </div>
+        </section>
+      </main>
+    </div>
+  </div>
 
-          <div class="form-group">
-            <label for="edit-lobby-title">DEFAULT SCRIMS TITLE</label>
-            <div class="cyber-input-wrap">
-              <input type="text" id="edit-lobby-title" class="cyber-input" maxlength="120">
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label>ASSIGNED ADMINS / SCOREKEEPERS</label>
-            <div id="edit-lobby-users-group" class="admin-check-grid" aria-label="Assigned admins for lobby"></div>
-            <p class="field-hint">Checked admins can enter scores and edit teams in this lobby.</p>
-          </div>
-
-          <div id="admin-lobby-edit-error" class="admin-form-error" role="alert" aria-live="polite"></div>
-
-          <div class="reset-dialog-actions" style="margin-top: 1rem;">
-            <button type="button" id="btn-cancel-edit-lobby" class="cyber-btn secondary-btn">
-              <span>CANCEL</span>
+  <!-- Edit User Modal -->
+  <div id="admin-edit-modal-backdrop" class="admin-modal-backdrop" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="admin-edit-modal-title">
+    <div class="admin-modal-card">
+      <div class="admin-modal-header">
+        <h2 id="admin-edit-modal-title" class="admin-modal-title">Edit Account &amp; Assignments</h2>
+        <button type="button" id="btn-close-edit-modal" class="admin-icon-btn" aria-label="Close modal">
+          <span data-icon="close" data-icon-size="16" aria-hidden="true"></span>
+        </button>
+      </div>
+      <form id="admin-edit-form" class="admin-form" autocomplete="off" novalidate>
+        <input type="hidden" id="edit-user-id">
+        <div class="admin-field">
+          <label class="admin-label" for="edit-user-username">Username</label>
+          <input type="text" id="edit-user-username" class="admin-input" minlength="3" maxlength="32" required>
+        </div>
+        <div class="admin-field">
+          <label class="admin-label" for="edit-user-password">New Password (leave blank to keep current)</label>
+          <div class="admin-password-wrap">
+            <input type="password" id="edit-user-password" class="admin-input" placeholder="Enter new password only if changing" minlength="6" maxlength="128" autocomplete="new-password">
+            <button type="button" id="btn-toggle-edit-password" class="admin-eye-btn" aria-label="Show password" aria-pressed="false" title="Show password">
+              <span data-icon="password-visibility" data-icon-size="16" aria-hidden="true"></span>
             </button>
-            <button type="submit" id="btn-save-edit-lobby" class="cyber-btn primary-start-btn">
-              <span>💾 SAVE LOBBY</span>
-            </button>
           </div>
-        </form>
+        </div>
+        <div class="admin-field">
+          <label class="admin-label" for="edit-user-role">Role</label>
+          <select id="edit-user-role" class="admin-select">
+            <option value="TOURNAMENT_ADMIN">Tournament Admin</option>
+            <option value="SCOREKEEPER">Scorekeeper</option>
+            <option value="SUPER_ADMIN">Super Admin</option>
+          </select>
+        </div>
+        <div class="admin-field">
+          <label class="admin-label">Assigned Lobbies (Edit Access)</label>
+          <div id="edit-user-lobbies-group" class="admin-check-grid" aria-label="Edit user assigned lobbies"></div>
+          <p id="edit-user-lobbies-hint" class="admin-field-hint"></p>
+        </div>
+        <div id="admin-edit-error" class="admin-form-error" role="alert"></div>
+        <div class="admin-modal-actions">
+          <button type="button" id="btn-cancel-edit-user" class="admin-btn">Cancel</button>
+          <button type="submit" id="btn-save-edit-user" class="admin-btn admin-btn-primary">
+            <span>Save Changes</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete User Modal -->
+  <div id="admin-delete-modal-backdrop" class="admin-modal-backdrop" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="admin-delete-modal-title">
+    <div class="admin-modal-card is-compact">
+      <div class="admin-modal-header">
+        <h2 id="admin-delete-modal-title" class="admin-modal-title">Confirm Account Deletion</h2>
+        <button type="button" id="btn-close-delete-modal" class="admin-icon-btn" aria-label="Close modal">
+          <span data-icon="close" data-icon-size="16" aria-hidden="true"></span>
+        </button>
+      </div>
+      <p class="admin-delete-summary">Permanently delete user <strong id="delete-target-username"></strong>?</p>
+      <p class="admin-delete-warning">This immediately revokes all lobby assignments and blocks future sign-ins for this user.</p>
+      <div id="admin-delete-error" class="admin-form-error" role="alert"></div>
+      <div class="admin-modal-actions">
+        <button type="button" id="btn-cancel-delete-user" class="admin-btn">Cancel</button>
+        <button type="button" id="btn-confirm-delete-user" class="admin-btn admin-btn-danger">
+          <span>Delete User</span>
+        </button>
       </div>
     </div>
   </div>
 
-  <!-- Modal: Delete Lobby Confirmation -->
-  <div id="admin-lobby-delete-modal-backdrop" class="modal-backdrop" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="admin-lobby-delete-modal-title">
-    <div class="modal-card reset-dialog-card admin-modal-card">
-      <div class="modal-header reset-dialog-header">
-        <div class="modal-title-group">
-          <span class="warning-icon">⚠️</span>
-          <h3 id="admin-lobby-delete-modal-title">DELETE LOBBY?</h3>
-        </div>
-        <button type="button" class="modal-close-btn" id="btn-close-lobby-delete-modal" aria-label="Close Delete Lobby Modal">✕</button>
+  <!-- Edit Lobby Modal -->
+  <div id="admin-lobby-edit-modal-backdrop" class="admin-modal-backdrop" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="admin-lobby-edit-modal-title">
+    <div class="admin-modal-card">
+      <div class="admin-modal-header">
+        <h2 id="admin-lobby-edit-modal-title" class="admin-modal-title">Edit Lobby &amp; Assign Admins</h2>
+        <button type="button" id="btn-close-lobby-edit-modal" class="admin-icon-btn" aria-label="Close modal">
+          <span data-icon="close" data-icon-size="16" aria-hidden="true"></span>
+        </button>
       </div>
-      <div class="modal-body reset-dialog-body">
-        <p class="reset-warning-text">
-          This will permanently delete <b id="delete-target-lobby-name">--</b> (<code id="delete-target-lobby-id">--</code>), its cloud saved tournament scores in Supabase, and its admin assignments.
-        </p>
-        <div id="admin-lobby-delete-error" class="admin-form-error" role="alert" aria-live="polite"></div>
-        <div class="reset-dialog-actions">
-          <button type="button" id="btn-cancel-delete-lobby" class="cyber-btn secondary-btn">
-            <span>CANCEL</span>
-          </button>
-          <button type="button" id="btn-confirm-delete-lobby" class="cyber-btn danger-btn reset-execute-btn">
-            <span>🗑️ DELETE LOBBY</span>
+      <form id="admin-lobby-edit-form" class="admin-form" autocomplete="off" novalidate>
+        <input type="hidden" id="edit-lobby-id">
+        <div class="admin-field">
+          <label class="admin-label" for="edit-lobby-label">Lobby Name</label>
+          <input type="text" id="edit-lobby-label" class="admin-input" maxlength="32" required>
+        </div>
+        <div class="admin-field-row">
+          <div class="admin-field">
+            <label class="admin-label" for="edit-lobby-tag">DB Tag</label>
+            <input type="text" id="edit-lobby-tag" class="admin-input" maxlength="12">
+          </div>
+          <div class="admin-field">
+            <label class="admin-label" for="edit-lobby-order">Display Order</label>
+            <input type="number" id="edit-lobby-order" class="admin-input" min="1" max="999">
+          </div>
+        </div>
+        <div class="admin-field">
+          <label class="admin-label" for="edit-lobby-title">Default Tournament Title</label>
+          <input type="text" id="edit-lobby-title" class="admin-input" maxlength="120">
+        </div>
+        <div class="admin-field">
+          <label class="admin-label">Assigned Admins / Scorekeepers</label>
+          <div id="edit-lobby-users-group" class="admin-check-grid" aria-label="Edit lobby assigned admins"></div>
+        </div>
+        <div id="admin-lobby-edit-error" class="admin-form-error" role="alert"></div>
+        <div class="admin-modal-actions">
+          <button type="button" id="btn-cancel-edit-lobby" class="admin-btn">Cancel</button>
+          <button type="submit" id="btn-save-edit-lobby" class="admin-btn admin-btn-primary">
+            <span>Save Lobby</span>
           </button>
         </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Lobby Modal -->
+  <div id="admin-lobby-delete-modal-backdrop" class="admin-modal-backdrop" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="admin-lobby-delete-modal-title">
+    <div class="admin-modal-card is-compact">
+      <div class="admin-modal-header">
+        <h2 id="admin-lobby-delete-modal-title" class="admin-modal-title">Confirm Lobby Deletion</h2>
+        <button type="button" id="btn-close-lobby-delete-modal" class="admin-icon-btn" aria-label="Close modal">
+          <span data-icon="close" data-icon-size="16" aria-hidden="true"></span>
+        </button>
+      </div>
+      <p class="admin-delete-summary">Permanently delete lobby <strong id="delete-target-lobby-name"></strong> (<code id="delete-target-lobby-id"></code>)?</p>
+      <p class="admin-delete-warning">All user assignments and saved cloud data for this lobby will be removed.</p>
+      <div id="admin-lobby-delete-error" class="admin-form-error" role="alert"></div>
+      <div class="admin-modal-actions">
+        <button type="button" id="btn-cancel-delete-lobby" class="admin-btn">Cancel</button>
+        <button type="button" id="btn-confirm-delete-lobby" class="admin-btn admin-btn-danger">
+          <span>Delete Lobby</span>
+        </button>
       </div>
     </div>
   </div>
@@ -466,6 +562,6 @@
   <script src="assets/supabase.min.js"></script>
   <script src="assets/icons.js?v=1"></script>
   <script src="auth.js?v=15"></script>
-  <script src="admin.js?v=2"></script>
+  <script src="admin.js?v=3"></script>
 </body>
 </html>
