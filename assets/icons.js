@@ -158,6 +158,10 @@
     lock: [
       { tag: "rect", attrs: { width: "18", height: "11", x: "3", y: "11", rx: "2", ry: "2" } },
       { tag: "path", attrs: { d: "M7 11V7a5 5 0 0 1 10 0v4" } }
+    ],
+    "arrow-right": [
+      { tag: "path", attrs: { d: "M5 12h14" } },
+      { tag: "path", attrs: { d: "m12 5 7 7-7 7" } }
     ]
   });
 

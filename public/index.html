@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="styles/base.css?v=1">
   <link rel="stylesheet" href="styles/components.css?v=1">
   <link rel="stylesheet" href="styles/utilities.css?v=1">
+  <link rel="stylesheet" href="styles/auth.css?v=1">
 </head>
 <body class="auth-gate-locked">
   <!-- Ambient Red Cyber Glow Effects -->
@@ -21,118 +22,151 @@
   <div class="cyber-grid-overlay"></div>
 
   <!-- =======================================================================
-       ENTRY FLOW: 1) WELCOME SPLASH -> 2) UIVERSE CIRCULAR LOGIN -> 3) APP
+       LUXURY MINIMAL SAAS AUTHENTICATION SCREEN
        ======================================================================= -->
-  <div id="jse-entry-gate" class="jse-entry-gate" role="region" aria-label="Welcome and Login Gate">
-    <!-- Step 1: Welcome Splash Screen (~2.5s auto-transition) -->
-    <div id="jse-welcome-stage" class="jse-welcome-stage active">
-      <div class="jse-welcome-inner">
-        <div class="jse-welcome-badge">JACK SPARROW ESPORTS</div>
-        <h1 class="jse-welcome-heading">
-          Welcome to <span class="jse-welcome-accent">Jack Sparrow Points Maker</span>
-        </h1>
-        <p class="jse-welcome-sub">TOURNAMENT SCORING &amp; STANDINGS ENGINE</p>
-        <div class="jse-welcome-progress" aria-hidden="true">
-          <div class="jse-welcome-progress-bar"></div>
+  <div id="jse-entry-gate" class="jse-entry-gate" role="region" aria-label="Sign in to Jack Sparrow Points Maker">
+    <div id="jse-login-stage" class="jse-auth-shell">
+      <!-- Left Branding Panel (48%) -->
+      <aside class="jse-auth-brand-panel" aria-label="Brand Overview">
+        <div class="jse-auth-brand-top">
+          <div class="jse-auth-lettermark" aria-hidden="true">JS</div>
+          <div class="jse-auth-brand-meta">
+            <span class="jse-auth-brand-name">Jack Sparrow Esports</span>
+            <span class="jse-auth-brand-sub">Tournament Operations</span>
+          </div>
         </div>
-        <button type="button" id="btn-welcome-skip" class="jse-welcome-skip-btn">
-          CONTINUE TO LOGIN &rarr;
-        </button>
-      </div>
-    </div>
 
-    <!-- Step 2: Login Gate UI -->
-    <!--
-      From Uiverse.io by shadyeljokers - https://uiverse.io/shadyeljokers/ugly-horse-50
-      MIT License, Copyright (c) shadyeljokers (شدشد)
-    -->
-    <div id="jse-login-stage" class="jse-login-stage" style="display: none;">
-      <div class="jse-uiverse-ring">
-        <div class="jse-uiverse-login-box">
-          <h2 class="jse-uiverse-title">Login</h2>
-          <form id="gate-login-form" class="jse-uiverse-form" action="#" novalidate>
-            <div class="jse-uiverse-input-box">
-              <input id="gate-login-username" class="jse-uiverse-input" value="" required placeholder=" " type="text" autocomplete="username" />
-              <label class="jse-uiverse-label" for="gate-login-username">Username</label>
+        <div class="jse-auth-brand-body">
+          <span class="jse-auth-eyebrow">THE COMPETITIVE EDGE</span>
+          <h1 class="jse-auth-headline">
+            Every match.<br>
+            Every point.<br>
+            <span class="jse-auth-headline-accent">Every victory.</span>
+          </h1>
+          <p class="jse-auth-supporting">
+            Precision scoring and professional tournament management in one powerful workspace.
+          </p>
+          <ul class="jse-auth-highlights">
+            <li class="jse-auth-highlight-item">
+              <span class="jse-auth-highlight-icon" data-auth-icon="trophy" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+              </span>
+              <span>Tournament management</span>
+            </li>
+            <li class="jse-auth-highlight-item">
+              <span class="jse-auth-highlight-icon" data-auth-icon="dashboard" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+              </span>
+              <span>Multi-lobby scoring</span>
+            </li>
+            <li class="jse-auth-highlight-item">
+              <span class="jse-auth-highlight-icon" data-auth-icon="leaderboard" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+              </span>
+              <span>Professional standings</span>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Static geometric compass motif (SVG) -->
+        <svg class="jse-auth-compass" viewBox="0 0 240 240" fill="none" aria-hidden="true">
+          <circle cx="120" cy="120" r="108" stroke="currentColor" stroke-width="1" />
+          <circle cx="120" cy="120" r="76" stroke="currentColor" stroke-width="1" stroke-dasharray="4 6" />
+          <circle cx="120" cy="120" r="42" stroke="#C9A96E" stroke-opacity="0.35" stroke-width="1" />
+          <line x1="120" y1="4" x2="120" y2="236" stroke="currentColor" stroke-width="1" />
+          <line x1="4" y1="120" x2="236" y2="120" stroke="currentColor" stroke-width="1" />
+          <polygon points="120,44 132,120 120,196 108,120" stroke="#C9A96E" stroke-opacity="0.4" stroke-width="1" />
+        </svg>
+
+        <div class="jse-auth-brand-footer">
+          &copy; 2026 Jack Sparrow Esports. All rights reserved.
+        </div>
+      </aside>
+
+      <!-- Right Authentication Panel (52%) -->
+      <section class="jse-auth-form-panel" aria-label="Authentication Form">
+        <div class="jse-auth-card">
+          <div class="jse-auth-secure-pill">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+            <span>Secure Access</span>
+          </div>
+
+          <h2 class="jse-auth-card-title">Welcome back.</h2>
+          <p class="jse-auth-card-subtitle">Sign in to your tournament workspace.</p>
+
+          <form id="gate-login-form" class="jse-auth-form" action="#" novalidate>
+            <div class="jse-auth-field">
+              <label class="jse-auth-label" for="gate-login-username">Username</label>
+              <input
+                id="gate-login-username"
+                class="jse-auth-input"
+                value=""
+                required
+                placeholder="Enter your username"
+                type="text"
+                autocomplete="username"
+              />
             </div>
-            <div class="jse-uiverse-input-box jse-uiverse-input-box--password">
-              <input id="gate-login-password" class="jse-uiverse-input jse-uiverse-input--password" value="" required placeholder=" " type="password" autocomplete="current-password" />
-              <label class="jse-uiverse-label" for="gate-login-password">Password</label>
-              <button
-                type="button"
-                id="btn-toggle-gate-password"
-                class="jse-uiverse-eye-btn"
-                aria-label="Show password"
-                aria-pressed="false"
-                title="Show / Hide Password"
-              >
-                <svg class="jse-eye-icon jse-eye-open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-                  <circle cx="12" cy="12" r="3"/>
-                </svg>
-                <svg class="jse-eye-icon jse-eye-closed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: none;">
-                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
-                  <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
-                  <line x1="1" y1="1" x2="23" y2="23"/>
-                </svg>
-              </button>
+
+            <div class="jse-auth-field">
+              <label class="jse-auth-label" for="gate-login-password">Password</label>
+              <div class="jse-auth-input-wrap">
+                <input
+                  id="gate-login-password"
+                  class="jse-auth-input jse-auth-input--password"
+                  value=""
+                  required
+                  placeholder="Enter your password"
+                  type="password"
+                  autocomplete="current-password"
+                />
+                <button
+                  type="button"
+                  id="btn-toggle-gate-password"
+                  class="jse-auth-eye-btn"
+                  aria-label="Show password"
+                  aria-pressed="false"
+                  title="Show / Hide Password"
+                >
+                  <svg class="jse-eye-icon jse-eye-open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                    <circle cx="12" cy="12" r="3"/>
+                  </svg>
+                  <svg class="jse-eye-icon jse-eye-closed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: none;">
+                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                    <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                    <line x1="1" y1="1" x2="23" y2="23"/>
+                  </svg>
+                </button>
+              </div>
             </div>
-            <div id="gate-login-error" class="jse-uiverse-error" role="alert" aria-live="polite"></div>
-            <button id="btn-gate-login-submit" class="jse-uiverse-btn" type="submit">Login</button>
+
+            <div id="gate-login-error" class="jse-auth-error" role="alert" aria-live="polite"></div>
+
+            <button id="btn-gate-login-submit" class="jse-auth-submit-btn" type="submit">
+              <span class="jse-auth-submit-label">Sign in</span>
+              <span class="jse-auth-submit-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 12h14"/>
+                  <path d="m12 5 7 7-7 7"/>
+                </svg>
+              </span>
+            </button>
           </form>
+
+          <div class="jse-auth-notice">
+            <p class="jse-auth-notice-title">Authorized personnel only</p>
+            <p class="jse-auth-notice-sub">Contact your administrator for access.</p>
+          </div>
         </div>
 
-        <span style="--i:0;"></span>
-        <span style="--i:1;"></span>
-        <span style="--i:2;"></span>
-        <span style="--i:3;"></span>
-        <span style="--i:4;"></span>
-        <span style="--i:5;"></span>
-        <span style="--i:6;"></span>
-        <span style="--i:7;"></span>
-        <span style="--i:8;"></span>
-        <span style="--i:9;"></span>
-        <span style="--i:10;"></span>
-        <span style="--i:11;"></span>
-        <span style="--i:12;"></span>
-        <span style="--i:13;"></span>
-        <span style="--i:14;"></span>
-        <span style="--i:15;"></span>
-        <span style="--i:16;"></span>
-        <span style="--i:17;"></span>
-        <span style="--i:18;"></span>
-        <span style="--i:19;"></span>
-        <span style="--i:20;"></span>
-        <span style="--i:21;"></span>
-        <span style="--i:22;"></span>
-        <span style="--i:23;"></span>
-        <span style="--i:24;"></span>
-        <span style="--i:25;"></span>
-        <span style="--i:26;"></span>
-        <span style="--i:27;"></span>
-        <span style="--i:28;"></span>
-        <span style="--i:29;"></span>
-        <span style="--i:30;"></span>
-        <span style="--i:31;"></span>
-        <span style="--i:32;"></span>
-        <span style="--i:33;"></span>
-        <span style="--i:34;"></span>
-        <span style="--i:35;"></span>
-        <span style="--i:36;"></span>
-        <span style="--i:37;"></span>
-        <span style="--i:38;"></span>
-        <span style="--i:39;"></span>
-        <span style="--i:40;"></span>
-        <span style="--i:41;"></span>
-        <span style="--i:42;"></span>
-        <span style="--i:43;"></span>
-        <span style="--i:44;"></span>
-        <span style="--i:45;"></span>
-        <span style="--i:46;"></span>
-        <span style="--i:47;"></span>
-        <span style="--i:48;"></span>
-        <span style="--i:49;"></span>
-      </div>
+        <footer class="jse-auth-version-footer">
+          Jack Sparrow Points Maker &middot; V2.0
+        </footer>
+      </section>
     </div>
   </div>
 

@@ -581,11 +581,9 @@ const authRecoveryKey = document.getElementById("auth-recovery-key");
 const authRecoveryNewPass = document.getElementById("auth-recovery-new-pass");
 const authRecoveryStatus = document.getElementById("auth-recovery-status");
 
-// Entry Flow (Welcome Splash + Uiverse Login Gate) Elements
+// Entry Flow (Luxury Minimal SaaS Authentication Gate) Elements
 const jseEntryGate = document.getElementById("jse-entry-gate");
-const jseWelcomeStage = document.getElementById("jse-welcome-stage");
 const jseLoginStage = document.getElementById("jse-login-stage");
-const btnWelcomeSkip = document.getElementById("btn-welcome-skip");
 const gateLoginForm = document.getElementById("gate-login-form");
 const gateLoginUsername = document.getElementById("gate-login-username");
 const gateLoginPassword = document.getElementById("gate-login-password");
@@ -595,82 +593,48 @@ const btnGateLoginSubmit = document.getElementById("btn-gate-login-submit");
 const btnOpenAdminPanel = document.getElementById("btn-open-admin-panel");
 const btnGateLogout = document.getElementById("btn-gate-logout");
 
-let welcomeTransitionTimer = null;
 let isGateUnlocked = false;
+let isGateLoginSubmitting = false;
 
 function openAuthModal() {}
 function closeAuthModal() {}
 function updateAuthUI() {}
 
-function syncGateFloatingLabels() {
-  [gateLoginUsername, gateLoginPassword].forEach((inputEl) => {
-    if (!inputEl) return;
-    if (typeof inputEl.setAttribute === "function") {
-      inputEl.setAttribute("value", inputEl.value || "");
-    }
-  });
-}
-
-function showWelcomeStage() {
-  if (!jseEntryGate) return;
-  if (document.body && document.body.classList) {
-    document.body.classList.add("auth-gate-locked");
+function setGateSubmitState(submitting) {
+  if (!btnGateLoginSubmit) return;
+  btnGateLoginSubmit.disabled = Boolean(submitting);
+  const labelEl = btnGateLoginSubmit.querySelector(".jse-auth-submit-label");
+  if (labelEl) {
+    labelEl.textContent = submitting ? "Signing in..." : "Sign in";
+  } else {
+    btnGateLoginSubmit.textContent = submitting ? "Signing in..." : "Sign in";
   }
-  jseEntryGate.style.display = "flex";
-  if (jseWelcomeStage) {
-    jseWelcomeStage.classList.remove("fade-out");
-    jseWelcomeStage.style.display = "flex";
-  }
-  if (jseLoginStage) {
-    jseLoginStage.style.display = "none";
-  }
-  clearTimeout(welcomeTransitionTimer);
-  welcomeTransitionTimer = setTimeout(() => {
-    transitionWelcomeToLogin();
-  }, 2500);
-}
-
-function transitionWelcomeToLogin() {
-  clearTimeout(welcomeTransitionTimer);
-  if (isGateUnlocked) return;
-  if (!jseWelcomeStage || !jseLoginStage) {
-    showLoginStage();
-    return;
-  }
-  if (jseWelcomeStage.classList) {
-    jseWelcomeStage.classList.add("fade-out");
-  }
-  setTimeout(() => {
-    if (!isGateUnlocked) {
-      showLoginStage();
-    }
-  }, 300);
 }
 
 function showLoginStage() {
   if (!jseEntryGate) return;
   isGateUnlocked = false;
-  clearTimeout(welcomeTransitionTimer);
   if (document.body && document.body.classList) {
     document.body.classList.add("auth-gate-locked");
   }
   jseEntryGate.style.display = "flex";
-  if (jseWelcomeStage) {
-    jseWelcomeStage.style.display = "none";
-  }
   if (jseLoginStage) {
-    jseLoginStage.style.display = "flex";
+    jseLoginStage.style.display = "grid";
   }
   if (gateLoginError) {
     gateLoginError.textContent = "";
   }
-  syncGateFloatingLabels();
+  setGateSubmitState(false);
   if (typeof JSEAuth !== "undefined" && typeof JSEAuth.resetPasswordToggle === "function") {
     JSEAuth.resetPasswordToggle(gateLoginPassword, btnToggleGatePassword);
   }
   setTimeout(() => {
     if (gateLoginUsername && typeof gateLoginUsername.focus === "function") {
-      gateLoginUsername.focus();
+      try {
+        gateLoginUsername.focus({ preventScroll: true });
+      } catch (_) {
+        gateLoginUsername.focus();
+      }
     }
   }, 20);
 }
@@ -1087,7 +1051,6 @@ function focusActiveScreenPrimaryInput() {
 
 async function unlockMainAppFromGate(shouldAutoCloudPull = false) {
   isGateUnlocked = true;
-  clearTimeout(welcomeTransitionTimer);
   if (document.body && document.body.classList) {
     document.body.classList.remove("auth-gate-locked");
   }
@@ -1109,6 +1072,8 @@ async function handleGateLoginSubmit(e) {
   if (e && typeof e.preventDefault === "function") {
     e.preventDefault();
   }
+  if (isGateLoginSubmitting) return;
+
   const username = gateLoginUsername ? gateLoginUsername.value.trim() : "";
   const password = gateLoginPassword ? gateLoginPassword.value : "";
 
@@ -1119,10 +1084,8 @@ async function handleGateLoginSubmit(e) {
     return;
   }
 
-  if (btnGateLoginSubmit) {
-    btnGateLoginSubmit.disabled = true;
-    btnGateLoginSubmit.textContent = "Verifying...";
-  }
+  isGateLoginSubmitting = true;
+  setGateSubmitState(true);
   if (gateLoginError) {
     gateLoginError.textContent = "";
   }
@@ -1141,7 +1104,6 @@ async function handleGateLoginSubmit(e) {
       if (typeof JSEAuth.resetPasswordToggle === "function") {
         JSEAuth.resetPasswordToggle(gateLoginPassword, btnToggleGatePassword);
       }
-      syncGateFloatingLabels();
       unlockMainAppFromGate(true);
     } else if (gateLoginError) {
       gateLoginError.textContent = (res && res.error) || "Invalid username or password.";
@@ -1151,10 +1113,8 @@ async function handleGateLoginSubmit(e) {
       gateLoginError.textContent = err && err.message ? err.message : "Unable to verify login right now.";
     }
   } finally {
-    if (btnGateLoginSubmit) {
-      btnGateLoginSubmit.disabled = false;
-      btnGateLoginSubmit.textContent = "Login";
-    }
+    isGateLoginSubmitting = false;
+    setGateSubmitState(false);
   }
 }
 
@@ -1177,7 +1137,6 @@ async function handleGateLogout() {
   if (typeof JSEAuth !== "undefined" && typeof JSEAuth.resetPasswordToggle === "function") {
     JSEAuth.resetPasswordToggle(gateLoginPassword, btnToggleGatePassword);
   }
-  syncGateFloatingLabels();
   showLoginStage();
 }
 
@@ -1198,8 +1157,8 @@ async function initEntryGate(hasShared = false) {
     } catch (_) {}
   }
 
-  // Unauthenticated visitor: Welcome Splash (~2.5s) -> Uiverse Circular Login Gate
-  showWelcomeStage();
+  // Unauthenticated visitor: immediate Luxury Minimal SaaS Sign-In Screen
+  showLoginStage();
 }
 
 // Initialize application
@@ -1739,16 +1698,10 @@ function updatePastePreviewUI() {
  * Event Bindings
  */
 function bindEvents() {
-  // Entry Flow: Welcome Skip, Uiverse Login Submit, Floating Labels & Logout
-  if (btnWelcomeSkip) {
-    btnWelcomeSkip.addEventListener("click", transitionWelcomeToLogin);
-  }
+  // Entry Flow: Luxury Minimal SaaS Login Submit, Input Error Clearing & Logout
   [gateLoginUsername, gateLoginPassword].forEach((inputEl) => {
     if (!inputEl) return;
     inputEl.addEventListener("input", () => {
-      if (typeof inputEl.setAttribute === "function") {
-        inputEl.setAttribute("value", inputEl.value || "");
-      }
       if (gateLoginError) {
         gateLoginError.textContent = "";
       }
@@ -5135,17 +5088,6 @@ function initKeyboardNavigation() {
           btns[nextIdx].focus();
         }
       }
-    }
-
-    // Welcome screen Enter/Space skips straight to Login
-    if (!isGateUnlocked && jseWelcomeStage && jseWelcomeStage.style.display !== "none") {
-      if (e.key === "Enter" || e.key === " ") {
-        if (activeEl !== btnWelcomeSkip) {
-          e.preventDefault();
-          transitionWelcomeToLogin();
-        }
-      }
-      return;
     }
 
     // Escape closes active modals
