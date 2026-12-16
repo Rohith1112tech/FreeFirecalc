@@ -6806,14 +6806,27 @@ function openShareResultsModal() {
     }
 
     if (shareCompressionNote) {
-      shareCompressionNote.textContent = `✓ URL: ${shareUrl.length} chars • Compressed & safe for WhatsApp / Discord`;
+      shareCompressionNote.textContent = `Snapshot URL length: ${shareUrl.length} chars (compressed read-only snapshot)`;
+    }
+    const shareFeedbackEl = document.getElementById("share-modal-feedback");
+    if (shareFeedbackEl) {
+      shareFeedbackEl.textContent = "";
+      shareFeedbackEl.className = "share-modal-feedback";
     }
   } catch (err) {
     console.error("Error generating share link:", err);
     if (shareLinkInput) shareLinkInput.value = window.location.href;
+    const shareFeedbackEl = document.getElementById("share-modal-feedback");
+    if (shareFeedbackEl) {
+      shareFeedbackEl.textContent = "Failed to generate compressed snapshot link.";
+      shareFeedbackEl.className = "share-modal-feedback is-error";
+    }
   }
 
   shareResultsModal.style.display = "flex";
+  if (btnCopyShareLink) {
+    setTimeout(() => btnCopyShareLink.focus(), 20);
+  }
 }
 
 /**
@@ -6821,24 +6834,46 @@ function openShareResultsModal() {
  */
 function closeShareResultsModal() {
   if (shareResultsModal) shareResultsModal.style.display = "none";
+  if (btnShareResultsBottom && typeof btnShareResultsBottom.focus === "function") {
+    btnShareResultsBottom.focus();
+  }
 }
 
 /**
  * Copy Share Link to Clipboard
  */
-function copyShareResultsLink() {
+async function copyShareResultsLink() {
   if (!shareLinkInput) return;
   const url = shareLinkInput.value;
+  const shareFeedbackEl = document.getElementById("share-modal-feedback");
   if (!url || url.startsWith("Generating")) return;
 
-  copyTextToClipboard(url);
+  let copied = false;
+  if (typeof navigator !== "undefined" && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+    try {
+      await navigator.clipboard.writeText(url);
+      copied = true;
+    } catch (_) {
+      copied = false;
+    }
+  }
+  if (!copied) {
+    try {
+      copyTextToClipboard(url);
+      copied = true;
+    } catch (_) {
+      copied = false;
+    }
+  }
 
-  if (copyShareText) copyShareText.textContent = "✓ COPIED!";
-  if (copyShareIcon) copyShareIcon.textContent = "✅";
+  if (shareFeedbackEl) {
+    shareFeedbackEl.textContent = copied ? "Shareable link copied to clipboard." : "Unable to copy automatically. Select and copy the URL above.";
+    shareFeedbackEl.className = `share-modal-feedback ${copied ? "is-success" : "is-error"}`;
+  }
+  if (copyShareText) copyShareText.textContent = copied ? "Copied" : "Copy failed";
 
   setTimeout(() => {
-    if (copyShareText) copyShareText.textContent = "COPY LINK";
-    if (copyShareIcon) copyShareIcon.textContent = "📋";
+    if (copyShareText) copyShareText.textContent = "Copy link";
   }, 2500);
 }
 
