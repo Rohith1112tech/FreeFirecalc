@@ -139,11 +139,26 @@ async function revalidateSuperAdminCaller(supabaseAdmin: any, callerId: string):
   return data.user.app_metadata?.role === "SUPER_ADMIN";
 }
 
+async function isGuardLockStillOwned(
+  supabaseAdmin: any,
+  lockName: string,
+  holderToken: string
+): Promise<boolean> {
+  const { data, error } = await supabaseAdmin
+    .from("admin_operation_locks")
+    .select("lock_name")
+    .eq("lock_name", lockName)
+    .eq("holder_token", holderToken)
+    .gt("expires_at", new Date().toISOString())
+    .maybeSingle();
+  return !error && Boolean(data);
+}
+
 async function withDistributedGuardLock(
   supabaseAdmin: any,
   lockName: string,
   callerId: string,
-  fn: () => Promise<Response>
+  fn: (verifyLease: () => Promise<boolean>) => Promise<Response>
 ): Promise<Response> {
   const holderToken = `${callerId}:${crypto.randomUUID()}`;
   let acquired = false;
@@ -151,7 +166,7 @@ async function withDistributedGuardLock(
     const { data, error } = await supabaseAdmin.rpc("acquire_admin_guard_lock", {
       p_lock_name: lockName,
       p_holder_token: holderToken,
-      p_ttl_seconds: 15,
+      p_ttl_seconds: 30,
     });
     if (error) {
       return jsonResponse({ success: false, error: "Concurrency guard lock unavailable." }, 503);
@@ -170,6 +185,8 @@ async function withDistributedGuardLock(
     }, 409);
   }
 
+  const verifyLease = () => isGuardLockStillOwned(supabaseAdmin, lockName, holderToken);
+
   try {
     const stillSuper = await revalidateSuperAdminCaller(supabaseAdmin, callerId);
     if (!stillSuper) {
@@ -178,7 +195,7 @@ async function withDistributedGuardLock(
         error: "Caller Super Admin privileges are no longer active.",
       }, 403);
     }
-    return await fn();
+    return await fn(verifyLease);
   } finally {
     try {
       await supabaseAdmin.rpc("release_admin_guard_lock", {
@@ -540,7 +557,7 @@ Deno.serve(async (req: Request) => {
         updateAttrs.password = nextPassword;
       }
 
-      const performUpdate = async () => {
+      const performUpdate = async (verifyLease?: () => Promise<boolean>) => {
         if (existingRole === "SUPER_ADMIN" && nextRole !== "SUPER_ADMIN") {
           const superCount = await countSuperAdmins(supabaseAdmin);
           if (superCount <= 1) {
@@ -548,6 +565,12 @@ Deno.serve(async (req: Request) => {
               success: false,
               error: "Cannot demote the last remaining Super Admin account.",
             }, 400);
+          }
+          if (verifyLease && !(await verifyLease())) {
+            return jsonResponse({
+              success: false,
+              error: "Administrative lock lease expired before mutation; please retry.",
+            }, 409);
           }
         }
 
@@ -580,7 +603,7 @@ Deno.serve(async (req: Request) => {
       };
 
       if (existingRole === "SUPER_ADMIN" && nextRole !== "SUPER_ADMIN") {
-        return await withDistributedGuardLock(supabaseAdmin, "super_admin_mutation", caller.id, performUpdate);
+        return await withDistributedGuardLock(supabaseAdmin, "super_admin_mutation", caller.id, (verifyLease) => performUpdate(verifyLease));
       }
       return await performUpdate();
     }
@@ -606,7 +629,7 @@ Deno.serve(async (req: Request) => {
       }
       const targetIsSuper = targetData.user.app_metadata?.role === "SUPER_ADMIN";
 
-      const performDelete = async () => {
+      const performDelete = async (verifyLease?: () => Promise<boolean>) => {
         if (targetIsSuper) {
           const superCount = await countSuperAdmins(supabaseAdmin);
           if (superCount <= 1) {
@@ -614,6 +637,12 @@ Deno.serve(async (req: Request) => {
               success: false,
               error: "Cannot delete the last remaining Super Admin account.",
             }, 400);
+          }
+          if (verifyLease && !(await verifyLease())) {
+            return jsonResponse({
+              success: false,
+              error: "Administrative lock lease expired before deletion; please retry.",
+            }, 409);
           }
         }
         const { error: deleteErr } = await supabaseAdmin.auth.admin.deleteUser(userId);
@@ -624,7 +653,7 @@ Deno.serve(async (req: Request) => {
       };
 
       if (targetIsSuper) {
-        return await withDistributedGuardLock(supabaseAdmin, "super_admin_mutation", caller.id, performDelete);
+        return await withDistributedGuardLock(supabaseAdmin, "super_admin_mutation", caller.id, (verifyLease) => performDelete(verifyLease));
       }
       return await performDelete();
     }
@@ -819,7 +848,7 @@ Deno.serve(async (req: Request) => {
         return jsonResponse({ success: false, error: "Valid lobby_id is required." }, 400);
       }
 
-      return await withDistributedGuardLock(supabaseAdmin, "lobby_delete_mutation", caller.id, async () => {
+      return await withDistributedGuardLock(supabaseAdmin, "lobby_delete_mutation", caller.id, async (verifyLease) => {
         const { count, error: countErr } = await supabaseAdmin
           .from("lobbies")
           .select("id", { count: "exact", head: true });
@@ -832,6 +861,12 @@ Deno.serve(async (req: Request) => {
             success: false,
             error: "Cannot delete the last remaining lobby. At least 1 lobby is required.",
           }, 400);
+        }
+        if (!(await verifyLease())) {
+          return jsonResponse({
+            success: false,
+            error: "Lobby lock lease expired before deletion; please retry.",
+          }, 409);
         }
 
         const { error: delErr } = await supabaseAdmin

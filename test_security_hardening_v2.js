@@ -185,6 +185,7 @@ assert(migrationSql.includes("acquire_admin_guard_lock"));
 assert(migrationSql.includes("release_admin_guard_lock"));
 assert(migrationSql.includes("prevent_last_lobby_delete"));
 assert(edgeFn.includes("withDistributedGuardLock"));
+assert(edgeFn.includes("isGuardLockStillOwned"));
 assert(edgeFn.includes("revalidateSuperAdminCaller"));
 assert(edgeFn.includes("countSuperAdmins"));
 console.log("✓ Phase 8B SQL concurrency migration & Edge Function lock wiring verified.");
