@@ -310,6 +310,7 @@ function updateLobbyUI() {
 function switchLobby(newLobbyId) {
   if (!newLobbyId || newLobbyId === state.activeLobby) return;
 
+  const departingLobby = state.activeLobby;
   const editable = canEditLobby(newLobbyId);
 
   // Clear any pending debounced Drive auto-sync timer
@@ -322,11 +323,12 @@ function switchLobby(newLobbyId) {
     hideMatchAlerts();
   }
 
-  // 1. Save current lobby state first (blocked silently by saveState if departing lobby was read-only)
-  saveState({ skipDriveDebounce: true });
-  // Queue silent background drive sync for the departing lobby
-  if (typeof autoSyncTournamentToDrive === "function" && canEditLobby(state.activeLobby)) {
-    autoSyncTournamentToDrive({ silent: true }).catch(() => {});
+  // 1. Flush departing lobby ONLY if it actually has unsaved user edits
+  if (departingLobby && dirtyLobbies[departingLobby] && canEditLobby(departingLobby)) {
+    saveState({ skipDriveDebounce: true, markDirty: true });
+    if (typeof autoSyncTournamentToDrive === "function") {
+      autoSyncTournamentToDrive({ silent: true, lobbyId: departingLobby }).catch(() => {});
+    }
   }
 
   // 2. Set active lobby pointer
@@ -335,19 +337,24 @@ function switchLobby(newLobbyId) {
     localStorage.setItem("ff_active_lobby_id", newLobbyId);
   } catch (_) {}
 
-  // 3. Load target lobby's isolated database
-  loadSavedState(newLobbyId);
-  initMatchesState();
+  // 3. Hydrate target lobby's isolated state without marking it dirty or triggering writes
+  isHydratingState = true;
+  try {
+    loadSavedState(newLobbyId);
+    initMatchesState();
 
-  // 4. Update Screen Visibility and Components for target lobby
-  if (state.activeScreen === "tournament" && Array.isArray(state.teams) && state.teams.length > 0) {
-    showTournamentScreen();
-  } else {
-    showSetupScreen();
-    if (tournamentNameInput) tournamentNameInput.value = state.tournamentTitle;
-    if (totalMatchesInput) totalMatchesInput.value = state.totalMatches;
-    renderTeamInputs();
-    updateFilledCount();
+    // 4. Update Screen Visibility and Components for target lobby
+    if (state.activeScreen === "tournament" && Array.isArray(state.teams) && state.teams.length > 0) {
+      showTournamentScreen();
+    } else {
+      showSetupScreen();
+      if (tournamentNameInput) tournamentNameInput.value = state.tournamentTitle;
+      if (totalMatchesInput) totalMatchesInput.value = state.totalMatches;
+      renderTeamInputs();
+      updateFilledCount();
+    }
+  } finally {
+    isHydratingState = false;
   }
 
   // 5. Update Lobby Switcher UI & enforce read-only lock if unassigned
@@ -371,12 +378,7 @@ function switchLobby(newLobbyId) {
     setTimeout(() => clearError(), 3000);
   }
 
-  // 7. Auto-save newly activated lobby only if editable
-  if (editable) {
-    saveState();
-  }
-
-  // 8. Pull newest cloud backup from Supabase/Drive for this lobby
+  // 7. Pull newest cloud state from Supabase/Drive (hydrates CAS timestamp with zero writes)
   fetchTournamentFromCloud({ lobbyId: newLobbyId, silent: true }).catch(() => {});
 }
 
@@ -635,6 +637,8 @@ const LOBBY_ASSIGNMENTS = {
 let dynamicEditableLobbies = null; // null = fallback/unloaded, ["*"] = all lobbies, or string[] of IDs
 let supabaseRealtimeChannel = null;
 const lastSupabaseSyncSentAt = {};
+const dirtyLobbies = {};
+let isHydratingState = false;
 
 /** Returns the list of lobby IDs the current user may EDIT. */
 function getUserEditableLobbies() {
@@ -853,6 +857,17 @@ function startSupabaseRealtimeSync() {
 
       // Ignore own echo
       if (incomingState.savedAt && lastSupabaseSyncSentAt[targetLobby] === incomingState.savedAt) {
+        if (row && row.updated_at) lastSupabaseSyncSentAt[targetLobby] = row.updated_at;
+        return;
+      }
+
+      // Preserve unsaved legitimate local edits rather than overwriting them on Realtime arrival
+      if (dirtyLobbies[targetLobby]) {
+        if (autosaveStatusPill && autosaveText && targetLobby === state.activeLobby) {
+          autosaveStatusPill.classList.remove("syncing-drive", "drive-synced", "saving");
+          autosaveStatusPill.classList.add("sync-conflict");
+          autosaveText.textContent = "SYNC CONFLICT — RE-SYNC NEEDED";
+        }
         return;
       }
 
@@ -868,6 +883,9 @@ function startSupabaseRealtimeSync() {
 
       const incomingSavedAt = incomingState.savedAt ? new Date(incomingState.savedAt).getTime() : Date.now();
       if (incomingSavedAt > localSavedAt || !canEditLobby(targetLobby)) {
+        if (row && row.updated_at) {
+          lastSupabaseSyncSentAt[targetLobby] = row.updated_at;
+        }
         try {
           localStorage.setItem(localKey, JSON.stringify(incomingState));
         } catch (_) {}
@@ -6010,13 +6028,15 @@ function flashAutoSaveIndicator() {
  * Automatically saves full tournament state to localStorage for the active lobby and queues Google Drive background sync
  */
 function saveState(options = {}) {
-  const { skipDriveDebounce = false } = options;
+  const { skipDriveDebounce = false, markDirty = true } = options;
+  if (isHydratingState) return; // Never trigger writes or mark dirty during hydration
   if (state.isSharedView) return; // Do not overwrite user's local tournament while in shared read-only view
   // Block saves to lobbies this user has no edit rights for
   if (typeof canEditLobby === "function" && !canEditLobby(state.activeLobby)) return;
   try {
+    const activeLobbyId = state.activeLobby || "lobby1";
     const dataToSave = {
-      activeLobby: state.activeLobby || "lobby1",
+      activeLobby: activeLobbyId,
       tournamentTitle: state.tournamentTitle,
       totalMatches: state.totalMatches,
       teams: state.teams,
@@ -6031,15 +6051,18 @@ function saveState(options = {}) {
       matches: state.matches
     };
 
-    const targetKey = getLobbyStorageKey(state.activeLobby);
+    const targetKey = getLobbyStorageKey(activeLobbyId);
     localStorage.setItem(targetKey, JSON.stringify(dataToSave));
-    localStorage.setItem("ff_active_lobby_id", state.activeLobby || "lobby1");
+    localStorage.setItem("ff_active_lobby_id", activeLobbyId);
+    if (markDirty) {
+      dirtyLobbies[activeLobbyId] = true;
+    }
 
     flashAutoSaveIndicator();
 
-    // Trigger debounced auto-sync to Google Drive (Continuous Live Auto-Save) unless explicitly skipped
-    if (!skipDriveDebounce && typeof scheduleDebouncedDriveAutoSync === "function") {
-      scheduleDebouncedDriveAutoSync(1200);
+    // Trigger debounced auto-sync to Supabase/Drive (Continuous Live Auto-Save) unless explicitly skipped
+    if (!skipDriveDebounce && markDirty && typeof scheduleDebouncedDriveAutoSync === "function") {
+      scheduleDebouncedDriveAutoSync(1200, activeLobbyId);
     }
   } catch (err) {
     console.warn("Could not save tournament state to localStorage:", err);
@@ -7327,37 +7350,44 @@ function applyCloudPayloadToActiveState(targetLobby, sourceLabel = "Supabase") {
   if (targetLobby !== state.activeLobby) return;
   const lobbyInfo = LOBBY_CONFIGS[targetLobby] || { label: targetLobby.toUpperCase() };
 
-  loadSavedState(targetLobby);
-  initMatchesState();
+  isHydratingState = true;
+  try {
+    loadSavedState(targetLobby);
+    initMatchesState();
 
-  if (state.activeScreen === "tournament" && Array.isArray(state.teams) && state.teams.length > 0) {
-    setupScreen.classList.remove("active");
-    tournamentScreen.classList.add("active");
-    if (activeTournamentTitleEl) activeTournamentTitleEl.textContent = state.tournamentTitle.toUpperCase();
-    if (displayTotalMatchesEl) displayTotalMatchesEl.textContent = state.totalMatches;
-    renderMatchSelectors();
-    renderMatchTeamForms();
-    updateProgressBadge();
-    renderLeaderboardRows();
-    renderMatrixTable();
-    if (typeof slotListOverlayRowsEl !== "undefined" && slotListOverlayRowsEl) {
-      renderSlotListRows();
+    if (state.activeScreen === "tournament" && Array.isArray(state.teams) && state.teams.length > 0) {
+      setupScreen.classList.remove("active");
+      tournamentScreen.classList.add("active");
+      if (activeTournamentTitleEl) activeTournamentTitleEl.textContent = state.tournamentTitle.toUpperCase();
+      if (displayTotalMatchesEl) displayTotalMatchesEl.textContent = state.totalMatches;
+      renderMatchSelectors();
+      renderMatchTeamForms();
+      updateProgressBadge();
+      renderLeaderboardRows();
+      renderMatrixTable();
+      if (typeof slotListOverlayRowsEl !== "undefined" && slotListOverlayRowsEl) {
+        renderSlotListRows();
+      }
+      updateActiveMatchBanner();
+    } else {
+      tournamentScreen.classList.remove("active");
+      setupScreen.classList.add("active");
+      if (tournamentNameInput) tournamentNameInput.value = state.tournamentTitle;
+      if (totalMatchesInput) totalMatchesInput.value = state.totalMatches;
+      renderTeamInputs();
+      updateFilledCount();
     }
-    updateActiveMatchBanner();
-  } else {
-    tournamentScreen.classList.remove("active");
-    setupScreen.classList.add("active");
-    if (tournamentNameInput) tournamentNameInput.value = state.tournamentTitle;
-    if (totalMatchesInput) totalMatchesInput.value = state.totalMatches;
-    renderTeamInputs();
-    updateFilledCount();
+
+    updateLobbyUI();
+    updateLobbyTabPermissions();
+    enforceLobbyReadOnlyState();
+    dirtyLobbies[targetLobby] = false;
+  } finally {
+    isHydratingState = false;
   }
 
-  updateLobbyUI();
-  updateLobbyTabPermissions();
-  enforceLobbyReadOnlyState();
-
   if (autosaveStatusPill && autosaveText) {
+    autosaveStatusPill.classList.remove("sync-conflict", "saving", "syncing-drive");
     autosaveStatusPill.classList.add("drive-synced");
     autosaveText.textContent = `☁️ ${sourceLabel.toUpperCase()} (${lobbyInfo.label})`;
   }
@@ -7401,6 +7431,9 @@ async function fetchTournamentFromCloud({ lobbyId = state.activeLobby, force = f
           .maybeSingle();
         if (!sbErr) {
           sbQueryHandled = true;
+          if (sbRow && sbRow.updated_at) {
+            lastSupabaseSyncSentAt[targetLobby] = sbRow.updated_at;
+          }
           if (sbRow && sbRow.state_json && typeof sbRow.state_json === "object" && sbRow.state_json.tournamentTitle) {
             cloudData = sbRow.state_json;
             cloudSourceLabel = "Supabase";
@@ -7463,6 +7496,10 @@ async function fetchTournamentFromCloud({ lobbyId = state.activeLobby, force = f
 
     const cloudSavedAt = cloudData.savedAt ? new Date(cloudData.savedAt).getTime() : Date.now();
     const isLocalEmpty = !localRaw || state.matches.length === 0 || state.matches.every(m => !m.isSaved);
+
+    if (!force && dirtyLobbies[targetLobby]) {
+      return { success: true, updated: false, preservedLocalEdits: true };
+    }
 
     if (force || isLocalEmpty || cloudSavedAt > localSavedAt) {
       // Apply cloud data to local storage and active state
@@ -8165,7 +8202,8 @@ function buildSafeDriveTitle(rawTitle) {
   return normalized || "Tournament";
 }
 
-async function autoSyncTournamentToDrive({ silent = true } = {}) {
+async function autoSyncTournamentToDrive(options = {}) {
+  const { silent = true } = options;
   // Prevent sync in shared read-only view, unassigned lobby, or while entry login gate is locked
   if (state.isSharedView) return { success: false, reason: "shared_view" };
   if (typeof canEditLobby === "function" && !canEditLobby(state.activeLobby)) {
@@ -8207,7 +8245,7 @@ async function autoSyncTournamentToDrive({ silent = true } = {}) {
   }
 
   try {
-    const lobbyId = (typeof state !== "undefined" && state.activeLobby) || "lobby1";
+    const lobbyId = (options && options.lobbyId) || (typeof state !== "undefined" && state.activeLobby) || "lobby1";
     const lobbyInfo = LOBBY_CONFIGS[lobbyId] || { label: "LOBBY 1" };
     const lobbyPrefix = lobbyId.toUpperCase().replace(/\s+/g, "");
     const safeTitle = buildSafeDriveTitle(state.tournamentTitle);
@@ -8280,6 +8318,7 @@ async function autoSyncTournamentToDrive({ silent = true } = {}) {
         }
         if (!sbWriteErr) {
           lastSupabaseSyncSentAt[lobbyId] = backupData.savedAt;
+          dirtyLobbies[lobbyId] = false;
           const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
           if (autosaveStatusPill && autosaveText) {
             autosaveStatusPill.classList.remove("syncing-drive", "saving");
@@ -8392,10 +8431,13 @@ async function autoSyncTournamentToDrive({ silent = true } = {}) {
 /**
  * Schedule debounced auto-sync to Google Drive
  */
-function scheduleDebouncedDriveAutoSync(delayMs = 1200) {
+function scheduleDebouncedDriveAutoSync(delayMs = 1200, targetLobbyId = null) {
+  const scheduledLobby = targetLobbyId || (typeof state !== "undefined" && state.activeLobby) || "lobby1";
   clearTimeout(debouncedDriveAutoSyncTimer);
   debouncedDriveAutoSyncTimer = setTimeout(() => {
-    autoSyncTournamentToDrive({ silent: true });
+    if (scheduledLobby !== state.activeLobby) return;
+    if (!dirtyLobbies[scheduledLobby]) return;
+    autoSyncTournamentToDrive({ silent: true, lobbyId: scheduledLobby });
   }, delayMs);
 }
 
@@ -8409,7 +8451,7 @@ async function handleCloudDriveBackup() {
   btnCloudBackup.innerHTML = `<span>⏳ UPLOADING...</span>`;
 
   try {
-    const lobbyId = (typeof state !== "undefined" && state.activeLobby) || "lobby1";
+    const lobbyId = (options && options.lobbyId) || (typeof state !== "undefined" && state.activeLobby) || "lobby1";
     const lobbyInfo = LOBBY_CONFIGS[lobbyId] || { label: "LOBBY 1" };
     const lobbyPrefix = lobbyId.toUpperCase();
     const backupData = {

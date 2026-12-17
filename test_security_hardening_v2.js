@@ -202,13 +202,20 @@ assert(lockRenewMigrationSql.includes("renew_admin_guard_lock"));
 assert(reconcileHoldMigrationSql.includes("admin_reconciliation_holds"));
 assert(reconcileHoldMigrationSql.includes("mark_admin_reconciliation_hold"));
 assert(reconcileHoldMigrationSql.includes("min_reconcile_after"));
+assert(reconcileHoldMigrationSql.includes("hold_token"));
 assert(reconcileHoldMigrationSql.includes("clear_admin_reconciliation_hold"));
 assert(edgeFn.includes("markUncertainHold"));
 assert(edgeFn.includes("clearHoldCleanFinish"));
 assert(edgeFn.includes("getActiveHoldStatus"));
 assert(edgeFn.includes("reconcileGuardHoldIfPresent"));
+assert(edgeFn.includes("confirm_reconciled === true"));
+assert(edgeFn.includes("[ADMIN_RECONCILE_AUDIT]"));
 assert(!/if \(action === "list"\) \{\s*await reconcileGuardHoldIfPresent/.test(edgeFn), "action=list must not auto-clear holds");
 assert(edgeFn.includes("423"));
+const indexHtmlSrc = fs.readFileSync(path.join(root, "index.html"), "utf8");
+assert(!/<script>\s*if\s*\(typeof html2canvas === 'undefined'\)/i.test(indexHtmlSrc), "Obsolete inline html2canvas fallback script must be removed");
+assert(appJs.includes("isHydratingState") && appJs.includes("dirtyLobbies"), "Hydration must be separated from dirty user edits");
+assert(appJs.includes("lastSupabaseSyncSentAt[targetLobby] = sbRow.updated_at"), "fetchTournamentFromCloud must hydrate CAS expected updated_at");
 assert(edgeFn.includes("revalidateSuperAdminCaller"));
 assert(edgeFn.includes("countSuperAdmins"));
 console.log("✓ Phase 8B SQL concurrency migration & Edge Function lock wiring verified.");
@@ -487,7 +494,20 @@ async function runLeaseRenewalAndExternalTimeoutTests() {
   assert.strictEqual(acquireWithHold("super_admin_mutation", "h6", 120), true, "Destructive op may proceed after reconciliation clears hold");
   releaseLock("super_admin_mutation", "h6");
 
-  console.log("✓ Lease renewal, bounded external timeout, failure recovery, lost-lease abort & reconciliation hold tests passed.");
+  // Case 6: Stale lock holder cannot clear another operation's reconciliation hold; confirm_reconciled required
+  let scopedHold = { lockName: "super_admin_mutation", holdToken: "token_new", minReconcileAfter: Date.now() - 1000 };
+  const clearClean = (name, holdToken) => {
+    if (scopedHold && scopedHold.lockName === name && scopedHold.holdToken === holdToken) {
+      scopedHold = null;
+      return true;
+    }
+    return false;
+  };
+  assert.strictEqual(clearClean("super_admin_mutation", "token_stale"), false, "Stale holder must not clear newer hold");
+  assert(scopedHold !== null, "Newer hold must remain active after stale clear attempt");
+  assert.strictEqual(clearClean("super_admin_mutation", "token_new"), true, "Owning holder may clear on clean finish");
+
+  console.log("✓ Lease renewal, bounded external timeout, failure recovery, lost-lease abort & holder-scoped reconciliation hold tests passed.");
 }
 
 Promise.all([runConcurrencyTests(), runCorsTests(), runLogoutRoutingTest(), runLeaseRenewalAndExternalTimeoutTests()])
