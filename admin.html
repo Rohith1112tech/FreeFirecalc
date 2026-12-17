@@ -70,6 +70,11 @@
               <span class="admin-nav-label">Lobbies &amp; Access</span>
               <span id="nav-lobbies-badge" class="admin-nav-badge">0</span>
             </button>
+            <button type="button" id="nav-admin-tournament-names" class="admin-nav-btn" data-admin-section="tournament-names">
+              <span data-icon="trophy" data-icon-size="18" aria-hidden="true"></span>
+              <span class="admin-nav-label">Tournament Names</span>
+              <span id="nav-tournament-names-badge" class="admin-nav-badge">0</span>
+            </button>
             <button type="button" id="nav-admin-roles" class="admin-nav-btn" data-admin-section="roles">
               <span data-icon="admin" data-icon-size="18" aria-hidden="true"></span>
               <span class="admin-nav-label">Roles &amp; Permissions</span>
@@ -155,6 +160,10 @@
             <span class="admin-stat-label">Configured Lobbies</span>
             <span id="stat-total-lobbies" class="admin-stat-value is-gold">0</span>
           </div>
+          <div class="admin-stat-card">
+            <span class="admin-stat-label">Tournament Names</span>
+            <span id="stat-total-tournament-names" class="admin-stat-value is-gold">0</span>
+          </div>
         </section>
 
         <!-- Primary Section Tabs (Keyboard Left/Right accessible) -->
@@ -168,6 +177,11 @@
             <span data-icon="dashboard" data-icon-size="16" aria-hidden="true"></span>
             <span>Lobbies &amp; Access</span>
             <span id="tab-lobbies-badge" class="admin-tab-badge">0</span>
+          </button>
+          <button type="button" id="tab-admin-tournament-names" class="admin-section-tab-btn" role="tab" aria-selected="false" aria-controls="admin-panel-tournament-names">
+            <span data-icon="trophy" data-icon-size="16" aria-hidden="true"></span>
+            <span>Tournament Names</span>
+            <span id="tab-tournament-names-badge" class="admin-tab-badge">0</span>
           </button>
           <button type="button" id="tab-admin-roles" class="admin-section-tab-btn" role="tab" aria-selected="false" aria-controls="admin-panel-roles">
             <span data-icon="admin" data-icon-size="16" aria-hidden="true"></span>
@@ -355,7 +369,78 @@
           </div>
         </section>
 
-        <!-- TAB 3: ROLES & PERMISSIONS REFERENCE -->
+        <!-- TAB 3: TOURNAMENT NAMES CATALOG -->
+        <section id="admin-panel-tournament-names" class="admin-panel-grid" role="tabpanel" aria-labelledby="tab-admin-tournament-names" style="display: none;">
+          <!-- Add Tournament Name Card -->
+          <div class="admin-card">
+            <div class="admin-card-header">
+              <div>
+                <h2 class="admin-card-title">
+                  <span data-icon="trophy" data-icon-size="18" aria-hidden="true"></span>
+                  <span>Add Tournament Name</span>
+                </h2>
+                <p class="admin-card-subtitle">Create standardized tournament names for Tournament Setup selection.</p>
+              </div>
+            </div>
+
+            <form id="admin-tournament-name-create-form" class="admin-form" autocomplete="off" novalidate>
+              <div class="admin-field">
+                <label class="admin-label" for="admin-new-tournament-name">Tournament Name</label>
+                <input type="text" id="admin-new-tournament-name" class="admin-input" placeholder="e.g. JACK SPARROW PAID SCRIMS" maxlength="120" required>
+                <p class="admin-field-hint">Supports Unicode and preserves capitalization. Case-insensitive duplicates are blocked.</p>
+              </div>
+
+              <div id="admin-tournament-name-create-error" class="admin-form-error" role="alert"></div>
+
+              <button type="submit" id="btn-admin-create-tournament-name" class="admin-btn admin-btn-primary">
+                <span id="btn-create-tournament-name-label">Add Tournament Name</span>
+              </button>
+            </form>
+          </div>
+
+          <!-- Tournament Names Directory Card -->
+          <div class="admin-card">
+            <div class="admin-card-header">
+              <div>
+                <h2 class="admin-card-title">
+                  <span data-icon="matrix" data-icon-size="18" aria-hidden="true"></span>
+                  <span>Tournament Names Catalog</span>
+                </h2>
+                <p class="admin-card-subtitle">Active names appear in Tournament Setup. Archiving hides a name from new selection without altering existing lobbies.</p>
+              </div>
+              <span class="admin-count-pill"><span id="admin-tournament-names-count">0</span> Names</span>
+            </div>
+
+            <div class="admin-filter-row" style="display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap;">
+              <input type="search" id="admin-tournament-name-search" class="admin-input" placeholder="Search tournament names..." aria-label="Search tournament names" style="flex: 1; min-width: 180px;">
+              <select id="admin-tournament-name-status-filter" class="admin-select" aria-label="Filter tournament names by status" style="width: auto; min-width: 140px;">
+                <option value="all">All Statuses</option>
+                <option value="active">Active Only</option>
+                <option value="archived">Archived Only</option>
+              </select>
+            </div>
+
+            <div class="admin-table-wrap">
+              <table class="admin-table" aria-label="Tournament Names Catalog">
+                <thead>
+                  <tr>
+                    <th>Tournament Name</th>
+                    <th>Status</th>
+                    <th>Updated</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-tournament-names-tbody">
+                  <tr>
+                    <td colspan="4" class="admin-empty-cell">Loading tournament names...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: ROLES & PERMISSIONS REFERENCE -->
         <section id="admin-panel-roles" class="admin-card" role="tabpanel" aria-labelledby="tab-admin-roles" style="display: none;">
           <div class="admin-card-header">
             <div>
@@ -559,10 +644,58 @@
     </div>
   </div>
 
+  <!-- Edit Tournament Name Modal -->
+  <div id="admin-tournament-name-edit-modal-backdrop" class="admin-modal-backdrop" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="admin-tournament-name-edit-modal-title">
+    <div class="admin-modal-card is-compact">
+      <div class="admin-modal-header">
+        <h2 id="admin-tournament-name-edit-modal-title" class="admin-modal-title">Edit Tournament Name</h2>
+        <button type="button" id="btn-close-tournament-name-edit-modal" class="admin-icon-btn" aria-label="Close modal">
+          <span data-icon="close" data-icon-size="16" aria-hidden="true"></span>
+        </button>
+      </div>
+      <form id="admin-tournament-name-edit-form" class="admin-form" autocomplete="off" novalidate>
+        <input type="hidden" id="edit-tournament-name-id">
+        <div class="admin-field">
+          <label class="admin-label" for="edit-tournament-name-value">Tournament Name</label>
+          <input type="text" id="edit-tournament-name-value" class="admin-input" maxlength="120" required>
+          <p class="admin-field-hint">Updating a catalog name applies to the catalog only and does not overwrite saved lobby names.</p>
+        </div>
+        <div id="admin-tournament-name-edit-error" class="admin-form-error" role="alert"></div>
+        <div class="admin-modal-actions">
+          <button type="button" id="btn-cancel-edit-tournament-name" class="admin-btn">Cancel</button>
+          <button type="submit" id="btn-save-edit-tournament-name" class="admin-btn admin-btn-primary">
+            <span>Save Changes</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Archive / Restore Tournament Name Confirmation Modal -->
+  <div id="admin-tournament-name-confirm-modal-backdrop" class="admin-modal-backdrop" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="admin-tournament-name-confirm-modal-title">
+    <div class="admin-modal-card is-compact">
+      <div class="admin-modal-header">
+        <h2 id="admin-tournament-name-confirm-modal-title" class="admin-modal-title">Archive Tournament Name</h2>
+        <button type="button" id="btn-close-tournament-name-confirm-modal" class="admin-icon-btn" aria-label="Close modal">
+          <span data-icon="close" data-icon-size="16" aria-hidden="true"></span>
+        </button>
+      </div>
+      <p class="admin-delete-summary"><span id="confirm-tournament-name-verb">Archive</span> <strong id="confirm-target-tournament-name"></strong>?</p>
+      <p id="confirm-tournament-name-note" class="admin-delete-warning">Archived names are hidden from Tournament Setup selection, while existing lobbies keep their saved name.</p>
+      <div id="admin-tournament-name-confirm-error" class="admin-form-error" role="alert"></div>
+      <div class="admin-modal-actions">
+        <button type="button" id="btn-cancel-confirm-tournament-name" class="admin-btn">Cancel</button>
+        <button type="button" id="btn-confirm-tournament-name-action" class="admin-btn admin-btn-danger">
+          <span id="btn-confirm-tournament-name-label">Archive Name</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script src="assets/supabase.min.js"></script>
   <script src="assets/icons.js?v=1"></script>
   <script src="env.js?v=1"></script>
   <script src="auth.js?v=15"></script>
-  <script src="admin.js?v=3"></script>
+  <script src="admin.js?v=4"></script>
 </body>
 </html>

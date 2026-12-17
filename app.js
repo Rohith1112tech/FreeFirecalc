@@ -119,6 +119,9 @@ const setupScreen = document.getElementById("setup-screen");
 const tournamentScreen = document.getElementById("tournament-screen");
 
 const tournamentNameInput = document.getElementById("tournament-name");
+const tournamentNameSearchToggleBtn = document.getElementById("btn-toggle-tournament-search");
+const tournamentNameSearchWrap = document.getElementById("tournament-name-search-wrap");
+const tournamentNameSearchInput = document.getElementById("tournament-name-search");
 const totalMatchesInput = document.getElementById("total-matches");
 const matchChips = document.querySelectorAll(".chip-btn");
 
@@ -360,7 +363,7 @@ function switchLobby(newLobbyId) {
       showTournamentScreen();
     } else {
       showSetupScreen();
-      if (tournamentNameInput) tournamentNameInput.value = state.tournamentTitle;
+      syncTournamentNameSelector(state.tournamentTitle);
       if (totalMatchesInput) totalMatchesInput.value = state.totalMatches;
       renderTeamInputs();
       updateFilledCount();
@@ -717,6 +720,8 @@ function enforceLobbyReadOnlyState() {
   // Toggle setup & match input mutating elements cleanly without blocking view navigation
   const mutatingSetupIds = [
     "tournament-name",
+    "tournament-name-search",
+    "btn-toggle-tournament-search",
     "total-matches",
     "messy-slot-textarea",
     "btn-paste-sample-messy",
@@ -857,7 +862,7 @@ function startSupabaseRealtimeSync() {
           state.matches = [];
           initMatchesState();
           showSetupScreen();
-          if (tournamentNameInput) tournamentNameInput.value = state.tournamentTitle;
+          syncTournamentNameSelector(state.tournamentTitle);
           renderTeamInputs();
           updateFilledCount();
           enforceLobbyReadOnlyState();
@@ -909,8 +914,95 @@ function startSupabaseRealtimeSync() {
     }
   );
 
+  channel.on(
+    "postgres_changes",
+    { event: "*", schema: "public", table: "tournament_names" },
+    () => {
+      if (typeof loadTournamentNamesCatalog === "function") {
+        loadTournamentNamesCatalog(true);
+      }
+    }
+  );
+
   channel.subscribe();
   supabaseRealtimeChannel = channel;
+}
+
+let tournamentNamesCatalog = [];
+
+function syncTournamentNameSelector(selectedTitle = state.tournamentTitle, filterQuery = "") {
+  if (!tournamentNameInput) return;
+  const currentTitle = String(selectedTitle || "").trim();
+  const q = String(filterQuery || "").trim().toLowerCase();
+
+  const activeNames = tournamentNamesCatalog
+    .filter((item) => item && item.is_active !== false && String(item.name || "").trim().length > 0)
+    .map((item) => String(item.name).trim());
+
+  const filteredNames = q
+    ? activeNames.filter((name) => name.toLowerCase().includes(q))
+    : activeNames;
+
+  if (tournamentNameSearchToggleBtn) {
+    tournamentNameSearchToggleBtn.style.display = activeNames.length > 0 ? "inline-flex" : "none";
+  }
+
+  tournamentNameInput.innerHTML = "";
+
+  const placeholderOpt = document.createElement("option");
+  placeholderOpt.value = "";
+  placeholderOpt.textContent = "Select tournament name";
+  tournamentNameInput.appendChild(placeholderOpt);
+
+  const seenValues = new Set();
+  filteredNames.forEach((name) => {
+    if (seenValues.has(name)) return;
+    seenValues.add(name);
+    const opt = document.createElement("option");
+    opt.value = name;
+    opt.textContent = name;
+    tournamentNameInput.appendChild(opt);
+  });
+
+  // Preserve historical/archived/unlisted tournament names without modifying existing lobby data
+  if (currentTitle && !seenValues.has(currentTitle)) {
+    const legacyOpt = document.createElement("option");
+    legacyOpt.value = currentTitle;
+    legacyOpt.textContent = currentTitle;
+    tournamentNameInput.appendChild(legacyOpt);
+    seenValues.add(currentTitle);
+  }
+
+  tournamentNameInput.value = currentTitle || "";
+}
+
+async function loadTournamentNamesCatalog(forceRefresh = false) {
+  if (typeof JSEAuth === "undefined" || typeof JSEAuth.getSupabaseClient !== "function") {
+    syncTournamentNameSelector(state.tournamentTitle, tournamentNameSearchInput ? tournamentNameSearchInput.value : "");
+    return;
+  }
+  const sb = JSEAuth.getSupabaseClient();
+  if (!sb) {
+    syncTournamentNameSelector(state.tournamentTitle, tournamentNameSearchInput ? tournamentNameSearchInput.value : "");
+    return;
+  }
+  if (!forceRefresh && tournamentNamesCatalog.length > 0) {
+    syncTournamentNameSelector(state.tournamentTitle, tournamentNameSearchInput ? tournamentNameSearchInput.value : "");
+    return;
+  }
+  try {
+    const { data, error } = await sb
+      .from("tournament_names")
+      .select("id, name, is_active")
+      .eq("is_active", true)
+      .order("name", { ascending: true });
+    if (!error && Array.isArray(data)) {
+      tournamentNamesCatalog = data;
+    }
+  } catch (_) {}
+
+  // Update selector UI only; never mark lobby dirty or trigger DB writes
+  syncTournamentNameSelector(state.tournamentTitle, tournamentNameSearchInput ? tournamentNameSearchInput.value : "");
 }
 
 /** Load live lobbies + user assignments from Supabase and activate primary lobby. */
@@ -954,6 +1046,7 @@ async function applyLobbyAssignment() {
 
   updateLobbyTabPermissions();
   enforceLobbyReadOnlyState();
+  loadTournamentNamesCatalog(true);
   startSupabaseRealtimeSync();
 }
 
@@ -1909,14 +2002,44 @@ function bindEvents() {
     if (typeof updateSetupSummary === "function") updateSetupSummary();
   });
 
-  // Tournament title input
-  tournamentNameInput.addEventListener("input", (e) => {
-    state.tournamentTitle = e.target.value.trim();
-    if (typeof updateShellNavActiveState === "function") updateShellNavActiveState();
-    if (typeof renderSlotListRows === "function") renderSlotListRows();
-    if (typeof renderLuxuryLeaderboardPreview === "function") renderLuxuryLeaderboardPreview();
-    saveState();
-  });
+  // Tournament title dropdown & optional search filter
+  if (tournamentNameInput) {
+    tournamentNameInput.addEventListener("change", (e) => {
+      if (isHydratingState) return;
+      if (!canEditLobby(state.activeLobby)) {
+        syncTournamentNameSelector(state.tournamentTitle, tournamentNameSearchInput ? tournamentNameSearchInput.value : "");
+        return;
+      }
+      state.tournamentTitle = String(e.target.value || "").trim();
+      if (activeTournamentTitleEl) {
+        activeTournamentTitleEl.textContent = state.tournamentTitle ? state.tournamentTitle.toUpperCase() : "TOURNAMENT WORKSPACE";
+      }
+      if (typeof updateShellNavActiveState === "function") updateShellNavActiveState();
+      if (typeof renderSlotListRows === "function") renderSlotListRows();
+      if (typeof renderLuxuryLeaderboardPreview === "function") renderLuxuryLeaderboardPreview();
+      saveState();
+    });
+  }
+
+  if (tournamentNameSearchToggleBtn && tournamentNameSearchWrap) {
+    tournamentNameSearchToggleBtn.addEventListener("click", () => {
+      const isOpen = tournamentNameSearchWrap.style.display !== "none";
+      tournamentNameSearchWrap.style.display = isOpen ? "none" : "block";
+      tournamentNameSearchToggleBtn.setAttribute("aria-expanded", isOpen ? "false" : "true");
+      if (!isOpen && tournamentNameSearchInput) {
+        tournamentNameSearchInput.focus();
+      } else if (isOpen && tournamentNameSearchInput) {
+        tournamentNameSearchInput.value = "";
+        syncTournamentNameSelector(state.tournamentTitle, "");
+      }
+    });
+  }
+
+  if (tournamentNameSearchInput) {
+    tournamentNameSearchInput.addEventListener("input", () => {
+      syncTournamentNameSelector(state.tournamentTitle, tournamentNameSearchInput.value);
+    });
+  }
 
   // Autofill button (if present)
   if (btnQuickFill) {
@@ -2471,8 +2594,15 @@ function handleStartTournament() {
   try {
     state.totalMatches = matches;
 
-    const title = tournamentNameInput.value.trim();
-    state.tournamentTitle = title || "JACK SPARROW PAID SCRIMS";
+    const title = tournamentNameInput ? tournamentNameInput.value.trim() : String(state.tournamentTitle || "").trim();
+    if (!title) {
+      showError("Please select a tournament name.");
+      if (tournamentNameInput) tournamentNameInput.focus();
+      isStartingTournament = false;
+      if (btnStartTournament) btnStartTournament.disabled = false;
+      return;
+    }
+    state.tournamentTitle = title;
 
     // Collect registered teams (at least 1 team is required)
     const inputs = teamsInputContainer.querySelectorAll(".team-name-input");
@@ -6299,7 +6429,7 @@ function handleExecuteTournamentReset() {
     clearTransientLobbyInputs();
     updateProgressBadge();
 
-    if (tournamentNameInput) tournamentNameInput.value = state.tournamentTitle;
+    syncTournamentNameSelector(state.tournamentTitle);
     if (totalMatchesInput) totalMatchesInput.value = state.totalMatches;
 
     matchChips.forEach((chip) => {
@@ -6467,7 +6597,7 @@ function loadSavedState(targetLobbyId) {
     }
 
     // Sync setup inputs
-    if (tournamentNameInput) tournamentNameInput.value = state.tournamentTitle;
+    syncTournamentNameSelector(state.tournamentTitle);
     if (totalMatchesInput) totalMatchesInput.value = state.totalMatches;
 
     matchChips.forEach((chip) => {
@@ -7705,7 +7835,7 @@ function applyCloudPayloadToActiveState(targetLobby, sourceLabel = "Supabase") {
     } else {
       tournamentScreen.classList.remove("active");
       setupScreen.classList.add("active");
-      if (tournamentNameInput) tournamentNameInput.value = state.tournamentTitle;
+      syncTournamentNameSelector(state.tournamentTitle);
       if (totalMatchesInput) totalMatchesInput.value = state.totalMatches;
       renderTeamInputs();
       updateFilledCount();
@@ -8923,8 +9053,10 @@ function updateShellNavActiveState() {
   }
 
   const tourneyNameEl = document.getElementById("topbar-tournament-name");
-  if (tourneyNameEl && state && state.tournamentTitle) {
-    tourneyNameEl.textContent = state.tournamentTitle.toUpperCase();
+  if (tourneyNameEl && state) {
+    tourneyNameEl.textContent = state.tournamentTitle
+      ? state.tournamentTitle.toUpperCase()
+      : "TOURNAMENT WORKSPACE";
   }
 }
 

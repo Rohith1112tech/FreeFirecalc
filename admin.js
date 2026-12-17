@@ -34,9 +34,11 @@
   const sectionTitleEl = document.getElementById("admin-section-title");
   const navUsersBtn = document.getElementById("nav-admin-users");
   const navLobbiesBtn = document.getElementById("nav-admin-lobbies");
+  const navTournamentNamesBtn = document.getElementById("nav-admin-tournament-names");
   const navRolesBtn = document.getElementById("nav-admin-roles");
   const navUsersBadge = document.getElementById("nav-users-badge");
   const navLobbiesBadge = document.getElementById("nav-lobbies-badge");
+  const navTournamentNamesBadge = document.getElementById("nav-tournament-names-badge");
   const btnSidebarBack = document.getElementById("btn-sidebar-back");
   const btnSidebarLogout = document.getElementById("btn-sidebar-logout");
 
@@ -46,6 +48,7 @@
   const statTournamentAdmins = document.getElementById("stat-tournament-admins");
   const statScorekeepers = document.getElementById("stat-scorekeepers");
   const statTotalLobbies = document.getElementById("stat-total-lobbies");
+  const statTotalTournamentNames = document.getElementById("stat-total-tournament-names");
   const roleCountSuper = document.getElementById("role-count-super");
   const roleCountAdmin = document.getElementById("role-count-admin");
   const roleCountScorekeeper = document.getElementById("role-count-scorekeeper");
@@ -53,11 +56,14 @@
   // Workspace Section Tabs
   const tabUsersBtn = document.getElementById("tab-admin-users");
   const tabLobbiesBtn = document.getElementById("tab-admin-lobbies");
+  const tabTournamentNamesBtn = document.getElementById("tab-admin-tournament-names");
   const tabRolesBtn = document.getElementById("tab-admin-roles");
   const tabUsersBadge = document.getElementById("tab-users-badge");
   const tabLobbiesBadge = document.getElementById("tab-lobbies-badge");
+  const tabTournamentNamesBadge = document.getElementById("tab-tournament-names-badge");
   const panelUsers = document.getElementById("admin-panel-users");
   const panelLobbies = document.getElementById("admin-panel-lobbies");
+  const panelTournamentNames = document.getElementById("admin-panel-tournament-names");
   const panelRoles = document.getElementById("admin-panel-roles");
 
   // Panel 1: Users & Assignments
@@ -134,10 +140,44 @@
   const btnCloseDeleteLobby = document.getElementById("btn-close-lobby-delete-modal");
   const btnConfirmDeleteLobby = document.getElementById("btn-confirm-delete-lobby");
 
+  // Panel 3: Tournament Names Catalog
+  const tournamentNameCreateForm = document.getElementById("admin-tournament-name-create-form");
+  const newTournamentNameInput = document.getElementById("admin-new-tournament-name");
+  const tournamentNameCreateErrorBox = document.getElementById("admin-tournament-name-create-error");
+  const btnCreateTournamentNameSubmit = document.getElementById("btn-admin-create-tournament-name");
+  const tournamentNameSearchInput = document.getElementById("admin-tournament-name-search");
+  const tournamentNameStatusFilter = document.getElementById("admin-tournament-name-status-filter");
+  const tournamentNamesCountEl = document.getElementById("admin-tournament-names-count");
+  const tournamentNamesTbody = document.getElementById("admin-tournament-names-tbody");
+
+  // Edit Tournament Name Modal
+  const tournamentNameEditModalBackdrop = document.getElementById("admin-tournament-name-edit-modal-backdrop");
+  const tournamentNameEditForm = document.getElementById("admin-tournament-name-edit-form");
+  const editTournamentNameIdInput = document.getElementById("edit-tournament-name-id");
+  const editTournamentNameValueInput = document.getElementById("edit-tournament-name-value");
+  const tournamentNameEditErrorBox = document.getElementById("admin-tournament-name-edit-error");
+  const btnSaveEditTournamentName = document.getElementById("btn-save-edit-tournament-name");
+  const btnCancelEditTournamentName = document.getElementById("btn-cancel-edit-tournament-name");
+  const btnCloseEditTournamentName = document.getElementById("btn-close-tournament-name-edit-modal");
+
+  // Archive / Restore Tournament Name Confirmation Modal
+  const tournamentNameConfirmModalBackdrop = document.getElementById("admin-tournament-name-confirm-modal-backdrop");
+  const tournamentNameConfirmTitleEl = document.getElementById("admin-tournament-name-confirm-modal-title");
+  const confirmTournamentNameVerbEl = document.getElementById("confirm-tournament-name-verb");
+  const confirmTargetTournamentNameEl = document.getElementById("confirm-target-tournament-name");
+  const confirmTournamentNameNoteEl = document.getElementById("confirm-tournament-name-note");
+  const tournamentNameConfirmErrorBox = document.getElementById("admin-tournament-name-confirm-error");
+  const btnCancelConfirmTournamentName = document.getElementById("btn-cancel-confirm-tournament-name");
+  const btnCloseConfirmTournamentName = document.getElementById("btn-close-tournament-name-confirm-modal");
+  const btnConfirmTournamentNameAction = document.getElementById("btn-confirm-tournament-name-action");
+  const btnConfirmTournamentNameLabel = document.getElementById("btn-confirm-tournament-name-label");
+
   let allUsers = [];
   let allLobbies = [];
+  let allTournamentNames = [];
   let deleteTargetId = null;
   let deleteTargetLobbyId = null;
+  let confirmTournamentNameTarget = null;
   let lastTriggerButton = null;
   let statusBannerTimer = null;
   let isSubmittingCreate = false;
@@ -146,6 +186,9 @@
   let isSubmittingLobbyCreate = false;
   let isSubmittingLobbyEdit = false;
   let isSubmittingLobbyDelete = false;
+  let isSubmittingTournamentNameCreate = false;
+  let isSubmittingTournamentNameEdit = false;
+  let isSubmittingTournamentNameConfirm = false;
 
   function hydrateIcons(rootEl = document) {
     if (typeof JSEIcons === "undefined" || typeof JSEIcons.createSvg !== "function") return;
@@ -191,9 +234,12 @@
   }
 
   function switchAdminTab(tabName) {
-    const active = tabName === "lobbies" || tabName === "roles" ? tabName : "users";
+    const active = tabName === "lobbies" || tabName === "tournament-names" || tabName === "roles"
+      ? tabName
+      : "users";
     const isUsers = active === "users";
     const isLobbies = active === "lobbies";
+    const isTournamentNames = active === "tournament-names";
     const isRoles = active === "roles";
 
     if (tabUsersBtn) {
@@ -204,6 +250,10 @@
       tabLobbiesBtn.classList.toggle("active", isLobbies);
       tabLobbiesBtn.setAttribute("aria-selected", isLobbies ? "true" : "false");
     }
+    if (tabTournamentNamesBtn) {
+      tabTournamentNamesBtn.classList.toggle("active", isTournamentNames);
+      tabTournamentNamesBtn.setAttribute("aria-selected", isTournamentNames ? "true" : "false");
+    }
     if (tabRolesBtn) {
       tabRolesBtn.classList.toggle("active", isRoles);
       tabRolesBtn.setAttribute("aria-selected", isRoles ? "true" : "false");
@@ -211,18 +261,22 @@
 
     if (navUsersBtn) navUsersBtn.classList.toggle("active", isUsers);
     if (navLobbiesBtn) navLobbiesBtn.classList.toggle("active", isLobbies);
+    if (navTournamentNamesBtn) navTournamentNamesBtn.classList.toggle("active", isTournamentNames);
     if (navRolesBtn) navRolesBtn.classList.toggle("active", isRoles);
 
     if (panelUsers) panelUsers.style.display = isUsers ? "grid" : "none";
     if (panelLobbies) panelLobbies.style.display = isLobbies ? "grid" : "none";
+    if (panelTournamentNames) panelTournamentNames.style.display = isTournamentNames ? "grid" : "none";
     if (panelRoles) panelRoles.style.display = isRoles ? "block" : "none";
 
     if (sectionTitleEl) {
       sectionTitleEl.textContent = isLobbies
         ? "Lobbies & Access"
-        : isRoles
-          ? "Roles & Permissions"
-          : "Users & Assignments";
+        : isTournamentNames
+          ? "Tournament Names"
+          : isRoles
+            ? "Roles & Permissions"
+            : "Users & Assignments";
     }
     setMobileDrawerOpen(false);
   }
@@ -231,12 +285,14 @@
     const superCount = allUsers.filter((u) => u.role === "SUPER_ADMIN").length;
     const adminCount = allUsers.filter((u) => u.role === "TOURNAMENT_ADMIN").length;
     const scoreCount = allUsers.filter((u) => u.role === "SCOREKEEPER").length;
+    const activeNamesCount = allTournamentNames.filter((n) => n.is_active !== false).length;
 
     if (statTotalUsers) statTotalUsers.textContent = String(allUsers.length);
     if (statSuperAdmins) statSuperAdmins.textContent = String(superCount);
     if (statTournamentAdmins) statTournamentAdmins.textContent = String(adminCount);
     if (statScorekeepers) statScorekeepers.textContent = String(scoreCount);
     if (statTotalLobbies) statTotalLobbies.textContent = String(allLobbies.length);
+    if (statTotalTournamentNames) statTotalTournamentNames.textContent = String(activeNamesCount);
 
     if (roleCountSuper) roleCountSuper.textContent = String(superCount);
     if (roleCountAdmin) roleCountAdmin.textContent = String(adminCount);
@@ -244,6 +300,8 @@
 
     if (navUsersBadge) navUsersBadge.textContent = String(allUsers.length);
     if (navLobbiesBadge) navLobbiesBadge.textContent = String(allLobbies.length);
+    if (navTournamentNamesBadge) navTournamentNamesBadge.textContent = String(allTournamentNames.length);
+    if (tabTournamentNamesBadge) tabTournamentNamesBadge.textContent = String(allTournamentNames.length);
   }
 
   function formatTimestamp(isoString) {
@@ -639,6 +697,127 @@
     }
   }
 
+  function normalizeTournamentNameValue(raw) {
+    return String(raw || "").trim();
+  }
+
+  function normalizeTournamentNameKey(raw) {
+    return normalizeTournamentNameValue(raw).toLowerCase();
+  }
+
+  function renderTournamentNamesTable() {
+    if (!tournamentNamesTbody) return;
+    if (tournamentNamesCountEl) tournamentNamesCountEl.textContent = String(allTournamentNames.length);
+    if (tabTournamentNamesBadge) tabTournamentNamesBadge.textContent = String(allTournamentNames.length);
+    if (navTournamentNamesBadge) navTournamentNamesBadge.textContent = String(allTournamentNames.length);
+
+    const query = tournamentNameSearchInput ? tournamentNameSearchInput.value.trim().toLowerCase() : "";
+    const statusFilter = tournamentNameStatusFilter ? tournamentNameStatusFilter.value : "all";
+
+    const filtered = allTournamentNames.filter((item) => {
+      const isActive = item.is_active !== false;
+      if (statusFilter === "active" && !isActive) return false;
+      if (statusFilter === "archived" && isActive) return false;
+      if (query && !String(item.name || "").toLowerCase().includes(query)) return false;
+      return true;
+    });
+
+    tournamentNamesTbody.innerHTML = "";
+
+    if (filtered.length === 0) {
+      const emptyTr = document.createElement("tr");
+      const emptyTd = document.createElement("td");
+      emptyTd.colSpan = 4;
+      emptyTd.className = "admin-empty-cell";
+      emptyTd.textContent = allTournamentNames.length === 0
+        ? "No tournament names added yet."
+        : "No tournament names match your search or filter.";
+      emptyTr.appendChild(emptyTd);
+      tournamentNamesTbody.appendChild(emptyTr);
+      return;
+    }
+
+    filtered.forEach((item) => {
+      const isActive = item.is_active !== false;
+      const tr = document.createElement("tr");
+
+      // Tournament Name
+      const tdName = document.createElement("td");
+      const nameSpan = document.createElement("span");
+      nameSpan.className = "admin-user-name";
+      nameSpan.textContent = item.name;
+      tdName.appendChild(nameSpan);
+      tr.appendChild(tdName);
+
+      // Status
+      const tdStatus = document.createElement("td");
+      const statusBadge = document.createElement("span");
+      statusBadge.className = isActive ? "admin-role-badge role-admin" : "admin-role-badge role-scorekeeper";
+      statusBadge.textContent = isActive ? "Active" : "Archived";
+      tdStatus.appendChild(statusBadge);
+      tr.appendChild(tdStatus);
+
+      // Updated
+      const tdUpdated = document.createElement("td");
+      tdUpdated.textContent = formatTimestamp(item.updated_at || item.created_at);
+      tr.appendChild(tdUpdated);
+
+      // Actions
+      const tdActions = document.createElement("td");
+      const actionWrap = document.createElement("div");
+      actionWrap.className = "admin-table-actions";
+
+      const editBtn = document.createElement("button");
+      editBtn.type = "button";
+      editBtn.className = "admin-action-btn edit-btn";
+      editBtn.textContent = "Edit";
+      editBtn.addEventListener("click", () => openEditTournamentNameModal(item, editBtn));
+      actionWrap.appendChild(editBtn);
+
+      const toggleBtn = document.createElement("button");
+      toggleBtn.type = "button";
+      toggleBtn.className = isActive ? "admin-action-btn delete-btn" : "admin-action-btn";
+      toggleBtn.textContent = isActive ? "Archive" : "Restore";
+      toggleBtn.addEventListener("click", () => openConfirmTournamentNameModal(item, toggleBtn));
+      actionWrap.appendChild(toggleBtn);
+
+      tdActions.appendChild(actionWrap);
+      tr.appendChild(tdActions);
+      tournamentNamesTbody.appendChild(tr);
+    });
+  }
+
+  async function loadTournamentNames(silent = false) {
+    const sb = typeof JSEAuth !== "undefined" && typeof JSEAuth.getSupabaseClient === "function"
+      ? JSEAuth.getSupabaseClient()
+      : null;
+    if (!sb) return;
+
+    if (!silent && tournamentNamesTbody) {
+      tournamentNamesTbody.innerHTML = '<tr><td colspan="4" class="admin-empty-cell">Loading tournament names...</td></tr>';
+    }
+
+    const { data, error } = await sb
+      .from("tournament_names")
+      .select("id, name, is_active, created_at, updated_at")
+      .order("is_active", { ascending: false })
+      .order("name", { ascending: true });
+
+    if (error) {
+      if (tournamentNamesTbody && allTournamentNames.length === 0) {
+        tournamentNamesTbody.innerHTML = '<tr><td colspan="4" class="admin-empty-cell">Unable to load tournament names. Click Sync All.</td></tr>';
+      }
+      if (!silent) {
+        showStatusBanner(error.message || "Failed to load tournament names.", "error");
+      }
+      return;
+    }
+
+    allTournamentNames = Array.isArray(data) ? data : [];
+    updateOverviewStats();
+    renderTournamentNamesTable();
+  }
+
   async function loadAdminData(silent = false) {
     if (btnAdminRefresh) btnAdminRefresh.disabled = true;
     if (!silent && usersTbody) {
@@ -648,7 +827,10 @@
       lobbiesTbody.innerHTML = '<tr><td colspan="5" class="admin-empty-cell">Loading configured lobbies...</td></tr>';
     }
 
-    const res = await JSEAuth.adminManageUsers({ action: "list" });
+    const [res] = await Promise.all([
+      JSEAuth.adminManageUsers({ action: "list" }),
+      loadTournamentNames(silent)
+    ]);
     if (btnAdminRefresh) btnAdminRefresh.disabled = false;
 
     if (!res || !res.success) {
@@ -1082,6 +1264,242 @@
     window.location.href = "index.html";
   }
 
+  // =========================================================================
+  // TOURNAMENT NAMES CRUD HANDLERS (SUPER_ADMIN ONLY)
+  // =========================================================================
+  async function handleCreateTournamentNameSubmit(e) {
+    if (e && typeof e.preventDefault === "function") e.preventDefault();
+    if (isSubmittingTournamentNameCreate || !newTournamentNameInput) return;
+
+    const cleanName = normalizeTournamentNameValue(newTournamentNameInput.value);
+    const key = normalizeTournamentNameKey(cleanName);
+
+    if (tournamentNameCreateErrorBox) tournamentNameCreateErrorBox.textContent = "";
+
+    if (!cleanName || cleanName.length > 120) {
+      if (tournamentNameCreateErrorBox) {
+        tournamentNameCreateErrorBox.textContent = "Tournament name must be between 1 and 120 characters.";
+      }
+      newTournamentNameInput.focus();
+      return;
+    }
+
+    const duplicate = allTournamentNames.some((item) => normalizeTournamentNameKey(item.name) === key);
+    if (duplicate) {
+      if (tournamentNameCreateErrorBox) {
+        tournamentNameCreateErrorBox.textContent = "This tournament name already exists in the catalog.";
+      }
+      newTournamentNameInput.focus();
+      return;
+    }
+
+    const sb = JSEAuth.getSupabaseClient();
+    if (!sb) return;
+
+    isSubmittingTournamentNameCreate = true;
+    if (btnCreateTournamentNameSubmit) {
+      btnCreateTournamentNameSubmit.disabled = true;
+      const lbl = document.getElementById("btn-create-tournament-name-label");
+      if (lbl) lbl.textContent = "Adding...";
+    }
+
+    const { data, error } = await sb
+      .from("tournament_names")
+      .insert([{ name: cleanName, is_active: true }])
+      .select("id, name, is_active, created_at, updated_at")
+      .single();
+
+    isSubmittingTournamentNameCreate = false;
+    if (btnCreateTournamentNameSubmit) {
+      btnCreateTournamentNameSubmit.disabled = false;
+      const lbl = document.getElementById("btn-create-tournament-name-label");
+      if (lbl) lbl.textContent = "Add Tournament Name";
+    }
+
+    if (error) {
+      const msg = error.code === "23505"
+        ? "This tournament name already exists in the catalog."
+        : (error.message || "Could not add tournament name.");
+      if (tournamentNameCreateErrorBox) tournamentNameCreateErrorBox.textContent = msg;
+      return;
+    }
+
+    newTournamentNameInput.value = "";
+    showStatusBanner(`Tournament name "${data && data.name ? data.name : cleanName}" added.`, "success");
+    await loadTournamentNames(true);
+  }
+
+  function openEditTournamentNameModal(item, triggerBtn) {
+    if (!tournamentNameEditModalBackdrop || !item) return;
+    lastTriggerButton = triggerBtn || null;
+    if (editTournamentNameIdInput) editTournamentNameIdInput.value = item.id;
+    if (editTournamentNameValueInput) editTournamentNameValueInput.value = item.name || "";
+    if (tournamentNameEditErrorBox) tournamentNameEditErrorBox.textContent = "";
+    tournamentNameEditModalBackdrop.style.display = "flex";
+    if (editTournamentNameValueInput) {
+      editTournamentNameValueInput.focus();
+      editTournamentNameValueInput.select();
+    }
+  }
+
+  function closeEditTournamentNameModal() {
+    if (!tournamentNameEditModalBackdrop) return;
+    tournamentNameEditModalBackdrop.style.display = "none";
+    if (lastTriggerButton && typeof lastTriggerButton.focus === "function") {
+      lastTriggerButton.focus();
+    }
+  }
+
+  async function handleEditTournamentNameSubmit(e) {
+    if (e && typeof e.preventDefault === "function") e.preventDefault();
+    if (isSubmittingTournamentNameEdit) return;
+
+    const id = editTournamentNameIdInput ? editTournamentNameIdInput.value : "";
+    const cleanName = normalizeTournamentNameValue(editTournamentNameValueInput ? editTournamentNameValueInput.value : "");
+    const key = normalizeTournamentNameKey(cleanName);
+
+    if (tournamentNameEditErrorBox) tournamentNameEditErrorBox.textContent = "";
+
+    if (!cleanName || cleanName.length > 120) {
+      if (tournamentNameEditErrorBox) {
+        tournamentNameEditErrorBox.textContent = "Tournament name must be between 1 and 120 characters.";
+      }
+      if (editTournamentNameValueInput) editTournamentNameValueInput.focus();
+      return;
+    }
+
+    const duplicate = allTournamentNames.some(
+      (item) => item.id !== id && normalizeTournamentNameKey(item.name) === key
+    );
+    if (duplicate) {
+      if (tournamentNameEditErrorBox) {
+        tournamentNameEditErrorBox.textContent = "Another catalog entry already uses this tournament name.";
+      }
+      if (editTournamentNameValueInput) editTournamentNameValueInput.focus();
+      return;
+    }
+
+    const sb = JSEAuth.getSupabaseClient();
+    if (!sb) return;
+
+    isSubmittingTournamentNameEdit = true;
+    if (btnSaveEditTournamentName) {
+      btnSaveEditTournamentName.disabled = true;
+      btnSaveEditTournamentName.querySelector("span").textContent = "Saving...";
+    }
+
+    const { error } = await sb
+      .from("tournament_names")
+      .update({ name: cleanName })
+      .eq("id", id);
+
+    isSubmittingTournamentNameEdit = false;
+    if (btnSaveEditTournamentName) {
+      btnSaveEditTournamentName.disabled = false;
+      btnSaveEditTournamentName.querySelector("span").textContent = "Save Changes";
+    }
+
+    if (error) {
+      const msg = error.code === "23505"
+        ? "Another catalog entry already uses this tournament name."
+        : (error.message || "Failed to update tournament name.");
+      if (tournamentNameEditErrorBox) tournamentNameEditErrorBox.textContent = msg;
+      return;
+    }
+
+    closeEditTournamentNameModal();
+    showStatusBanner(`Tournament name updated to "${cleanName}".`, "success");
+    await loadTournamentNames(true);
+  }
+
+  function openConfirmTournamentNameModal(item, triggerBtn) {
+    if (!tournamentNameConfirmModalBackdrop || !item) return;
+    lastTriggerButton = triggerBtn || null;
+    confirmTournamentNameTarget = item;
+    const willArchive = item.is_active !== false;
+
+    if (tournamentNameConfirmTitleEl) {
+      tournamentNameConfirmTitleEl.textContent = willArchive ? "Archive Tournament Name" : "Restore Tournament Name";
+    }
+    if (confirmTournamentNameVerbEl) {
+      confirmTournamentNameVerbEl.textContent = willArchive ? "Archive" : "Restore";
+    }
+    if (confirmTargetTournamentNameEl) {
+      confirmTargetTournamentNameEl.textContent = item.name || "";
+    }
+    if (confirmTournamentNameNoteEl) {
+      confirmTournamentNameNoteEl.textContent = willArchive
+        ? "Archived names are hidden from Tournament Setup selection, while existing lobbies keep their saved name."
+        : "Restoring makes this tournament name available for selection in Tournament Setup again.";
+    }
+    if (btnConfirmTournamentNameAction) {
+      btnConfirmTournamentNameAction.className = willArchive
+        ? "admin-btn admin-btn-danger"
+        : "admin-btn admin-btn-primary";
+    }
+    if (btnConfirmTournamentNameLabel) {
+      btnConfirmTournamentNameLabel.textContent = willArchive ? "Archive Name" : "Restore Name";
+    }
+    if (tournamentNameConfirmErrorBox) tournamentNameConfirmErrorBox.textContent = "";
+
+    tournamentNameConfirmModalBackdrop.style.display = "flex";
+    if (btnCancelConfirmTournamentName) btnCancelConfirmTournamentName.focus();
+  }
+
+  function closeConfirmTournamentNameModal() {
+    if (!tournamentNameConfirmModalBackdrop) return;
+    tournamentNameConfirmModalBackdrop.style.display = "none";
+    confirmTournamentNameTarget = null;
+    if (lastTriggerButton && typeof lastTriggerButton.focus === "function") {
+      lastTriggerButton.focus();
+    }
+  }
+
+  async function handleConfirmTournamentNameAction() {
+    if (isSubmittingTournamentNameConfirm || !confirmTournamentNameTarget) return;
+    const sb = JSEAuth.getSupabaseClient();
+    if (!sb) return;
+
+    const nextActive = confirmTournamentNameTarget.is_active === false;
+    const targetName = confirmTournamentNameTarget.name;
+
+    if (tournamentNameConfirmErrorBox) tournamentNameConfirmErrorBox.textContent = "";
+    isSubmittingTournamentNameConfirm = true;
+    if (btnConfirmTournamentNameAction) {
+      btnConfirmTournamentNameAction.disabled = true;
+      if (btnConfirmTournamentNameLabel) {
+        btnConfirmTournamentNameLabel.textContent = nextActive ? "Restoring..." : "Archiving...";
+      }
+    }
+
+    const { error } = await sb
+      .from("tournament_names")
+      .update({ is_active: nextActive })
+      .eq("id", confirmTournamentNameTarget.id);
+
+    isSubmittingTournamentNameConfirm = false;
+    if (btnConfirmTournamentNameAction) {
+      btnConfirmTournamentNameAction.disabled = false;
+      if (btnConfirmTournamentNameLabel) {
+        btnConfirmTournamentNameLabel.textContent = nextActive ? "Restore Name" : "Archive Name";
+      }
+    }
+
+    if (error) {
+      if (tournamentNameConfirmErrorBox) {
+        tournamentNameConfirmErrorBox.textContent = error.message || "Failed to update tournament name status.";
+      }
+      return;
+    }
+
+    closeConfirmTournamentNameModal();
+    showStatusBanner(
+      `Tournament name "${targetName}" ${nextActive ? "restored" : "archived"}.`,
+      "success"
+    );
+    await loadTournamentNames(true);
+  }
+
   function initKeyboardSupport() {
     JSEAuth.bindEnterNavigation(createForm, {
       finishSelector: "#btn-admin-create-submit",
@@ -1097,6 +1515,14 @@
     });
     JSEAuth.bindEnterNavigation(lobbyEditForm, {
       finishSelector: "#btn-save-edit-lobby",
+      submitOnLastEnter: false
+    });
+    JSEAuth.bindEnterNavigation(tournamentNameCreateForm, {
+      finishSelector: "#btn-admin-create-tournament-name",
+      submitOnLastEnter: false
+    });
+    JSEAuth.bindEnterNavigation(tournamentNameEditForm, {
+      finishSelector: "#btn-save-edit-tournament-name",
       submitOnLastEnter: false
     });
 
@@ -1123,6 +1549,10 @@
           closeEditLobbyModal();
         } else if (lobbyDeleteModalBackdrop && lobbyDeleteModalBackdrop.style.display !== "none") {
           closeDeleteLobbyModal();
+        } else if (tournamentNameEditModalBackdrop && tournamentNameEditModalBackdrop.style.display !== "none") {
+          closeEditTournamentNameModal();
+        } else if (tournamentNameConfirmModalBackdrop && tournamentNameConfirmModalBackdrop.style.display !== "none") {
+          closeConfirmTournamentNameModal();
         }
         return;
       }
@@ -1141,13 +1571,21 @@
         }
         const tabStrip = activeEl && activeEl.closest ? activeEl.closest(".admin-section-tabs") : null;
         if (tabStrip && activeEl.classList.contains("admin-section-tab-btn")) {
-          const tabs = [tabUsersBtn, tabLobbiesBtn, tabRolesBtn].filter(Boolean);
+          const tabs = [tabUsersBtn, tabLobbiesBtn, tabTournamentNamesBtn, tabRolesBtn].filter(Boolean);
           const idx = tabs.indexOf(activeEl);
           if (idx !== -1 && tabs.length > 1) {
             e.preventDefault();
             const nextTab = tabs[(idx + (e.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length];
             nextTab.focus();
-            switchAdminTab(nextTab === tabLobbiesBtn ? "lobbies" : nextTab === tabRolesBtn ? "roles" : "users");
+            switchAdminTab(
+              nextTab === tabLobbiesBtn
+                ? "lobbies"
+                : nextTab === tabTournamentNamesBtn
+                  ? "tournament-names"
+                  : nextTab === tabRolesBtn
+                    ? "roles"
+                    : "users"
+            );
           }
         }
       }
@@ -1218,9 +1656,11 @@
 
     if (tabUsersBtn) tabUsersBtn.addEventListener("click", () => switchAdminTab("users"));
     if (tabLobbiesBtn) tabLobbiesBtn.addEventListener("click", () => switchAdminTab("lobbies"));
+    if (tabTournamentNamesBtn) tabTournamentNamesBtn.addEventListener("click", () => switchAdminTab("tournament-names"));
     if (tabRolesBtn) tabRolesBtn.addEventListener("click", () => switchAdminTab("roles"));
     if (navUsersBtn) navUsersBtn.addEventListener("click", () => switchAdminTab("users"));
     if (navLobbiesBtn) navLobbiesBtn.addEventListener("click", () => switchAdminTab("lobbies"));
+    if (navTournamentNamesBtn) navTournamentNamesBtn.addEventListener("click", () => switchAdminTab("tournament-names"));
     if (navRolesBtn) navRolesBtn.addEventListener("click", () => switchAdminTab("roles"));
 
     if (newRoleSelect) {
@@ -1275,6 +1715,44 @@
     if (lobbyDeleteModalBackdrop) {
       lobbyDeleteModalBackdrop.addEventListener("click", (e) => {
         if (e.target === lobbyDeleteModalBackdrop) closeDeleteLobbyModal();
+      });
+    }
+
+    if (tournamentNameCreateForm) {
+      tournamentNameCreateForm.addEventListener("submit", handleCreateTournamentNameSubmit);
+    }
+    if (tournamentNameSearchInput) {
+      tournamentNameSearchInput.addEventListener("input", renderTournamentNamesTable);
+    }
+    if (tournamentNameStatusFilter) {
+      tournamentNameStatusFilter.addEventListener("change", renderTournamentNamesTable);
+    }
+    if (tournamentNameEditForm) {
+      tournamentNameEditForm.addEventListener("submit", handleEditTournamentNameSubmit);
+    }
+    if (btnCancelEditTournamentName) {
+      btnCancelEditTournamentName.addEventListener("click", closeEditTournamentNameModal);
+    }
+    if (btnCloseEditTournamentName) {
+      btnCloseEditTournamentName.addEventListener("click", closeEditTournamentNameModal);
+    }
+    if (tournamentNameEditModalBackdrop) {
+      tournamentNameEditModalBackdrop.addEventListener("click", (e) => {
+        if (e.target === tournamentNameEditModalBackdrop) closeEditTournamentNameModal();
+      });
+    }
+    if (btnCancelConfirmTournamentName) {
+      btnCancelConfirmTournamentName.addEventListener("click", closeConfirmTournamentNameModal);
+    }
+    if (btnCloseConfirmTournamentName) {
+      btnCloseConfirmTournamentName.addEventListener("click", closeConfirmTournamentNameModal);
+    }
+    if (btnConfirmTournamentNameAction) {
+      btnConfirmTournamentNameAction.addEventListener("click", handleConfirmTournamentNameAction);
+    }
+    if (tournamentNameConfirmModalBackdrop) {
+      tournamentNameConfirmModalBackdrop.addEventListener("click", (e) => {
+        if (e.target === tournamentNameConfirmModalBackdrop) closeConfirmTournamentNameModal();
       });
     }
 

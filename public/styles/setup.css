@@ -237,6 +237,62 @@
   box-shadow: 0 0 0 3px rgba(201, 169, 110, 0.16);
 }
 
+#setup-screen .jse-tournament-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+#setup-screen .jse-inline-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ds-text-secondary, #909095);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+#setup-screen .jse-inline-filter-btn:hover,
+#setup-screen .jse-inline-filter-btn[aria-expanded="true"] {
+  color: var(--ds-accent, #c9a96e);
+  border-color: rgba(201, 169, 110, 0.28);
+  background-color: rgba(201, 169, 110, 0.08);
+}
+
+#setup-screen .jse-tournament-search-wrap {
+  margin-top: 6px;
+  margin-bottom: 8px;
+}
+
+#setup-screen .jse-tournament-search-input {
+  height: 36px;
+  font-size: 13px;
+}
+
+#setup-screen select.jse-tournament-select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 36px;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23909095' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px 16px;
+}
+
+#setup-screen select.jse-tournament-select:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
 #setup-screen .num-input {
   font-variant-numeric: tabular-nums;
   font-weight: 600;

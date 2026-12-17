@@ -430,9 +430,20 @@
               <div class="card-body">
                 <!-- Tournament Title -->
                 <div class="form-group">
-                  <label for="tournament-name">Tournament name</label>
-                  <div class="cyber-input-wrap">
-                    <input type="text" id="tournament-name" class="cyber-input" value="JACK SPARROW PAID SCRIMS - BATTLE 01" placeholder="Enter tournament title...">
+                  <div class="jse-tournament-label-row">
+                    <label for="tournament-name">Tournament name</label>
+                    <button type="button" id="btn-toggle-tournament-search" class="jse-inline-filter-btn" aria-expanded="false" aria-controls="tournament-name-search-wrap" title="Search tournament names" style="display: none;">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                      <span>Search</span>
+                    </button>
+                  </div>
+                  <div id="tournament-name-search-wrap" class="jse-tournament-search-wrap" style="display: none;">
+                    <input type="search" id="tournament-name-search" class="cyber-input jse-tournament-search-input" placeholder="Filter tournament names..." aria-label="Filter tournament names" autocomplete="off">
+                  </div>
+                  <div class="cyber-input-wrap jse-select-wrap">
+                    <select id="tournament-name" class="cyber-input jse-tournament-select" aria-label="Tournament name">
+                      <option value="">Select tournament name</option>
+                    </select>
                   </div>
                 </div>
 
