@@ -201,9 +201,13 @@ const reconcileHoldMigrationSql = fs.readFileSync(
 assert(lockRenewMigrationSql.includes("renew_admin_guard_lock"));
 assert(reconcileHoldMigrationSql.includes("admin_reconciliation_holds"));
 assert(reconcileHoldMigrationSql.includes("mark_admin_reconciliation_hold"));
+assert(reconcileHoldMigrationSql.includes("min_reconcile_after"));
 assert(reconcileHoldMigrationSql.includes("clear_admin_reconciliation_hold"));
 assert(edgeFn.includes("markUncertainHold"));
+assert(edgeFn.includes("clearHoldCleanFinish"));
+assert(edgeFn.includes("getActiveHoldStatus"));
 assert(edgeFn.includes("reconcileGuardHoldIfPresent"));
+assert(!/if \(action === "list"\) \{\s*await reconcileGuardHoldIfPresent/.test(edgeFn), "action=list must not auto-clear holds");
 assert(edgeFn.includes("423"));
 assert(edgeFn.includes("revalidateSuperAdminCaller"));
 assert(edgeFn.includes("countSuperAdmins"));
@@ -461,16 +465,25 @@ async function runLeaseRenewalAndExternalTimeoutTests() {
   assert.strictEqual(currentLock && currentLock.holder, "h5_new_owner", "Stale holder must not delete new owner's lock");
   currentLock = null;
 
-  // Case 5: Uncertain external mutation places reconciliation hold, blocking conflicting destructive ops (423) until reconciled
+  // Case 5: Write-ahead durable hold survives process crash/timeout, refuses early reconcile during cooldown, clears after cooldown
   let activeHold = null;
   const acquireWithHold = (name, holder, ttlMs) => {
     if (activeHold && activeHold.lockName === name) return false;
     return acquireLock(name, holder, ttlMs);
   };
-  activeHold = { lockName: "super_admin_mutation", reason: "504 timeout" };
-  assert.strictEqual(acquireWithHold("super_admin_mutation", "h6", 120), false, "Conflicting destructive op must be blocked while hold is active");
-  // Reconcile clears hold
-  activeHold = null;
+  const tryReconcile = (name, nowMs) => {
+    if (!activeHold || activeHold.lockName !== name) return true;
+    if (nowMs < activeHold.minReconcileAfter) return false;
+    activeHold = null;
+    return true;
+  };
+  const startedAt = Date.now();
+  // Write-ahead hold placed before external Auth call (survives sudden process crash)
+  activeHold = { lockName: "super_admin_mutation", reason: "In-flight delete", minReconcileAfter: startedAt + 45000 };
+  assert.strictEqual(acquireWithHold("super_admin_mutation", "h6", 120), false, "Conflicting destructive op must be blocked while write-ahead hold is active");
+  assert.strictEqual(tryReconcile("super_admin_mutation", startedAt + 10000), false, "Reconcile must refuse early clear before remote cooldown expires");
+  assert.strictEqual(acquireWithHold("super_admin_mutation", "h6", 120), false, "Conflicting op must remain blocked after rejected early reconcile");
+  assert.strictEqual(tryReconcile("super_admin_mutation", startedAt + 46000), true, "Reconcile clears hold after cooldown expires");
   assert.strictEqual(acquireWithHold("super_admin_mutation", "h6", 120), true, "Destructive op may proceed after reconciliation clears hold");
   releaseLock("super_admin_mutation", "h6");
 

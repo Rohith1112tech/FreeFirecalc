@@ -212,30 +212,57 @@ async function markUncertainHold(
   lockName: string,
   action: string,
   targetUserId: string | null,
-  reason: string
-): Promise<void> {
+  reason: string,
+  cooldownSeconds = 45
+): Promise<boolean> {
   try {
-    await supabaseAdmin.rpc("mark_admin_reconciliation_hold", {
+    const { error } = await supabaseAdmin.rpc("mark_admin_reconciliation_hold", {
       p_lock_name: lockName,
       p_action: action,
       p_target_user_id: targetUserId && UUID_REGEX.test(targetUserId) ? targetUserId : null,
-      p_reason: String(reason || "Uncertain external mutation").slice(0, 240),
+      p_reason: String(reason || "In-flight or uncertain external mutation").slice(0, 240),
+      p_cooldown_seconds: cooldownSeconds,
+    });
+    return !error;
+  } catch (_) {
+    return false;
+  }
+}
+
+async function clearHoldCleanFinish(supabaseAdmin: any, lockName: string): Promise<void> {
+  try {
+    await supabaseAdmin.rpc("clear_admin_reconciliation_hold", {
+      p_lock_name: lockName,
+      p_clean_finish: true,
     });
   } catch (_) {}
+}
+
+async function getActiveHoldStatus(supabaseAdmin: any, lockName: string) {
+  const { data } = await supabaseAdmin
+    .from("admin_reconciliation_holds")
+    .select("lock_name, action, target_user_id, reason, min_reconcile_after, created_at")
+    .eq("lock_name", lockName)
+    .maybeSingle();
+  return data || null;
 }
 
 async function reconcileGuardHoldIfPresent(
   supabaseAdmin: any,
   lockName: string
-): Promise<{ reconciled: boolean; activeHold: boolean; reason?: string }> {
-  const { data: hold, error: holdErr } = await supabaseAdmin
-    .from("admin_reconciliation_holds")
-    .select("lock_name, action, target_user_id, reason")
-    .eq("lock_name", lockName)
-    .maybeSingle();
-
-  if (holdErr || !hold) {
+): Promise<{ reconciled: boolean; activeHold: boolean; reason?: string; min_reconcile_after?: string }> {
+  const hold = await getActiveHoldStatus(supabaseAdmin, lockName);
+  if (!hold) {
     return { reconciled: false, activeHold: false };
+  }
+
+  if (hold.min_reconcile_after && Date.parse(hold.min_reconcile_after) > Date.now()) {
+    return {
+      reconciled: false,
+      activeHold: true,
+      min_reconcile_after: String(hold.min_reconcile_after),
+      reason: "Remote external Auth mutation cooldown has not elapsed yet; wait before reconciling.",
+    };
   }
 
   try {
@@ -245,13 +272,22 @@ async function reconcileGuardHoldIfPresent(
     }
     if (hold.target_user_id) {
       const { data: uData } = await supabaseAdmin.auth.admin.getUserById(String(hold.target_user_id));
-      if (!uData?.user) {
-        await supabaseAdmin.from("lobby_assignments").delete().eq("user_id", String(hold.target_user_id));
-      } else if (uData.user.app_metadata?.role === "SUPER_ADMIN") {
+      if (!uData?.user || uData.user.app_metadata?.role === "SUPER_ADMIN") {
         await supabaseAdmin.from("lobby_assignments").delete().eq("user_id", String(hold.target_user_id));
       }
     }
-    await supabaseAdmin.rpc("clear_admin_reconciliation_hold", { p_lock_name: lockName });
+    const { data: cleared, error: clrErr } = await supabaseAdmin.rpc("clear_admin_reconciliation_hold", {
+      p_lock_name: lockName,
+      p_clean_finish: false,
+    });
+    if (clrErr || cleared !== true) {
+      return {
+        reconciled: false,
+        activeHold: true,
+        min_reconcile_after: hold.min_reconcile_after ? String(hold.min_reconcile_after) : undefined,
+        reason: "Remote external Auth mutation cooldown has not elapsed yet.",
+      };
+    }
     return { reconciled: true, activeHold: false };
   } catch (err: any) {
     return {
@@ -532,7 +568,7 @@ Deno.serve(async (req: Request) => {
     // USER + LOBBY COMBINED LIST
     // =========================================================================
     if (action === "list") {
-      await reconcileGuardHoldIfPresent(supabaseAdmin, "super_admin_mutation");
+      const activeHold = await getActiveHoldStatus(supabaseAdmin, "super_admin_mutation");
       const [{ data: listData, error: listErr }, assignMaps] = await Promise.all([
         supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 200 }),
         fetchAssignmentMaps(supabaseAdmin),
@@ -565,7 +601,7 @@ Deno.serve(async (req: Request) => {
 
       const lobbies = await fetchLobbiesList(supabaseAdmin, assignMaps.byLobby, usernameById);
 
-      return jsonResponse({ success: true, users, lobbies });
+      return jsonResponse({ success: true, users, lobbies, reconciliation_hold: activeHold });
     }
 
     // =========================================================================
@@ -718,6 +754,24 @@ Deno.serve(async (req: Request) => {
           }
         }
 
+        const isGuardedDemotion = existingRole === "SUPER_ADMIN" && nextRole !== "SUPER_ADMIN";
+        if (isGuardedDemotion) {
+          const held = await markUncertainHold(
+            supabaseAdmin,
+            "super_admin_mutation",
+            "update",
+            userId,
+            "In-flight Super Admin demotion",
+            45
+          );
+          if (!held) {
+            return jsonResponse({
+              success: false,
+              error: "Unable to record durable write-ahead guard hold; aborting mutation safely.",
+            }, 503);
+          }
+        }
+
         const adminClient = lease
           ? createLeaseScopedAdminClient(supabaseUrl, serviceKey, lease.signal)
           : supabaseAdmin;
@@ -729,8 +783,8 @@ Deno.serve(async (req: Request) => {
           updatedData = res.data;
           updateErr = res.error;
         } catch (err: any) {
-          if (existingRole === "SUPER_ADMIN" && nextRole !== "SUPER_ADMIN") {
-            await markUncertainHold(supabaseAdmin, "super_admin_mutation", "update", userId, String(err?.message || "External update aborted or failed"));
+          if (isGuardedDemotion) {
+            await markUncertainHold(supabaseAdmin, "super_admin_mutation", "update", userId, String(err?.message || "External update aborted or failed"), 45);
           }
           if (lease?.signal.aborted) {
             return jsonResponse({
@@ -768,10 +822,17 @@ Deno.serve(async (req: Request) => {
             }, 504);
           }
           const status = /already registered|already exists|duplicate/i.test(msg) ? 409 : 400;
+          if (isGuardedDemotion) {
+            await clearHoldCleanFinish(supabaseAdmin, "super_admin_mutation");
+          }
           return jsonResponse({
             success: false,
             error: status === 409 ? `Username "${nextUsername}" is already in use.` : msg,
           }, status);
+        }
+
+        if (isGuardedDemotion) {
+          await clearHoldCleanFinish(supabaseAdmin, "super_admin_mutation");
         }
 
         if (nextRole === "SUPER_ADMIN") {
@@ -831,6 +892,22 @@ Deno.serve(async (req: Request) => {
             }, 409);
           }
         }
+        if (targetIsSuper) {
+          const held = await markUncertainHold(
+            supabaseAdmin,
+            "super_admin_mutation",
+            "delete",
+            userId,
+            "In-flight Super Admin deletion",
+            45
+          );
+          if (!held) {
+            return jsonResponse({
+              success: false,
+              error: "Unable to record durable write-ahead guard hold; aborting deletion safely.",
+            }, 503);
+          }
+        }
         const adminClient = lease
           ? createLeaseScopedAdminClient(supabaseUrl, serviceKey, lease.signal)
           : supabaseAdmin;
@@ -840,7 +917,7 @@ Deno.serve(async (req: Request) => {
           deleteErr = res.error;
         } catch (err: any) {
           if (targetIsSuper) {
-            await markUncertainHold(supabaseAdmin, "super_admin_mutation", "delete", userId, String(err?.message || "External delete aborted or failed"));
+            await markUncertainHold(supabaseAdmin, "super_admin_mutation", "delete", userId, String(err?.message || "External delete aborted or failed"), 45);
           }
           if (lease?.signal.aborted) {
             return jsonResponse({
@@ -876,7 +953,13 @@ Deno.serve(async (req: Request) => {
               error: "External authentication deletion timed out before lock expiry; conflicting mutations are blocked until reconciled.",
             }, 504);
           }
+          if (targetIsSuper) {
+            await clearHoldCleanFinish(supabaseAdmin, "super_admin_mutation");
+          }
           return jsonResponse({ success: false, error: msg }, 400);
+        }
+        if (targetIsSuper) {
+          await clearHoldCleanFinish(supabaseAdmin, "super_admin_mutation");
         }
         return jsonResponse({ success: true, deletedId: userId });
       };
