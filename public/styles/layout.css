@@ -315,6 +315,13 @@
   color: var(--ds-accent, #c9a96e);
 }
 
+.jse-nav-badge.is-complete,
+.jse-nav-item.active .jse-nav-badge.is-complete {
+  background-color: rgba(34, 197, 94, 0.14);
+  border-color: rgba(34, 197, 94, 0.45);
+  color: var(--ds-success, #22c55e);
+}
+
 /* ── Sidebar Management Footer ── */
 .jse-sidebar-footer {
   padding: 12px;

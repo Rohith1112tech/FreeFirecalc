@@ -1201,6 +1201,7 @@ document.addEventListener("DOMContentLoaded", () => {
     bindEvents();
     updateFilledCount();
     updateLobbyUI();
+    updateProgressBadge();
     handleOAuthCallbackFromUrl();
     checkOAuthStatusUI();
 
@@ -1885,6 +1886,7 @@ function bindEvents() {
       state.totalMatches = matches;
       clearError();
       saveState();
+      updateProgressBadge();
       if (typeof updateSetupSummary === "function") updateSetupSummary();
     });
   });
@@ -1903,6 +1905,7 @@ function bindEvents() {
     });
     clearError();
     saveState();
+    updateProgressBadge();
     if (typeof updateSetupSummary === "function") updateSetupSummary();
   });
 
@@ -2537,6 +2540,7 @@ function showSetupScreen() {
   if (typeof enforceLobbyReadOnlyState === "function") enforceLobbyReadOnlyState();
   if (typeof updateShellNavActiveState === "function") updateShellNavActiveState();
   if (typeof updateSetupSummary === "function") updateSetupSummary();
+  updateProgressBadge();
   focusActiveScreenPrimaryInput();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -2571,6 +2575,7 @@ function showTournamentScreen() {
   if (typeof enforceLobbyReadOnlyState === "function") enforceLobbyReadOnlyState();
   if (typeof updateShellNavActiveState === "function") updateShellNavActiveState();
   if (typeof updateSetupSummary === "function") updateSetupSummary();
+  updateProgressBadge();
   focusActiveScreenPrimaryInput();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -2659,8 +2664,8 @@ function renderMatchSelectors() {
 
   const subtitleEl = document.getElementById("scoring-match-subtitle");
   if (subtitleEl) {
-    const savedCount = Array.isArray(state.matches) ? state.matches.filter((m) => m && m.isSaved).length : 0;
-    subtitleEl.textContent = `Match ${state.selectedMatchIndex + 1} of ${state.totalMatches} · ${savedCount} / ${state.totalMatches} saved`;
+    const { totalMatches, savedMatches } = getMatchProgressMetrics();
+    subtitleEl.textContent = `Match ${state.selectedMatchIndex + 1} of ${totalMatches} · ${savedMatches} / ${totalMatches} saved`;
   }
 
   if (isAuto) {
@@ -4159,13 +4164,26 @@ function handleResetCurrentMatch() {
   }
 }
 
+function getMatchProgressMetrics(targetState = state) {
+  const rawTotal = targetState && parseInt(targetState.totalMatches, 10);
+  const totalMatches = Number.isFinite(rawTotal) && rawTotal >= 1 ? Math.min(20, rawTotal) : 3;
+  const matchesArr = targetState && Array.isArray(targetState.matches) ? targetState.matches : [];
+  const activeMatches = matchesArr.slice(0, totalMatches);
+  const savedMatches = activeMatches.filter((m) => m && m.isSaved).length;
+  const isAllSaved = totalMatches > 0 && savedMatches === totalMatches;
+  return { totalMatches, savedMatches, isAllSaved };
+}
+
 /**
  * Update Match Progress Badge
  */
 function updateProgressBadge() {
-  const total = state.totalMatches || 6;
-  const savedCount = state.matches.filter((m) => m && m.isSaved).length;
-  matchProgressBadge.textContent = `${savedCount} / ${total} SAVED`;
+  if (!matchProgressBadge) return;
+  const { totalMatches, savedMatches, isAllSaved } = getMatchProgressMetrics();
+  matchProgressBadge.textContent = `${savedMatches} / ${totalMatches} SAVED`;
+  if (matchProgressBadge.classList) {
+    matchProgressBadge.classList.toggle("is-complete", isAllSaved);
+  }
 }
 
 /**
@@ -4569,9 +4587,8 @@ function getActiveLobbyDisplayLabel() {
 function renderOverallStandingsUI(cumulativeStats) {
   if (typeof document === "undefined") return;
   const stats = Array.isArray(cumulativeStats) ? cumulativeStats : [];
-  const totalMatches = (state && state.totalMatches) || 3;
-  const savedMatches = Array.isArray(state && state.matches) ? state.matches.filter((m) => m && m.isSaved).length : 0;
-  const isFinalized = stats.length > 0 && savedMatches >= totalMatches;
+  const { totalMatches, savedMatches, isAllSaved } = getMatchProgressMetrics();
+  const isFinalized = stats.length > 0 && isAllSaved;
 
   const subtitleEl = document.getElementById("standings-subtitle");
   const matchesBadge = document.getElementById("standings-matches-badge");
@@ -4704,8 +4721,7 @@ function renderLuxuryLeaderboardPreview(cumulativeStats) {
   const canvas = document.getElementById("luxury-poster-canvas");
   if (!canvas) return;
 
-  const totalMatches = (state && state.totalMatches) || 3;
-  const savedMatches = Array.isArray(state && state.matches) ? state.matches.filter((m) => m && m.isSaved).length : 0;
+  const { totalMatches, savedMatches, isAllSaved } = getMatchProgressMetrics();
   const stats = Array.isArray(cumulativeStats) ? cumulativeStats : calculateCumulativeStats();
 
   JSELuxuryPosters.drawLeaderboardPoster(canvas, {
@@ -4716,7 +4732,7 @@ function renderLuxuryLeaderboardPreview(cumulativeStats) {
     tournamentTitle: state.tournamentTitle || "",
     completedMatches: savedMatches,
     totalMatches,
-    isFinalized: stats.length > 0 && savedMatches >= totalMatches,
+    isFinalized: stats.length > 0 && isAllSaved,
     standings: stats
   });
 }
@@ -5067,8 +5083,7 @@ async function handleExportResults(format = "png") {
     if (typeof JSELuxuryPosters !== "undefined" && JSELuxuryPosters.isLuxuryTheme(activeTheme)) {
       const exportCanvas = document.createElement("canvas");
       const stats = calculateCumulativeStats();
-      const totalMatches = (state && state.totalMatches) || 3;
-      const savedMatches = Array.isArray(state && state.matches) ? state.matches.filter((m) => m && m.isSaved).length : 0;
+      const { totalMatches, savedMatches, isAllSaved } = getMatchProgressMetrics();
       JSELuxuryPosters.drawLeaderboardPoster(exportCanvas, {
         themeId: activeTheme,
         aspectRatio: luxuryPosterAspect,
@@ -5077,7 +5092,7 @@ async function handleExportResults(format = "png") {
         tournamentTitle: state.tournamentTitle || "",
         completedMatches: savedMatches,
         totalMatches,
-        isFinalized: stats.length > 0 && savedMatches >= totalMatches,
+        isFinalized: stats.length > 0 && isAllSaved,
         standings: stats
       });
       const mime = ext === "png" ? "image/png" : "image/jpeg";
@@ -5984,8 +5999,10 @@ function updateSetupSummary(filledCountOverride) {
     typeof filledCountOverride === "number"
       ? filledCountOverride
       : (Array.isArray(state.teams) ? state.teams.filter((t) => String(t || "").trim()).length : 0);
-  const matches = parseInt((totalMatchesInput && totalMatchesInput.value) || state.totalMatches || 3, 10) || 3;
-  const savedMatches = Array.isArray(state.matches) ? state.matches.filter((m) => m && m.isSaved).length : 0;
+  const rawInputMatches = parseInt(totalMatchesInput && totalMatchesInput.value, 10);
+  const metrics = getMatchProgressMetrics();
+  const matches = Number.isFinite(rawInputMatches) && rawInputMatches >= 1 ? Math.min(20, rawInputMatches) : metrics.totalMatches;
+  const savedMatches = metrics.savedMatches;
 
   const statTeamsEl = document.getElementById("setup-stat-teams");
   const statMatchesEl = document.getElementById("setup-stat-matches");
@@ -6268,6 +6285,7 @@ function handleExecuteTournamentReset() {
     renderTeamInputs();
     updateFilledCount();
     clearTransientLobbyInputs();
+    updateProgressBadge();
 
     if (tournamentNameInput) tournamentNameInput.value = state.tournamentTitle;
     if (totalMatchesInput) totalMatchesInput.value = state.totalMatches;
@@ -7684,6 +7702,7 @@ function applyCloudPayloadToActiveState(targetLobby, sourceLabel = "Supabase") {
     updateLobbyUI();
     updateLobbyTabPermissions();
     enforceLobbyReadOnlyState();
+    updateProgressBadge();
     dirtyLobbies[targetLobby] = false;
   } finally {
     isHydratingState = false;
@@ -9104,6 +9123,8 @@ if (typeof module !== "undefined" && module.exports) {
     closeAuthModal,
     updateAuthUI,
     SLOT_LIST_THEMES,
+    getMatchProgressMetrics,
+    updateProgressBadge,
     setSlotListTheme,
     bindPlacementKeyboardSelection,
     extractPlacementDigit
