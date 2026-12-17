@@ -198,17 +198,23 @@ const reconcileHoldMigrationSql = fs.readFileSync(
   path.join(root, "supabase", "migrations", "20261217_phase8e_reconciliation_hold.sql"),
   "utf8"
 );
+const v201HoldMigrationSql = fs.readFileSync(
+  path.join(root, "supabase", "migrations", "20261217_v201_reconciliation_hold_token.sql"),
+  "utf8"
+);
 assert(lockRenewMigrationSql.includes("renew_admin_guard_lock"));
 assert(reconcileHoldMigrationSql.includes("admin_reconciliation_holds"));
 assert(reconcileHoldMigrationSql.includes("mark_admin_reconciliation_hold"));
 assert(reconcileHoldMigrationSql.includes("min_reconcile_after"));
-assert(reconcileHoldMigrationSql.includes("hold_token"));
-assert(reconcileHoldMigrationSql.includes("clear_admin_reconciliation_hold"));
+assert(v201HoldMigrationSql.includes("hold_token"));
+assert(v201HoldMigrationSql.includes("clear_admin_reconciliation_hold"));
 assert(edgeFn.includes("markUncertainHold"));
 assert(edgeFn.includes("clearHoldCleanFinish"));
 assert(edgeFn.includes("getActiveHoldStatus"));
 assert(edgeFn.includes("reconcileGuardHoldIfPresent"));
 assert(edgeFn.includes("confirm_reconciled === true"));
+assert(edgeFn.includes("terminalVerified"));
+assert(appJs.includes("lobbyEditEpoch"));
 assert(edgeFn.includes("[ADMIN_RECONCILE_AUDIT]"));
 assert(!/if \(action === "list"\) \{\s*await reconcileGuardHoldIfPresent/.test(edgeFn), "action=list must not auto-clear holds");
 assert(edgeFn.includes("423"));

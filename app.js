@@ -638,6 +638,7 @@ let dynamicEditableLobbies = null; // null = fallback/unloaded, ["*"] = all lobb
 let supabaseRealtimeChannel = null;
 const lastSupabaseSyncSentAt = {};
 const dirtyLobbies = {};
+const lobbyEditEpoch = {};
 let isHydratingState = false;
 
 /** Returns the list of lobby IDs the current user may EDIT. */
@@ -6056,6 +6057,7 @@ function saveState(options = {}) {
     localStorage.setItem("ff_active_lobby_id", activeLobbyId);
     if (markDirty) {
       dirtyLobbies[activeLobbyId] = true;
+      lobbyEditEpoch[activeLobbyId] = (lobbyEditEpoch[activeLobbyId] || 0) + 1;
     }
 
     flashAutoSaveIndicator();
@@ -8246,6 +8248,7 @@ async function autoSyncTournamentToDrive(options = {}) {
 
   try {
     const lobbyId = (options && options.lobbyId) || (typeof state !== "undefined" && state.activeLobby) || "lobby1";
+    const syncEpoch = lobbyEditEpoch[lobbyId] || 0;
     const lobbyInfo = LOBBY_CONFIGS[lobbyId] || { label: "LOBBY 1" };
     const lobbyPrefix = lobbyId.toUpperCase().replace(/\s+/g, "");
     const safeTitle = buildSafeDriveTitle(state.tournamentTitle);
@@ -8318,7 +8321,12 @@ async function autoSyncTournamentToDrive(options = {}) {
         }
         if (!sbWriteErr) {
           lastSupabaseSyncSentAt[lobbyId] = backupData.savedAt;
-          dirtyLobbies[lobbyId] = false;
+          if ((lobbyEditEpoch[lobbyId] || 0) === syncEpoch) {
+            dirtyLobbies[lobbyId] = false;
+          } else {
+            dirtyLobbies[lobbyId] = true;
+            pendingDriveAutoSync = true;
+          }
           const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
           if (autosaveStatusPill && autosaveText) {
             autosaveStatusPill.classList.remove("syncing-drive", "saving");
@@ -8452,6 +8460,7 @@ async function handleCloudDriveBackup() {
 
   try {
     const lobbyId = (options && options.lobbyId) || (typeof state !== "undefined" && state.activeLobby) || "lobby1";
+    const syncEpoch = lobbyEditEpoch[lobbyId] || 0;
     const lobbyInfo = LOBBY_CONFIGS[lobbyId] || { label: "LOBBY 1" };
     const lobbyPrefix = lobbyId.toUpperCase();
     const backupData = {

@@ -292,17 +292,28 @@ async function reconcileGuardHoldIfPresent(
       return { reconciled: false, activeHold: true, reason: "Zero Super Admins detected during reconciliation." };
     }
     let targetState = "not_applicable";
+    let terminalVerified = false;
     if (hold.target_user_id) {
       const { data: uData } = await supabaseAdmin.auth.admin.getUserById(String(hold.target_user_id));
       if (!uData?.user) {
         targetState = "deleted";
         await supabaseAdmin.from("lobby_assignments").delete().eq("user_id", String(hold.target_user_id));
+        terminalVerified = hold.action === "delete";
       } else if (uData.user.app_metadata?.role === "SUPER_ADMIN") {
         targetState = "still_super_admin";
         await supabaseAdmin.from("lobby_assignments").delete().eq("user_id", String(hold.target_user_id));
       } else {
         targetState = `role:${String(uData.user.app_metadata?.role || "unknown")}`;
+        terminalVerified = hold.action === "update";
       }
+    }
+    if (!terminalVerified) {
+      return {
+        reconciled: false,
+        activeHold: true,
+        min_reconcile_after: hold.min_reconcile_after ? String(hold.min_reconcile_after) : undefined,
+        reason: `Remote Auth mutation outcome (${targetState}) does not prove terminal completion for ${hold.action}; keeping Super Admin hold active.`,
+      };
     }
     const { data: cleared, error: clrErr } = await supabaseAdmin.rpc("clear_admin_reconciliation_hold", {
       p_lock_name: lockName,
