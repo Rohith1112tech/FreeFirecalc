@@ -194,7 +194,17 @@ const lockRenewMigrationSql = fs.readFileSync(
   path.join(root, "supabase", "migrations", "20261217_phase8e_lock_renewal.sql"),
   "utf8"
 );
+const reconcileHoldMigrationSql = fs.readFileSync(
+  path.join(root, "supabase", "migrations", "20261217_phase8e_reconciliation_hold.sql"),
+  "utf8"
+);
 assert(lockRenewMigrationSql.includes("renew_admin_guard_lock"));
+assert(reconcileHoldMigrationSql.includes("admin_reconciliation_holds"));
+assert(reconcileHoldMigrationSql.includes("mark_admin_reconciliation_hold"));
+assert(reconcileHoldMigrationSql.includes("clear_admin_reconciliation_hold"));
+assert(edgeFn.includes("markUncertainHold"));
+assert(edgeFn.includes("reconcileGuardHoldIfPresent"));
+assert(edgeFn.includes("423"));
 assert(edgeFn.includes("revalidateSuperAdminCaller"));
 assert(edgeFn.includes("countSuperAdmins"));
 console.log("✓ Phase 8B SQL concurrency migration & Edge Function lock wiring verified.");
@@ -451,7 +461,20 @@ async function runLeaseRenewalAndExternalTimeoutTests() {
   assert.strictEqual(currentLock && currentLock.holder, "h5_new_owner", "Stale holder must not delete new owner's lock");
   currentLock = null;
 
-  console.log("✓ Lease renewal, bounded external timeout, failure recovery & lost-lease abort tests passed.");
+  // Case 5: Uncertain external mutation places reconciliation hold, blocking conflicting destructive ops (423) until reconciled
+  let activeHold = null;
+  const acquireWithHold = (name, holder, ttlMs) => {
+    if (activeHold && activeHold.lockName === name) return false;
+    return acquireLock(name, holder, ttlMs);
+  };
+  activeHold = { lockName: "super_admin_mutation", reason: "504 timeout" };
+  assert.strictEqual(acquireWithHold("super_admin_mutation", "h6", 120), false, "Conflicting destructive op must be blocked while hold is active");
+  // Reconcile clears hold
+  activeHold = null;
+  assert.strictEqual(acquireWithHold("super_admin_mutation", "h6", 120), true, "Destructive op may proceed after reconciliation clears hold");
+  releaseLock("super_admin_mutation", "h6");
+
+  console.log("✓ Lease renewal, bounded external timeout, failure recovery, lost-lease abort & reconciliation hold tests passed.");
 }
 
 Promise.all([runConcurrencyTests(), runCorsTests(), runLogoutRoutingTest(), runLeaseRenewalAndExternalTimeoutTests()])
