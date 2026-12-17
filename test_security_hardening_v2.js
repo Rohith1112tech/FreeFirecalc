@@ -186,6 +186,15 @@ assert(migrationSql.includes("release_admin_guard_lock"));
 assert(migrationSql.includes("prevent_last_lobby_delete"));
 assert(edgeFn.includes("withDistributedGuardLock"));
 assert(edgeFn.includes("isGuardLockStillOwned"));
+assert(edgeFn.includes("renew_admin_guard_lock"));
+assert(edgeFn.includes("createLeaseScopedAdminClient"));
+assert(edgeFn.includes("EXTERNAL_MUTATION_TIMEOUT_MS"));
+assert(edgeFn.includes("LOCK_LEASE_LOST"));
+const lockRenewMigrationSql = fs.readFileSync(
+  path.join(root, "supabase", "migrations", "20261217_phase8e_lock_renewal.sql"),
+  "utf8"
+);
+assert(lockRenewMigrationSql.includes("renew_admin_guard_lock"));
 assert(edgeFn.includes("revalidateSuperAdminCaller"));
 assert(edgeFn.includes("countSuperAdmins"));
 console.log("✓ Phase 8B SQL concurrency migration & Edge Function lock wiring verified.");
@@ -330,7 +339,122 @@ function runVercelShareAndDriveTests() {
   console.log("✓ Staging fail-closed env, bounded LZString decompression & atomic CAS sync verified.");
 }
 
-Promise.all([runConcurrencyTests(), runCorsTests(), runLogoutRoutingTest()])
+async function runLeaseRenewalAndExternalTimeoutTests() {
+  // Simulate distributed guard lock + heartbeat renewal + bounded external AbortController timeout
+  let currentLock = null;
+  const acquireLock = (name, holder, ttlMs) => {
+    const now = Date.now();
+    if (currentLock && currentLock.name === name && currentLock.expiresAt > now) return false;
+    currentLock = { name, holder, expiresAt: now + ttlMs };
+    return true;
+  };
+  const renewLock = (name, holder, ttlMs) => {
+    const now = Date.now();
+    if (!currentLock || currentLock.name !== name || currentLock.holder !== holder || currentLock.expiresAt <= now) {
+      return false;
+    }
+    currentLock.expiresAt = now + ttlMs;
+    return true;
+  };
+  const releaseLock = (name, holder) => {
+    if (currentLock && currentLock.name === name && currentLock.holder === holder) {
+      currentLock = null;
+    }
+  };
+
+  async function runGuardedExternalMutation({ holder, ttlMs, renewMs, timeoutMs, externalFn }) {
+    if (!acquireLock("super_admin_mutation", holder, ttlMs)) return { status: 409, reason: "busy" };
+    const leaseCtrl = new AbortController();
+    const hb = setInterval(() => {
+      if (!renewLock("super_admin_mutation", holder, ttlMs)) {
+        leaseCtrl.abort(new Error("LOCK_LEASE_LOST"));
+      }
+    }, renewMs);
+    try {
+      const reqCtrl = new AbortController();
+      const onLease = () => reqCtrl.abort(leaseCtrl.signal.reason);
+      leaseCtrl.signal.addEventListener("abort", onLease, { once: true });
+      const timer = setTimeout(() => reqCtrl.abort(new Error("EXTERNAL_MUTATION_TIMEOUT")), timeoutMs);
+      try {
+        await externalFn(reqCtrl.signal);
+        return { status: 200 };
+      } catch (err) {
+        if (leaseCtrl.signal.aborted) return { status: 409, reason: "lease_lost" };
+        if (/EXTERNAL_MUTATION_TIMEOUT/.test(String(err?.message || err))) return { status: 504, reason: "timeout" };
+        return { status: 502, reason: "external_error" };
+      } finally {
+        clearTimeout(timer);
+        leaseCtrl.signal.removeEventListener("abort", onLease);
+      }
+    } finally {
+      clearInterval(hb);
+      releaseLock("super_admin_mutation", holder);
+    }
+  }
+
+  // Case 1: Slow external Auth call exceeding external timeout aborts BEFORE lock expiry and releases lock
+  let slowAborted = false;
+  const slowRes = await runGuardedExternalMutation({
+    holder: "h1",
+    ttlMs: 120,
+    renewMs: 40,
+    timeoutMs: 60,
+    externalFn: (signal) => new Promise((_, reject) => {
+      signal.addEventListener("abort", () => {
+        slowAborted = true;
+        reject(signal.reason);
+      }, { once: true });
+    })
+  });
+  assert.strictEqual(slowRes.status, 504);
+  assert(slowAborted, "Slow external operation must be aborted via AbortSignal before lock expiry");
+  assert.strictEqual(currentLock, null, "Lock must be released after timeout");
+
+  // Case 2: Failed external Auth call returns 502 and cleanly releases lock for next caller
+  const failRes = await runGuardedExternalMutation({
+    holder: "h2",
+    ttlMs: 120,
+    renewMs: 40,
+    timeoutMs: 80,
+    externalFn: async () => { throw new Error("Upstream 500"); }
+  });
+  assert.strictEqual(failRes.status, 502);
+  assert.strictEqual(currentLock, null, "Lock must be released after external failure");
+
+  // Case 3: Healthy operation exceeding initial TTL succeeds via heartbeat renewal and releases lock
+  const healthyRes = await runGuardedExternalMutation({
+    holder: "h3",
+    ttlMs: 90,
+    renewMs: 30,
+    timeoutMs: 160,
+    externalFn: (signal) => new Promise((resolve, reject) => {
+      if (signal.aborted) return reject(signal.reason);
+      setTimeout(() => (signal.aborted ? reject(signal.reason) : resolve()), 110);
+    })
+  });
+  assert.strictEqual(healthyRes.status, 200);
+  assert.strictEqual(currentLock, null, "Lock must be released after healthy renewed operation");
+
+  // Case 4: Lost lease during heartbeat aborts in-flight call (409) and does NOT release new owner's lock
+  const lostRes = await runGuardedExternalMutation({
+    holder: "h4",
+    ttlMs: 120,
+    renewMs: 25,
+    timeoutMs: 100,
+    externalFn: (signal) => new Promise((_, reject) => {
+      // Simulate another owner stealing the lock mid-flight
+      currentLock = { name: "super_admin_mutation", holder: "h5_new_owner", expiresAt: Date.now() + 5000 };
+      signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+    })
+  });
+  assert.strictEqual(lostRes.status, 409);
+  assert.strictEqual(currentLock && currentLock.holder, "h5_new_owner", "Stale holder must not delete new owner's lock");
+  currentLock = null;
+
+  console.log("✓ Lease renewal, bounded external timeout, failure recovery & lost-lease abort tests passed.");
+}
+
+Promise.all([runConcurrencyTests(), runCorsTests(), runLogoutRoutingTest(), runLeaseRenewalAndExternalTimeoutTests()])
   .then(() => {
     runVercelShareAndDriveTests();
     console.log("\nALL PHASE 8B SECURITY HARDENING TESTS PASSED!");

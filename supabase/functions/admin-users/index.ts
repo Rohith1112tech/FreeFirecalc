@@ -139,6 +139,59 @@ async function revalidateSuperAdminCaller(supabaseAdmin: any, callerId: string):
   return data.user.app_metadata?.role === "SUPER_ADMIN";
 }
 
+const LOCK_TTL_SECONDS = 30;
+const LOCK_RENEW_INTERVAL_MS = 10_000;
+const EXTERNAL_MUTATION_TIMEOUT_MS = 12_000;
+
+interface GuardLeaseContext {
+  verifyLease: () => Promise<boolean>;
+  signal: AbortSignal;
+}
+
+function createLeaseScopedAdminClient(
+  supabaseUrl: string,
+  serviceKey: string,
+  leaseSignal: AbortSignal,
+  timeoutMs = EXTERNAL_MUTATION_TIMEOUT_MS
+) {
+  return createClient(supabaseUrl, serviceKey, {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false,
+    },
+    global: {
+      fetch: (input: RequestInfo | URL, init?: RequestInit) => {
+        const reqController = new AbortController();
+        const onLeaseAbort = () => reqController.abort(leaseSignal.reason || new Error("LOCK_LEASE_LOST"));
+        const onInitAbort = () => reqController.abort(init?.signal?.reason || new Error("REQUEST_ABORTED"));
+
+        if (leaseSignal.aborted) {
+          onLeaseAbort();
+        } else {
+          leaseSignal.addEventListener("abort", onLeaseAbort, { once: true });
+        }
+        if (init?.signal) {
+          if (init.signal.aborted) {
+            onInitAbort();
+          } else {
+            init.signal.addEventListener("abort", onInitAbort, { once: true });
+          }
+        }
+
+        const timer = setTimeout(() => {
+          reqController.abort(new Error("EXTERNAL_MUTATION_TIMEOUT"));
+        }, timeoutMs);
+
+        return fetch(input, { ...init, signal: reqController.signal }).finally(() => {
+          clearTimeout(timer);
+          leaseSignal.removeEventListener("abort", onLeaseAbort);
+          if (init?.signal) init.signal.removeEventListener("abort", onInitAbort);
+        });
+      },
+    },
+  });
+}
+
 async function isGuardLockStillOwned(
   supabaseAdmin: any,
   lockName: string,
@@ -158,7 +211,7 @@ async function withDistributedGuardLock(
   supabaseAdmin: any,
   lockName: string,
   callerId: string,
-  fn: (verifyLease: () => Promise<boolean>) => Promise<Response>
+  fn: (lease: GuardLeaseContext) => Promise<Response>
 ): Promise<Response> {
   const holderToken = `${callerId}:${crypto.randomUUID()}`;
   let acquired = false;
@@ -166,7 +219,7 @@ async function withDistributedGuardLock(
     const { data, error } = await supabaseAdmin.rpc("acquire_admin_guard_lock", {
       p_lock_name: lockName,
       p_holder_token: holderToken,
-      p_ttl_seconds: 30,
+      p_ttl_seconds: LOCK_TTL_SECONDS,
     });
     if (error) {
       return jsonResponse({ success: false, error: "Concurrency guard lock unavailable." }, 503);
@@ -185,7 +238,22 @@ async function withDistributedGuardLock(
     }, 409);
   }
 
+  const leaseController = new AbortController();
   const verifyLease = () => isGuardLockStillOwned(supabaseAdmin, lockName, holderToken);
+  const heartbeatTimer = setInterval(async () => {
+    try {
+      const { data: renewed, error: renewErr } = await supabaseAdmin.rpc("renew_admin_guard_lock", {
+        p_lock_name: lockName,
+        p_holder_token: holderToken,
+        p_ttl_seconds: LOCK_TTL_SECONDS,
+      });
+      if (renewErr || renewed !== true) {
+        leaseController.abort(new Error("LOCK_LEASE_LOST"));
+      }
+    } catch (_) {
+      leaseController.abort(new Error("LOCK_LEASE_LOST"));
+    }
+  }, LOCK_RENEW_INTERVAL_MS);
 
   try {
     const stillSuper = await revalidateSuperAdminCaller(supabaseAdmin, callerId);
@@ -195,8 +263,9 @@ async function withDistributedGuardLock(
         error: "Caller Super Admin privileges are no longer active.",
       }, 403);
     }
-    return await fn(verifyLease);
+    return await fn({ verifyLease, signal: leaseController.signal });
   } finally {
+    clearInterval(heartbeatTimer);
     try {
       await supabaseAdmin.rpc("release_admin_guard_lock", {
         p_lock_name: lockName,
@@ -557,7 +626,7 @@ Deno.serve(async (req: Request) => {
         updateAttrs.password = nextPassword;
       }
 
-      const performUpdate = async (verifyLease?: () => Promise<boolean>) => {
+      const performUpdate = async (lease?: GuardLeaseContext) => {
         if (existingRole === "SUPER_ADMIN" && nextRole !== "SUPER_ADMIN") {
           const superCount = await countSuperAdmins(supabaseAdmin);
           if (superCount <= 1) {
@@ -566,7 +635,7 @@ Deno.serve(async (req: Request) => {
               error: "Cannot demote the last remaining Super Admin account.",
             }, 400);
           }
-          if (verifyLease && !(await verifyLease())) {
+          if (lease && !(await lease.verifyLease())) {
             return jsonResponse({
               success: false,
               error: "Administrative lock lease expired before mutation; please retry.",
@@ -574,13 +643,46 @@ Deno.serve(async (req: Request) => {
           }
         }
 
-        const { data: updatedData, error: updateErr } = await supabaseAdmin.auth.admin.updateUserById(
-          userId,
-          updateAttrs
-        );
+        const adminClient = lease
+          ? createLeaseScopedAdminClient(supabaseUrl, serviceKey, lease.signal)
+          : supabaseAdmin;
+
+        let updatedData: any = null;
+        let updateErr: any = null;
+        try {
+          const res = await adminClient.auth.admin.updateUserById(userId, updateAttrs);
+          updatedData = res.data;
+          updateErr = res.error;
+        } catch (err: any) {
+          if (lease?.signal.aborted) {
+            return jsonResponse({
+              success: false,
+              error: "Administrative lock lease was lost during mutation; operation aborted.",
+            }, 409);
+          }
+          if (err?.name === "AbortError" || /EXTERNAL_MUTATION_TIMEOUT/i.test(String(err?.message || err))) {
+            return jsonResponse({
+              success: false,
+              error: "External authentication update timed out before lock expiry; please retry.",
+            }, 504);
+          }
+          return jsonResponse({ success: false, error: "External authentication service failed." }, 502);
+        }
 
         if (updateErr || !updatedData?.user) {
+          if (lease?.signal.aborted) {
+            return jsonResponse({
+              success: false,
+              error: "Administrative lock lease was lost during mutation; operation aborted.",
+            }, 409);
+          }
           const msg = updateErr?.message || "Failed to update user.";
+          if (/AbortError|EXTERNAL_MUTATION_TIMEOUT/i.test(msg)) {
+            return jsonResponse({
+              success: false,
+              error: "External authentication update timed out before lock expiry; please retry.",
+            }, 504);
+          }
           const status = /already registered|already exists|duplicate/i.test(msg) ? 409 : 400;
           return jsonResponse({
             success: false,
@@ -603,7 +705,7 @@ Deno.serve(async (req: Request) => {
       };
 
       if (existingRole === "SUPER_ADMIN" && nextRole !== "SUPER_ADMIN") {
-        return await withDistributedGuardLock(supabaseAdmin, "super_admin_mutation", caller.id, (verifyLease) => performUpdate(verifyLease));
+        return await withDistributedGuardLock(supabaseAdmin, "super_admin_mutation", caller.id, (lease) => performUpdate(lease));
       }
       return await performUpdate();
     }
@@ -629,7 +731,7 @@ Deno.serve(async (req: Request) => {
       }
       const targetIsSuper = targetData.user.app_metadata?.role === "SUPER_ADMIN";
 
-      const performDelete = async (verifyLease?: () => Promise<boolean>) => {
+      const performDelete = async (lease?: GuardLeaseContext) => {
         if (targetIsSuper) {
           const superCount = await countSuperAdmins(supabaseAdmin);
           if (superCount <= 1) {
@@ -638,22 +740,56 @@ Deno.serve(async (req: Request) => {
               error: "Cannot delete the last remaining Super Admin account.",
             }, 400);
           }
-          if (verifyLease && !(await verifyLease())) {
+          if (lease && !(await lease.verifyLease())) {
             return jsonResponse({
               success: false,
               error: "Administrative lock lease expired before deletion; please retry.",
             }, 409);
           }
         }
-        const { error: deleteErr } = await supabaseAdmin.auth.admin.deleteUser(userId);
+        const adminClient = lease
+          ? createLeaseScopedAdminClient(supabaseUrl, serviceKey, lease.signal)
+          : supabaseAdmin;
+        let deleteErr: any = null;
+        try {
+          const res = await adminClient.auth.admin.deleteUser(userId);
+          deleteErr = res.error;
+        } catch (err: any) {
+          if (lease?.signal.aborted) {
+            return jsonResponse({
+              success: false,
+              error: "Administrative lock lease was lost during deletion; operation aborted.",
+            }, 409);
+          }
+          if (err?.name === "AbortError" || /EXTERNAL_MUTATION_TIMEOUT/i.test(String(err?.message || err))) {
+            return jsonResponse({
+              success: false,
+              error: "External authentication deletion timed out before lock expiry; please retry.",
+            }, 504);
+          }
+          return jsonResponse({ success: false, error: "External authentication service failed." }, 502);
+        }
         if (deleteErr) {
-          return jsonResponse({ success: false, error: deleteErr.message || "Failed to delete user." }, 400);
+          if (lease?.signal.aborted) {
+            return jsonResponse({
+              success: false,
+              error: "Administrative lock lease was lost during deletion; operation aborted.",
+            }, 409);
+          }
+          const msg = deleteErr.message || "Failed to delete user.";
+          if (/AbortError|EXTERNAL_MUTATION_TIMEOUT/i.test(msg)) {
+            return jsonResponse({
+              success: false,
+              error: "External authentication deletion timed out before lock expiry; please retry.",
+            }, 504);
+          }
+          return jsonResponse({ success: false, error: msg }, 400);
         }
         return jsonResponse({ success: true, deletedId: userId });
       };
 
       if (targetIsSuper) {
-        return await withDistributedGuardLock(supabaseAdmin, "super_admin_mutation", caller.id, (verifyLease) => performDelete(verifyLease));
+        return await withDistributedGuardLock(supabaseAdmin, "super_admin_mutation", caller.id, (lease) => performDelete(lease));
       }
       return await performDelete();
     }
@@ -848,7 +984,7 @@ Deno.serve(async (req: Request) => {
         return jsonResponse({ success: false, error: "Valid lobby_id is required." }, 400);
       }
 
-      return await withDistributedGuardLock(supabaseAdmin, "lobby_delete_mutation", caller.id, async (verifyLease) => {
+      return await withDistributedGuardLock(supabaseAdmin, "lobby_delete_mutation", caller.id, async (lease) => {
         const { count, error: countErr } = await supabaseAdmin
           .from("lobbies")
           .select("id", { count: "exact", head: true });
@@ -862,19 +998,26 @@ Deno.serve(async (req: Request) => {
             error: "Cannot delete the last remaining lobby. At least 1 lobby is required.",
           }, 400);
         }
-        if (!(await verifyLease())) {
+        if (!(await lease.verifyLease())) {
           return jsonResponse({
             success: false,
             error: "Lobby lock lease expired before deletion; please retry.",
           }, 409);
         }
 
-        const { error: delErr } = await supabaseAdmin
+        const scopedAdmin = createLeaseScopedAdminClient(supabaseUrl, serviceKey, lease.signal);
+        const { error: delErr } = await scopedAdmin
           .from("lobbies")
           .delete()
           .eq("id", lobbyId);
 
         if (delErr) {
+          if (lease.signal.aborted) {
+            return jsonResponse({
+              success: false,
+              error: "Lobby lock lease was lost during deletion; please retry.",
+            }, 409);
+          }
           return jsonResponse({ success: false, error: delErr.message || "Failed to delete lobby." }, 400);
         }
 
