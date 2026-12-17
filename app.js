@@ -784,6 +784,9 @@ function stopSupabaseRealtimeSync() {
 
 /** Subscribe to real-time updates for lobbies, assignments, and live lobby states. */
 function startSupabaseRealtimeSync() {
+  if (typeof closeMobileDrawer === "function") {
+    closeMobileDrawer();
+  }
   stopSupabaseRealtimeSync();
   const sb = typeof JSEAuth !== "undefined" && typeof JSEAuth.getSupabaseClient === "function"
     ? JSEAuth.getSupabaseClient()
@@ -1265,6 +1268,9 @@ async function handleGateLoginSubmit(e) {
 }
 
 async function handleGateLogout() {
+  if (typeof closeMobileDrawer === "function") {
+    closeMobileDrawer();
+  }
   stopSupabaseRealtimeSync();
   dynamicEditableLobbies = null;
   if (typeof JSEAuth !== "undefined" && typeof JSEAuth.logout === "function") {
@@ -1316,7 +1322,10 @@ function bindAuthLifecycleListeners() {
     JSEAuth.onAuthStateChange((nextState) => {
       if (state.isSharedView) return;
       if (nextState === JSEAuth.AUTH_STATES.UNAUTHENTICATED && isGateUnlocked) {
-        stopSupabaseRealtimeSync();
+        if (typeof closeMobileDrawer === "function") {
+    closeMobileDrawer();
+  }
+  stopSupabaseRealtimeSync();
         dynamicEditableLobbies = null;
         showLoginStage();
       }
@@ -1329,7 +1338,10 @@ function bindAuthLifecycleListeners() {
       if (typeof JSEAuth !== "undefined" && typeof JSEAuth.checkSession === "function") {
         const activeUser = await JSEAuth.checkSession({ force: true });
         if (!activeUser || !activeUser.username) {
-          stopSupabaseRealtimeSync();
+          if (typeof closeMobileDrawer === "function") {
+    closeMobileDrawer();
+  }
+  stopSupabaseRealtimeSync();
           showLoginStage();
         }
       }
@@ -5263,6 +5275,72 @@ function renderMatrixTable() {
     tr.innerHTML = rowHtml;
     matrixBodyRows.appendChild(tr);
   });
+
+  // 3. Build Mobile Expandable Team Breakdown Cards (Zero Horizontal Scroll <= 767px)
+  const mobileCardsWrap = document.getElementById("matrix-mobile-cards");
+  if (mobileCardsWrap) {
+    mobileCardsWrap.innerHTML = "";
+    cumulativeStats.forEach((teamStat, idx) => {
+      const rank = idx + 1;
+      const card = document.createElement("details");
+      card.className = "jse-matrix-mobile-card";
+      if (idx === 0) card.open = true;
+
+      let matchesHtml = "";
+      for (let m = 0; m < totalMatches; m++) {
+        const ms = teamStat.matchBreakdown[m];
+        const isSaved = state.matches[m] && state.matches[m].isSaved;
+        const editHtml = isSaved
+          ? `<button type="button" class="matrix-edit-link" data-match-index="${m}">Edit</button>`
+          : "";
+        if (ms && ms.isPlayed) {
+          matchesHtml += `
+            <div class="jse-matrix-match-chip">
+              <div class="jse-matrix-match-chip-head"><span>M${m + 1}</span>${editHtml}</div>
+              <div class="jse-matrix-match-chip-pts">${ms.totalPoints} pts</div>
+              <div class="jse-matrix-match-chip-meta">#${ms.placement} · ${ms.kills}k${ms.minus > 0 ? ` · -${ms.minus}` : ""}</div>
+            </div>
+          `;
+        } else {
+          matchesHtml += `
+            <div class="jse-matrix-match-chip" style="opacity: 0.55;">
+              <div class="jse-matrix-match-chip-head"><span>M${m + 1}</span></div>
+              <div class="jse-matrix-match-chip-pts">—</div>
+              <div class="jse-matrix-match-chip-meta">Not played</div>
+            </div>
+          `;
+        }
+      }
+
+      card.innerHTML = `
+        <summary class="jse-matrix-mobile-summary">
+          <span class="jse-matrix-mobile-rank">#${String(rank).padStart(2, "0")}</span>
+          <div class="jse-matrix-mobile-team-wrap">
+            <div class="jse-matrix-mobile-team">${escapeHtml(teamStat.teamName)}</div>
+            <div class="jse-matrix-mobile-sub">Pos ${teamStat.placementPoints} · Elim ${teamStat.eliminationPoints}${teamStat.minusPoints > 0 ? ` · Pen -${teamStat.minusPoints}` : ""}</div>
+          </div>
+          <span class="jse-matrix-mobile-total">${teamStat.totalPoints} pts</span>
+        </summary>
+        <div class="jse-matrix-mobile-body">
+          <div class="jse-matrix-mobile-matches">${matchesHtml}</div>
+        </div>
+      `;
+
+      card.querySelectorAll(".matrix-edit-link").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const mIdx = parseInt(btn.getAttribute("data-match-index"), 10);
+          if (!isNaN(mIdx)) {
+            selectMatch(mIdx);
+            switchSubView("view-match-input");
+          }
+        });
+      });
+
+      mobileCardsWrap.appendChild(card);
+    });
+  }
 }
 
 /**
@@ -9092,15 +9170,28 @@ async function handleCloudDrivePosterExport(format = "jpg") {
 // ─────────────────────────────────────────────────────────────────────────────
 const SIDEBAR_COLLAPSED_STORAGE_KEY = "jse_sidebar_collapsed_v1";
 
+let drawerSavedScrollY = 0;
+
 function closeMobileDrawer() {
   if (typeof document === "undefined") return;
   const appShell = document.getElementById("app-shell");
   const backdrop = document.getElementById("jse-sidebar-backdrop");
   const mobileBtn = document.getElementById("btn-mobile-menu");
+  const wasLocked = document.body && document.body.classList && document.body.classList.contains("drawer-scroll-locked");
   if (appShell && appShell.classList) appShell.classList.remove("mobile-drawer-open");
   if (backdrop && backdrop.classList) backdrop.classList.remove("open");
   if (mobileBtn) mobileBtn.setAttribute("aria-expanded", "false");
-  if (document.body && document.body.classList) document.body.classList.remove("drawer-scroll-locked");
+  if (document.body && document.body.classList) {
+    document.body.classList.remove("drawer-scroll-locked");
+    document.body.style.position = "";
+    document.body.style.top = "";
+    document.body.style.left = "";
+    document.body.style.right = "";
+    document.body.style.width = "";
+  }
+  if (wasLocked && typeof window !== "undefined" && typeof window.scrollTo === "function") {
+    window.scrollTo(0, drawerSavedScrollY || 0);
+  }
 }
 
 function openMobileDrawer() {
@@ -9108,10 +9199,21 @@ function openMobileDrawer() {
   const appShell = document.getElementById("app-shell");
   const backdrop = document.getElementById("jse-sidebar-backdrop");
   const mobileBtn = document.getElementById("btn-mobile-menu");
+  const alreadyOpen = appShell && appShell.classList && appShell.classList.contains("mobile-drawer-open");
+  if (!alreadyOpen && typeof window !== "undefined") {
+    drawerSavedScrollY = window.scrollY || (document.documentElement ? document.documentElement.scrollTop : 0) || 0;
+  }
   if (appShell && appShell.classList) appShell.classList.add("mobile-drawer-open");
   if (backdrop && backdrop.classList) backdrop.classList.add("open");
   if (mobileBtn) mobileBtn.setAttribute("aria-expanded", "true");
-  if (document.body && document.body.classList) document.body.classList.add("drawer-scroll-locked");
+  if (document.body && document.body.classList) {
+    document.body.classList.add("drawer-scroll-locked");
+    document.body.style.position = "fixed";
+    document.body.style.top = `-${drawerSavedScrollY}px`;
+    document.body.style.left = "0";
+    document.body.style.right = "0";
+    document.body.style.width = "100%";
+  }
 }
 
 function updateShellNavActiveState() {
@@ -9316,8 +9418,13 @@ function initShellControls() {
     }
   });
 
-  // Online / Offline listener for accurate sync status
+  // Online / Offline & Resize listeners
   if (typeof window !== "undefined") {
+    window.addEventListener("resize", () => {
+      if (window.innerWidth > 1024 && appShell && appShell.classList.contains("mobile-drawer-open")) {
+        closeMobileDrawer();
+      }
+    });
     window.addEventListener("online", () => updateTopbarSyncStatus());
     window.addEventListener("offline", () => updateTopbarSyncStatus("offline", "Offline"));
   }

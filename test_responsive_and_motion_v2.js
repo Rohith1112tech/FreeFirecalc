@@ -23,6 +23,7 @@ const scoringCss = fs.readFileSync(path.join(ROOT, "styles", "scoring.css"), "ut
 const resultsCss = fs.readFileSync(path.join(ROOT, "styles", "results.css"), "utf8");
 const posterCss = fs.readFileSync(path.join(ROOT, "styles", "poster-studio.css"), "utf8");
 const adminCss = fs.readFileSync(path.join(ROOT, "styles", "admin.css"), "utf8");
+const indexHtml = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
 const appJs = fs.readFileSync(path.join(ROOT, "app.js"), "utf8");
 
 console.log("Running Responsive Design & Motion System Regression Suite...");
@@ -69,9 +70,20 @@ assert.ok(
   "Manual scoring must use 44px tap targets, wrapping match tabs, and numeric inputmode"
 );
 assert.ok(
-  resultsCss.includes("position: sticky") &&
+  resultsCss.includes(".jse-matrix-mobile-card") &&
+    indexHtml.includes('id="matrix-mobile-cards"') &&
     resultsCss.includes("calc(100dvh - 24px)"),
-  "Cumulative matrix must use sticky first columns on mobile and responsive Share modal"
+  "Cumulative matrix must render expandable mobile cards without horizontal scroll and responsive Share modal"
+);
+assert.ok(
+  layoutCss.includes(".jse-header-user-pill {\n    display: none !important;") ||
+    layoutCss.includes(".jse-header-user-pill {\r\n    display: none !important;"),
+  "Mobile topbar must hide user/role pill so section title does not truncate"
+);
+assert.ok(
+  appJs.includes("drawerSavedScrollY") &&
+    layoutCss.includes("overscroll-behavior: contain"),
+  "Mobile drawer must lock background scroll and restore scroll position on close"
 );
 assert.ok(
   posterCss.includes("max-height: 74dvh") &&
