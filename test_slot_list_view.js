@@ -64,15 +64,14 @@ expectedBanners.forEach(({ key, filename }) => {
   console.log(`✓ Slot list banner asset verified: assets/${filename} (${bStats.size} bytes).`);
 });
 
-// 5. Verify Slot List Theme Selector & CSS Theme Rules
+// 5. Verify Slot List Theme Selector & Luxury Theme Buttons
 assert(indexHtml.includes('id="slot-list-theme-buttons"'), 'Missing slot-list-theme-buttons in index.html');
-['crimson', 'cyan', 'purple', 'orange', 'military'].forEach((thm) => {
+['luxury-gold', 'platinum-silver', 'minimal-crimson', 'midnight-blue'].forEach((thm) => {
   assert(indexHtml.includes(`data-slot-theme="${thm}"`), `Missing data-slot-theme="${thm}" in index.html`);
-  assert(styleCss.includes(`.slot-theme-${thm}`), `Missing .slot-theme-${thm} in style.css`);
 });
 assert(appJs.includes('SLOT_LIST_THEMES'), 'Missing SLOT_LIST_THEMES in app.js');
 assert(appJs.includes('setSlotListTheme'), 'Missing setSlotListTheme in app.js');
-console.log('✓ All 5 Slot List switchable themes (Crimson, Cyan, Purple, Orange, Military) verified in HTML, CSS & JS.');
+console.log('✓ All 4 Luxury Slot List themes verified in HTML & JS.');
 
 // 6. Test slot list text formatting logic
 const testTeams = ['TOTAL GAMING', 'GODLIKE ESPORTS', 'TSM FTX', 'EVOS PHOENIX'];

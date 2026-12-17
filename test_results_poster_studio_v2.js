@@ -124,13 +124,23 @@ assert(indexHtml.includes('src="assets/luxury_posters.js?v=1"'));
 ].forEach((id) => {
   assert(indexHtml.includes(`id="${id}"`), `Missing Phase 6 id="${id}"`);
 });
+["luxury-gold", "platinum-silver", "minimal-crimson", "midnight-blue"].forEach((t) => {
+  assert(indexHtml.includes(`data-theme="${t}"`), `Luxury leaderboard theme ${t} must be present`);
+  assert(indexHtml.includes(`data-slot-theme="${t}"`), `Luxury slot theme ${t} must be present`);
+});
 ["red", "cyan", "green", "orange", "pink", "cyan-purple", "purple-blue", "nexis"].forEach((t) => {
-  assert(indexHtml.includes(`data-theme="${t}"`), `Legacy leaderboard theme ${t} must be preserved`);
+  assert(!indexHtml.includes(`data-theme="${t}"`), `Legacy leaderboard theme ${t} must be removed from UI`);
 });
 ["crimson", "cyan", "purple", "orange", "military"].forEach((t) => {
-  assert(indexHtml.includes(`data-slot-theme="${t}"`), `Legacy slot theme ${t} must be preserved`);
+  assert(!indexHtml.includes(`data-slot-theme="${t}"`), `Legacy slot theme ${t} must be removed from UI`);
 });
-console.log("✓ All Phase 6 DOM IDs and 8 + 5 legacy themes preserved.");
+assert(!indexHtml.includes("Legacy poster themes"), "Legacy poster themes sublabel must be removed");
+assert(!indexHtml.includes("Legacy poster templates"), "Legacy poster templates sublabel must be removed");
+assert(indexHtml.includes("Poster Themes"), "Poster Themes label must exist");
+assert(indexHtml.includes("Aspect Ratio"), "Aspect Ratio label must exist");
+assert(!indexHtml.includes("Aspect ratio (luxury templates)"), "Old Aspect ratio (luxury templates) label must be removed");
+assert(appJs.includes("normalizeLuxuryPosterTheme"), "normalizeLuxuryPosterTheme fallback helper must exist in app.js");
+console.log("✓ All Phase 6 DOM IDs, 4 Luxury themes, cleaned labels, and legacy theme UI removal verified.");
 
 // 3. CSS static rules & Phase 5 button polish
 [resultsCss, studioCss].forEach((css) => {
