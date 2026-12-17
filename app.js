@@ -1174,32 +1174,37 @@ async function initEntryGate(hasShared = false) {
 
 // Initialize application
 document.addEventListener("DOMContentLoaded", () => {
-  applyUiTheme(getSavedUiTheme());
-  const hasShared = checkForSharedResultsUrl();
-  if (!hasShared) {
-    const storedLobby = getActiveLobbyId();
-    loadSavedState(storedLobby);
-  }
-  setPosterTheme(state.selectedPosterTheme || "red");
-  setSlotListTheme(state.selectedSlotListTheme || "crimson");
-  initMatchesState();
-  renderTeamInputs();
-  bindEvents();
-  updateFilledCount();
-  updateLobbyUI();
-  handleOAuthCallbackFromUrl();
-  checkOAuthStatusUI();
-
-  if ((state.activeScreen === "tournament" && Array.isArray(state.teams) && state.teams.length > 0) || hasShared) {
-    showTournamentScreen();
-    if (hasShared) {
-      switchSubView("view-leaderboard");
+  isHydratingState = true;
+  try {
+    applyUiTheme(getSavedUiTheme());
+    const hasShared = checkForSharedResultsUrl();
+    if (!hasShared) {
+      const storedLobby = getActiveLobbyId();
+      loadSavedState(storedLobby);
     }
-  } else {
-    showSetupScreen();
+    setPosterTheme(state.selectedPosterTheme || "red");
+    setSlotListTheme(state.selectedSlotListTheme || "crimson");
+    initMatchesState();
+    renderTeamInputs();
+    bindEvents();
+    updateFilledCount();
+    updateLobbyUI();
+    handleOAuthCallbackFromUrl();
+    checkOAuthStatusUI();
+
+    if ((state.activeScreen === "tournament" && Array.isArray(state.teams) && state.teams.length > 0) || hasShared) {
+      showTournamentScreen();
+      if (hasShared) {
+        switchSubView("view-leaderboard");
+      }
+    } else {
+      showSetupScreen();
+    }
+  } finally {
+    isHydratingState = false;
   }
 
-  initEntryGate(hasShared);
+  initEntryGate(typeof checkForSharedResultsUrl === "function" ? state.isSharedView : false);
 });
 
 /**
@@ -8316,6 +8321,9 @@ async function autoSyncTournamentToDrive(options = {}) {
             autosaveStatusPill.classList.add("sync-conflict");
             autosaveText.textContent = "SYNC CONFLICT — RE-SYNC NEEDED";
             autosaveStatusPill.title = `Newer cloud update detected for ${lobbyInfo.label}. Your local edits are preserved.`;
+          }
+          if (typeof updateTopbarSyncStatus === "function") {
+            updateTopbarSyncStatus("failed", "Sync Conflict");
           }
           return { success: false, conflict: true };
         }

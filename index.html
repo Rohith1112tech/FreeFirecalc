@@ -1173,67 +1173,68 @@
           </div>
         </div>
 
-        <!-- Share Results Modal (Luxury Minimal SaaS) -->
-        <div id="share-results-modal-backdrop" class="ds-modal-backdrop share-modal-backdrop" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
-          <div class="ds-modal share-modal-card">
-            <div class="share-modal-header">
-              <div class="share-modal-title-group">
-                <h3 id="share-modal-title" class="share-modal-title">Share Tournament Results</h3>
-                <p class="share-modal-subtitle">Read-only snapshot link. Unverified shared snapshot — results may have been modified.</p>
-              </div>
-              <button type="button" class="ds-btn ds-btn-outline share-modal-close-btn" id="btn-close-share-modal" aria-label="Close share dialog">Close</button>
-            </div>
-            <div class="share-modal-body">
-              <div class="share-overview-grid">
-                <div class="share-overview-item">
-                  <span class="share-overview-label">Tournament</span>
-                  <strong id="share-overview-title">--</strong>
-                </div>
-                <div class="share-overview-item">
-                  <span class="share-overview-label">Progress</span>
-                  <strong id="share-overview-status">--</strong>
-                </div>
-                <div class="share-overview-item">
-                  <span class="share-overview-label">Current Leader</span>
-                  <strong id="share-overview-leader">--</strong>
-                </div>
-                <div class="share-overview-item">
-                  <span class="share-overview-label">MVP</span>
-                  <strong id="share-overview-mvp">--</strong>
-                </div>
-                <div class="share-overview-item">
-                  <span class="share-overview-label">Poster Theme</span>
-                  <strong id="share-overview-theme">--</strong>
-                </div>
-              </div>
-
-              <div class="share-link-row">
-                <label class="share-overview-label" for="share-link-input">Shareable Snapshot URL</label>
-                <div class="share-link-input-group">
-                  <input type="text" id="share-link-input" class="share-link-input" readonly aria-label="Shareable snapshot URL">
-                  <button type="button" id="btn-copy-share-link" class="ds-btn ds-btn-primary">
-                    <span id="copy-share-icon" aria-hidden="true"></span>
-                    <span id="copy-share-text">Copy link</span>
-                  </button>
-                </div>
-                <p id="share-compression-note" class="share-compression-note"></p>
-                <p id="share-modal-feedback" class="share-modal-feedback" role="status" aria-live="polite"></p>
-              </div>
-
-              <div class="share-quick-actions">
-                <a id="btn-share-whatsapp" class="ds-btn ds-btn-outline" target="_blank" rel="noopener noreferrer">WhatsApp</a>
-                <a id="btn-share-telegram" class="ds-btn ds-btn-outline" target="_blank" rel="noopener noreferrer">Telegram</a>
-                <button type="button" id="btn-share-discord" class="ds-btn ds-btn-outline">
-                  <span id="discord-share-text">Copy for Discord</span>
-                </button>
-                <button type="button" id="btn-done-share-modal" class="ds-btn ds-btn-secondary">Done</button>
-              </div>
-            </div>
-          </div>
-        </div>
       </section>
 
     </main>
+    </div>
+  </div>
+
+  <!-- Share Results Modal (Luxury Minimal SaaS) -->
+  <div id="share-results-modal-backdrop" class="ds-modal-backdrop share-modal-backdrop" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
+    <div class="ds-modal share-modal-card">
+      <div class="share-modal-header">
+        <div class="share-modal-title-group">
+          <h3 id="share-modal-title" class="share-modal-title">Share Tournament Results</h3>
+          <p class="share-modal-subtitle">Read-only snapshot link. Unverified shared snapshot — results may have been modified.</p>
+        </div>
+        <button type="button" class="ds-btn ds-btn-outline share-modal-close-btn" id="btn-close-share-modal" aria-label="Close share dialog">Close</button>
+      </div>
+      <div class="share-modal-body">
+        <div class="share-overview-grid">
+          <div class="share-overview-item">
+            <span class="share-overview-label">Tournament</span>
+            <strong id="share-overview-title">--</strong>
+          </div>
+          <div class="share-overview-item">
+            <span class="share-overview-label">Progress</span>
+            <strong id="share-overview-status">--</strong>
+          </div>
+          <div class="share-overview-item">
+            <span class="share-overview-label">Current Leader</span>
+            <strong id="share-overview-leader">--</strong>
+          </div>
+          <div class="share-overview-item">
+            <span class="share-overview-label">MVP</span>
+            <strong id="share-overview-mvp">--</strong>
+          </div>
+          <div class="share-overview-item">
+            <span class="share-overview-label">Poster Theme</span>
+            <strong id="share-overview-theme">--</strong>
+          </div>
+        </div>
+
+        <div class="share-link-row">
+          <label class="share-overview-label" for="share-link-input">Shareable Snapshot URL</label>
+          <div class="share-link-input-group">
+            <input type="text" id="share-link-input" class="share-link-input" readonly aria-label="Shareable snapshot URL">
+            <button type="button" id="btn-copy-share-link" class="ds-btn ds-btn-primary">
+              <span id="copy-share-icon" aria-hidden="true"></span>
+              <span id="copy-share-text">Copy link</span>
+            </button>
+          </div>
+          <p id="share-compression-note" class="share-compression-note"></p>
+          <p id="share-modal-feedback" class="share-modal-feedback" role="status" aria-live="polite"></p>
+        </div>
+
+        <div class="share-quick-actions">
+          <a id="btn-share-whatsapp" class="ds-btn ds-btn-outline" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+          <a id="btn-share-telegram" class="ds-btn ds-btn-outline" target="_blank" rel="noopener noreferrer">Telegram</a>
+          <button type="button" id="btn-share-discord" class="ds-btn ds-btn-outline">
+            <span id="discord-share-text">Copy for Discord</span>
+          </button>
+          <button type="button" id="btn-done-share-modal" class="ds-btn ds-btn-secondary">Done</button>
+        </div>
+      </div>
     </div>
   </div>
 
