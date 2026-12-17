@@ -22,7 +22,6 @@ const requiredIds = [
   "total-matches",
   "scoring-rules-tbody",
   "paste-roster-sidebar-card",
-  "btn-paste-sample-messy",
   "messy-slot-textarea",
   "btn-clear-all-setup",
   "btn-clean-parse-slots",
@@ -41,7 +40,10 @@ const requiredIds = [
 requiredIds.forEach((id) => {
   assert(indexHtml.includes(`id="${id}"`), `Required setup DOM id="${id}" missing from index.html`);
 });
-console.log("✓ All 22 setup workspace DOM IDs verified.");
+assert(!indexHtml.includes('id="btn-paste-sample-messy"'), "Sample button must be removed from Quick slot import");
+assert(!indexHtml.includes("importer-sidebar-status"), "Helper text .importer-sidebar-status must be removed");
+assert(!indexHtml.includes("Paste slot list &amp; player lineups here"), "Slot import textarea placeholder must be removed");
+console.log("✓ All 21 setup workspace DOM IDs and Slot Import UI cleanup verified.");
 
 // 2. Scoring rules table values preserved
 [

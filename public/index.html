@@ -491,16 +491,13 @@
 
             <!-- Quick Slot Importer -->
             <div class="cyber-card paste-roster-sidebar-card" id="paste-roster-sidebar-card">
-              <div class="card-header card-header-split">
+              <div class="card-header">
                 <div class="header-title-group">
                   <span class="card-icon-svg" aria-hidden="true">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                   </span>
                   <h2>Quick slot import</h2>
                 </div>
-                <button type="button" id="btn-paste-sample-messy" class="importer-sample-link" title="Load sample slot list and lineup">
-                  Sample
-                </button>
               </div>
 
               <div class="card-body">
@@ -509,7 +506,7 @@
                 </p>
 
                 <div class="importer-textarea-container">
-                  <textarea id="messy-slot-textarea" class="messy-slot-textarea sidebar-importer-textarea" rows="7" placeholder="Paste slot list &amp; player lineups here...&#10;&#10;Example:&#10;Slot 1: Team Alpha&#10;Player 1&#10;Player 2&#10;Player 3&#10;Player 4"></textarea>
+                  <textarea id="messy-slot-textarea" class="messy-slot-textarea sidebar-importer-textarea" rows="7"></textarea>
                 </div>
 
                 <div class="importer-sidebar-actions">
@@ -522,10 +519,6 @@
                 </div>
 
                 <div id="paste-importer-feedback" class="jse-importer-feedback" role="status" aria-live="polite" style="display: none;"></div>
-
-                <div class="importer-sidebar-status">
-                  Supports <code>Slot 1:</code>, <code>1)</code>, player tags, and Unicode fonts.
-                </div>
               </div>
             </div>
           </div>
