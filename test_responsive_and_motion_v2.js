@@ -66,8 +66,10 @@ assert.ok(
 assert.ok(
   scoringCss.includes("min-height: 44px") &&
     scoringCss.includes("flex-wrap: wrap") &&
+    scoringCss.includes(".auto-paste-actions") &&
+    scoringCss.includes("gap: 12px;") &&
     appJs.includes('inputMode = "numeric"'),
-  "Manual scoring must use 44px tap targets, wrapping match tabs, and numeric inputmode"
+  "Manual scoring & Auto-Paste must use 44px tap targets, 12px/16px spacing, wrapping match tabs, and numeric inputmode"
 );
 assert.ok(
   resultsCss.includes(".jse-matrix-mobile-card") &&
