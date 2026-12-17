@@ -318,9 +318,34 @@
   width: 100%;
   max-width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   border: 1px solid var(--ds-border, #2c2d32);
   border-radius: 10px;
   background-color: var(--ds-bg-main, #101113);
+}
+
+@media (max-width: 767px) {
+  #view-matrix .cyber-matrix-table th:nth-child(1),
+  #view-matrix .cyber-matrix-table td:nth-child(1),
+  #view-matrix .cyber-matrix-table th:nth-child(2),
+  #view-matrix .cyber-matrix-table td:nth-child(2) {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background-color: var(--ds-surface, #191a1e);
+  }
+
+  #view-matrix .cyber-matrix-table th:nth-child(2),
+  #view-matrix .cyber-matrix-table td:nth-child(2) {
+    left: 34px;
+    border-right: 1px solid var(--ds-border, #2c2d32);
+  }
+
+  #view-leaderboard .leaderboard-table th,
+  #view-leaderboard .leaderboard-table td {
+    padding: 8px 6px;
+    font-size: 12px;
+  }
 }
 
 #view-matrix .cyber-matrix-table {
@@ -552,8 +577,11 @@
   }
 
   .share-modal-card {
+    width: min(560px, calc(100vw - 24px));
     padding: 16px;
-    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    animation: jseModalIn var(--ds-dur-view, 200ms) var(--ds-ease-out, ease);
   }
 
   .share-link-input-group {

@@ -213,6 +213,15 @@
   --font-display: var(--ds-font-sans);
   --font-tech: var(--ds-font-sans);
   --font-condensed: var(--ds-font-sans);
+
+  /* ------------------------------------------------------------------------
+     11. Premium Motion Tokens (Transform/Opacity only, GPU-friendly)
+     ------------------------------------------------------------------------ */
+  --ds-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ds-dur-fast: 120ms;
+  --ds-dur-ui: 170ms;
+  --ds-dur-view: 200ms;
+  --ds-dur-drawer: 230ms;
 }
 
 /* Keep legacy data-ui-theme="crimson" attribute aligned with Luxury Minimal SaaS */

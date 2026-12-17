@@ -865,11 +865,25 @@
   }
 
   .jse-score-slot-cell {
-    display: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    justify-self: start;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background-color: var(--ds-surface-elevated, #202126);
+    border: 1px solid var(--ds-border, #2c2d32);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ds-accent, #c9a96e);
   }
 
   .jse-score-team-cell {
     grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
     padding-bottom: 6px;
     border-bottom: 1px solid var(--ds-border, #2c2d32);
   }
@@ -883,6 +897,28 @@
     text-align: left;
   }
 
+  #view-match-input .placement-select,
+  #view-match-input .kills-input,
+  #view-match-input .minus-input {
+    min-height: 44px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  #view-match-input .match-tabs-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    overflow-x: visible;
+  }
+
+  #view-match-input .match-tab-btn {
+    flex: 1 1 calc(25% - 6px);
+    min-width: 72px;
+    min-height: 40px;
+    justify-content: center;
+  }
+
   .jse-score-players-cell {
     grid-column: 1 / -1;
   }
@@ -894,6 +930,7 @@
 
   #view-match-input .save-match-btn {
     width: 100%;
+    min-height: 44px;
   }
 }
 
@@ -904,6 +941,29 @@
 
   #view-match-input .match-mode-btn {
     flex: 1 1 0;
+    min-height: 42px;
     justify-content: center;
+  }
+
+  #view-match-input .auto-match-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  #view-match-input .auto-match-actions > button {
+    width: 100%;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 374px) {
+  #view-match-input .match-team-form-card {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  #view-match-input .match-tab-btn {
+    flex: 1 1 calc(33.33% - 6px);
+    min-width: 64px;
   }
 }

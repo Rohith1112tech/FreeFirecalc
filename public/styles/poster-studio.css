@@ -218,25 +218,44 @@
 /* ── Responsive Studio Layout (<= 960px) ── */
 @media (max-width: 960px) {
   .jse-hidden {
-  display: none !important;
-}
+    display: none !important;
+  }
 
-.jse-studio-grid {
+  .jse-studio-grid {
     grid-template-columns: 1fr;
   }
 
   .jse-studio-preview-panel {
     padding: 12px;
+    min-width: 0;
+  }
+
+  .jse-studio-preview-panel canvas,
+  #luxury-poster-canvas,
+  #luxury-slot-canvas {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: 74dvh;
+    object-fit: contain;
   }
 }
 
 @media (max-width: 480px) {
   .jse-studio-controls {
     padding: 14px;
+    min-width: 0;
   }
 
   .jse-studio-controls .theme-pill-btn {
     font-size: 11px;
     padding: 0 8px;
+    min-height: 40px;
+  }
+
+  .jse-studio-btn-primary,
+  .jse-studio-btn-secondary {
+    width: 100%;
+    min-height: 44px;
   }
 }

@@ -476,12 +476,15 @@ body[data-auth-state="authenticated"] .jse-entry-gate {
   .jse-auth-shell {
     grid-template-columns: 1fr;
     grid-template-rows: auto 1fr;
+    height: auto;
   }
 
   .jse-auth-brand-panel {
     padding: 20px 24px;
     border-right: none;
     border-bottom: 1px solid var(--ds-border, #2c2d32);
+    min-height: max-content;
+    overflow: visible;
   }
 
   .jse-auth-brand-body,

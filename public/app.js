@@ -3814,6 +3814,8 @@ function renderMatchTeamForms() {
 
     const killsInput = document.createElement("input");
     killsInput.type = "number";
+    killsInput.inputMode = "numeric";
+    killsInput.setAttribute("pattern", "[0-9]*");
     killsInput.className = "kills-input";
     killsInput.min = "0";
     killsInput.max = "99";
@@ -3843,6 +3845,8 @@ function renderMatchTeamForms() {
 
     const minusInput = document.createElement("input");
     minusInput.type = "number";
+    minusInput.inputMode = "numeric";
+    minusInput.setAttribute("pattern", "[0-9]*");
     minusInput.className = "minus-input";
     minusInput.min = "0";
     minusInput.max = "99";
@@ -3943,6 +3947,8 @@ function renderMatchTeamForms() {
 
         const killInput = document.createElement("input");
         killInput.type = "number";
+        killInput.inputMode = "numeric";
+        killInput.setAttribute("pattern", "[0-9]*");
         killInput.min = "0";
         killInput.max = "99";
         killInput.className = "player-kill-input";
@@ -9094,6 +9100,7 @@ function closeMobileDrawer() {
   if (appShell && appShell.classList) appShell.classList.remove("mobile-drawer-open");
   if (backdrop && backdrop.classList) backdrop.classList.remove("open");
   if (mobileBtn) mobileBtn.setAttribute("aria-expanded", "false");
+  if (document.body && document.body.classList) document.body.classList.remove("drawer-scroll-locked");
 }
 
 function openMobileDrawer() {
@@ -9104,6 +9111,7 @@ function openMobileDrawer() {
   if (appShell && appShell.classList) appShell.classList.add("mobile-drawer-open");
   if (backdrop && backdrop.classList) backdrop.classList.add("open");
   if (mobileBtn) mobileBtn.setAttribute("aria-expanded", "true");
+  if (document.body && document.body.classList) document.body.classList.add("drawer-scroll-locked");
 }
 
 function updateShellNavActiveState() {

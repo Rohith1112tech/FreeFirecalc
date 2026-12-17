@@ -930,5 +930,31 @@
 
   #setup-screen .primary-start-btn {
     width: 100%;
+    min-height: 44px;
+  }
+
+  #setup-screen .setup-import-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  #setup-screen .setup-import-actions > button {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .reset-modal-card,
+  .paste-modal-card {
+    width: min(520px, calc(100vw - 24px));
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    animation: jseModalIn var(--ds-dur-view, 200ms) var(--ds-ease-out, ease);
+  }
+}
+
+@media (max-width: 374px) {
+  #setup-screen .card-header,
+  #setup-screen .card-body {
+    padding: 12px;
   }
 }

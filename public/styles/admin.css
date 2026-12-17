@@ -1005,19 +1005,19 @@ body.admin-page-body {
 }
 
 .admin-modal-card {
-  width: 100%;
-  max-width: 500px;
-  max-height: 90vh;
+  width: min(500px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
   overflow-y: auto;
   background-color: var(--bg-surface, #191A1E);
   border: 1px solid var(--border-default, #2C2D32);
   border-radius: 16px;
   padding: 24px;
   box-sizing: border-box;
+  animation: jseModalIn var(--ds-dur-view, 200ms) var(--ds-ease-out, ease);
 }
 
 .admin-modal-card.is-compact {
-  max-width: 440px;
+  width: min(440px, calc(100vw - 24px));
 }
 
 .admin-modal-header {
@@ -1109,7 +1109,26 @@ body.admin-page-body {
   }
 
   .admin-content {
-    padding: 16px 12px;
+    padding: 14px 10px calc(24px + env(safe-area-inset-bottom, 0px));
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .admin-overview-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .admin-section-tabs {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .admin-section-tab-btn {
+    flex: 1 1 calc(50% - 6px);
+    min-width: 0;
+    justify-content: center;
+    min-height: 40px;
   }
 
   .admin-session-badge {
@@ -1126,5 +1145,19 @@ body.admin-page-body {
 
   .admin-filter-select {
     width: 100%;
+  }
+
+  .admin-modal-card {
+    padding: 16px;
+  }
+
+  .admin-modal-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .admin-modal-actions > button {
+    width: 100%;
+    min-height: 44px;
   }
 }
