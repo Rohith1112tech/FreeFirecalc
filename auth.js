@@ -91,8 +91,29 @@
   // Primary: Supabase Auth (ff-scrims); Fallback: Server / Netlify Function
   // =========================================================================
 
-  const SUPABASE_URL = "https://ohbuayzqwlgnlwfbyejz.supabase.co";
-  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_qCIdET7oWLO2n63IzpjYUQ_uMPi89YS";
+  const PROD_SUPABASE_URL = "https://ohbuayzqwlgnlwfbyejz.supabase.co";
+  const PROD_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_qCIdET7oWLO2n63IzpjYUQ_uMPi89YS";
+  const PROD_PROJECT_REF = "ohbuayzqwlgnlwfbyejz";
+
+  function resolveSupabaseConfig() {
+    const envCfg = (typeof window !== "undefined" && window.__JSE_ENV__) || {};
+    const environment = String(envCfg.environment || "production").toLowerCase();
+    if (environment === "staging" || environment === "test") {
+      const url = String(envCfg.supabaseUrl || "").trim();
+      const key = String(envCfg.supabasePublishableKey || "").trim();
+      if (!url || !key || url.includes(PROD_PROJECT_REF)) {
+        // Fail closed: staging/test must never silently fall back to production
+        return { environment, url: "", key: "", misconfigured: true };
+      }
+      return { environment, url, key, misconfigured: false };
+    }
+    return {
+      environment,
+      url: String(envCfg.supabaseUrl || "").trim() || PROD_SUPABASE_URL,
+      key: String(envCfg.supabasePublishableKey || "").trim() || PROD_SUPABASE_PUBLISHABLE_KEY,
+      misconfigured: false
+    };
+  }
 
   let supabaseClientInstance = null;
   let inMemoryUser = null;
@@ -100,14 +121,16 @@
 
   function getSupabaseClient() {
     if (supabaseClientInstance) return supabaseClientInstance;
+    const cfg = resolveSupabaseConfig();
+    if (cfg.misconfigured || !cfg.url || !cfg.key) return null;
     if (
       typeof window !== "undefined" &&
       window.supabase &&
       typeof window.supabase.createClient === "function"
     ) {
       supabaseClientInstance = window.supabase.createClient(
-        SUPABASE_URL,
-        SUPABASE_PUBLISHABLE_KEY,
+        cfg.url,
+        cfg.key,
         {
           auth: {
             persistSession: true,
@@ -232,15 +255,17 @@
       try {
         await sb.auth.signOut();
       } catch (_) {}
+    } else {
+      // Legacy Netlify/Node cookie logout only when Supabase Auth is not configured
+      try {
+        await fetchAuthEndpoint({
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({ action: "logout" })
+        });
+      } catch (_) {}
     }
-    try {
-      await fetchAuthEndpoint({
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "same-origin",
-        body: JSON.stringify({ action: "logout" })
-      });
-    } catch (_) {}
     inMemoryUser = null;
     inMemoryToken = null;
     return { success: true };
@@ -320,12 +345,17 @@
       return { success: false, error: "No active Super Admin session. Please log in again." };
     }
 
+    const cfg = resolveSupabaseConfig();
+    if (cfg.misconfigured || !cfg.url || !cfg.key) {
+      return { success: false, error: "Supabase environment is not configured." };
+    }
+
     try {
-      const res = await fetch(`${SUPABASE_URL}/functions/v1/admin-users`, {
+      const res = await fetch(`${cfg.url}/functions/v1/admin-users`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "apikey": SUPABASE_PUBLISHABLE_KEY,
+          "apikey": cfg.key,
           "Authorization": `Bearer ${accessToken}`
         },
         body: JSON.stringify(payload || {})

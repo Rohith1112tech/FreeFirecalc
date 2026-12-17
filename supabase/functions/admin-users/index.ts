@@ -115,6 +115,268 @@ async function fetchAssignmentMaps(supabaseAdmin: any) {
   return { byUser, byLobby };
 }
 
+async function countSuperAdmins(supabaseAdmin: any): Promise<number> {
+  let page = 1;
+  let total = 0;
+  while (true) {
+    const { data, error } = await supabaseAdmin.auth.admin.listUsers({ page, perPage: 200 });
+    if (error) {
+      throw new Error(error.message || "Failed to verify Super Admin count.");
+    }
+    const batch = data?.users || [];
+    for (const u of batch) {
+      if (u?.app_metadata?.role === "SUPER_ADMIN") total += 1;
+    }
+    if (batch.length < 200) break;
+    page += 1;
+  }
+  return total;
+}
+
+async function revalidateSuperAdminCaller(supabaseAdmin: any, callerId: string): Promise<boolean> {
+  const { data, error } = await supabaseAdmin.auth.admin.getUserById(callerId);
+  if (error || !data?.user) return false;
+  return data.user.app_metadata?.role === "SUPER_ADMIN";
+}
+
+const LOCK_TTL_SECONDS = 30;
+const LOCK_RENEW_INTERVAL_MS = 10_000;
+const EXTERNAL_MUTATION_TIMEOUT_MS = 12_000;
+
+interface GuardLeaseContext {
+  verifyLease: () => Promise<boolean>;
+  signal: AbortSignal;
+}
+
+function createLeaseScopedAdminClient(
+  supabaseUrl: string,
+  serviceKey: string,
+  leaseSignal: AbortSignal,
+  timeoutMs = EXTERNAL_MUTATION_TIMEOUT_MS
+) {
+  return createClient(supabaseUrl, serviceKey, {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false,
+    },
+    global: {
+      fetch: (input: RequestInfo | URL, init?: RequestInit) => {
+        const reqController = new AbortController();
+        const onLeaseAbort = () => reqController.abort(leaseSignal.reason || new Error("LOCK_LEASE_LOST"));
+        const onInitAbort = () => reqController.abort(init?.signal?.reason || new Error("REQUEST_ABORTED"));
+
+        if (leaseSignal.aborted) {
+          onLeaseAbort();
+        } else {
+          leaseSignal.addEventListener("abort", onLeaseAbort, { once: true });
+        }
+        if (init?.signal) {
+          if (init.signal.aborted) {
+            onInitAbort();
+          } else {
+            init.signal.addEventListener("abort", onInitAbort, { once: true });
+          }
+        }
+
+        const timer = setTimeout(() => {
+          reqController.abort(new Error("EXTERNAL_MUTATION_TIMEOUT"));
+        }, timeoutMs);
+
+        return fetch(input, { ...init, signal: reqController.signal }).finally(() => {
+          clearTimeout(timer);
+          leaseSignal.removeEventListener("abort", onLeaseAbort);
+          if (init?.signal) init.signal.removeEventListener("abort", onInitAbort);
+        });
+      },
+    },
+  });
+}
+
+async function isGuardLockStillOwned(
+  supabaseAdmin: any,
+  lockName: string,
+  holderToken: string
+): Promise<boolean> {
+  const { data, error } = await supabaseAdmin
+    .from("admin_operation_locks")
+    .select("lock_name")
+    .eq("lock_name", lockName)
+    .eq("holder_token", holderToken)
+    .gt("expires_at", new Date().toISOString())
+    .maybeSingle();
+  return !error && Boolean(data);
+}
+
+async function markUncertainHold(
+  supabaseAdmin: any,
+  lockName: string,
+  action: string,
+  targetUserId: string | null,
+  reason: string,
+  cooldownSeconds = 45
+): Promise<boolean> {
+  try {
+    const { error } = await supabaseAdmin.rpc("mark_admin_reconciliation_hold", {
+      p_lock_name: lockName,
+      p_action: action,
+      p_target_user_id: targetUserId && UUID_REGEX.test(targetUserId) ? targetUserId : null,
+      p_reason: String(reason || "In-flight or uncertain external mutation").slice(0, 240),
+      p_cooldown_seconds: cooldownSeconds,
+    });
+    return !error;
+  } catch (_) {
+    return false;
+  }
+}
+
+async function clearHoldCleanFinish(supabaseAdmin: any, lockName: string): Promise<void> {
+  try {
+    await supabaseAdmin.rpc("clear_admin_reconciliation_hold", {
+      p_lock_name: lockName,
+      p_clean_finish: true,
+    });
+  } catch (_) {}
+}
+
+async function getActiveHoldStatus(supabaseAdmin: any, lockName: string) {
+  const { data } = await supabaseAdmin
+    .from("admin_reconciliation_holds")
+    .select("lock_name, action, target_user_id, reason, min_reconcile_after, created_at")
+    .eq("lock_name", lockName)
+    .maybeSingle();
+  return data || null;
+}
+
+async function reconcileGuardHoldIfPresent(
+  supabaseAdmin: any,
+  lockName: string
+): Promise<{ reconciled: boolean; activeHold: boolean; reason?: string; min_reconcile_after?: string }> {
+  const hold = await getActiveHoldStatus(supabaseAdmin, lockName);
+  if (!hold) {
+    return { reconciled: false, activeHold: false };
+  }
+
+  if (hold.min_reconcile_after && Date.parse(hold.min_reconcile_after) > Date.now()) {
+    return {
+      reconciled: false,
+      activeHold: true,
+      min_reconcile_after: String(hold.min_reconcile_after),
+      reason: "Remote external Auth mutation cooldown has not elapsed yet; wait before reconciling.",
+    };
+  }
+
+  try {
+    const superCount = await countSuperAdmins(supabaseAdmin);
+    if (superCount < 1) {
+      return { reconciled: false, activeHold: true, reason: "Zero Super Admins detected during reconciliation." };
+    }
+    if (hold.target_user_id) {
+      const { data: uData } = await supabaseAdmin.auth.admin.getUserById(String(hold.target_user_id));
+      if (!uData?.user || uData.user.app_metadata?.role === "SUPER_ADMIN") {
+        await supabaseAdmin.from("lobby_assignments").delete().eq("user_id", String(hold.target_user_id));
+      }
+    }
+    const { data: cleared, error: clrErr } = await supabaseAdmin.rpc("clear_admin_reconciliation_hold", {
+      p_lock_name: lockName,
+      p_clean_finish: false,
+    });
+    if (clrErr || cleared !== true) {
+      return {
+        reconciled: false,
+        activeHold: true,
+        min_reconcile_after: hold.min_reconcile_after ? String(hold.min_reconcile_after) : undefined,
+        reason: "Remote external Auth mutation cooldown has not elapsed yet.",
+      };
+    }
+    return { reconciled: true, activeHold: false };
+  } catch (err: any) {
+    return {
+      reconciled: false,
+      activeHold: true,
+      reason: err?.message ? String(err.message) : "Reconciliation against Auth failed.",
+    };
+  }
+}
+
+async function withDistributedGuardLock(
+  supabaseAdmin: any,
+  lockName: string,
+  callerId: string,
+  fn: (lease: GuardLeaseContext) => Promise<Response>
+): Promise<Response> {
+  const holderToken = `${callerId}:${crypto.randomUUID()}`;
+  let acquired = false;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const { data, error } = await supabaseAdmin.rpc("acquire_admin_guard_lock", {
+      p_lock_name: lockName,
+      p_holder_token: holderToken,
+      p_ttl_seconds: LOCK_TTL_SECONDS,
+    });
+    if (error) {
+      return jsonResponse({ success: false, error: "Concurrency guard lock unavailable." }, 503);
+    }
+    if (data === true) {
+      acquired = true;
+      break;
+    }
+    await new Promise((r) => setTimeout(r, 80 * (attempt + 1)));
+  }
+
+  if (!acquired) {
+    const { data: hold } = await supabaseAdmin
+      .from("admin_reconciliation_holds")
+      .select("reason")
+      .eq("lock_name", lockName)
+      .maybeSingle();
+    if (hold) {
+      return jsonResponse({
+        success: false,
+        error: "A previous Super Admin mutation had an uncertain outcome and is awaiting reconciliation. Conflicting destructive operations are blocked until reconciled.",
+      }, 423);
+    }
+    return jsonResponse({
+      success: false,
+      error: "Another administrative privilege or lobby mutation is currently in progress. Please retry.",
+    }, 409);
+  }
+
+  const leaseController = new AbortController();
+  const verifyLease = () => isGuardLockStillOwned(supabaseAdmin, lockName, holderToken);
+  const heartbeatTimer = setInterval(async () => {
+    try {
+      const { data: renewed, error: renewErr } = await supabaseAdmin.rpc("renew_admin_guard_lock", {
+        p_lock_name: lockName,
+        p_holder_token: holderToken,
+        p_ttl_seconds: LOCK_TTL_SECONDS,
+      });
+      if (renewErr || renewed !== true) {
+        leaseController.abort(new Error("LOCK_LEASE_LOST"));
+      }
+    } catch (_) {
+      leaseController.abort(new Error("LOCK_LEASE_LOST"));
+    }
+  }, LOCK_RENEW_INTERVAL_MS);
+
+  try {
+    const stillSuper = await revalidateSuperAdminCaller(supabaseAdmin, callerId);
+    if (!stillSuper) {
+      return jsonResponse({
+        success: false,
+        error: "Caller Super Admin privileges are no longer active.",
+      }, 403);
+    }
+    return await fn({ verifyLease, signal: leaseController.signal });
+  } finally {
+    clearInterval(heartbeatTimer);
+    try {
+      await supabaseAdmin.rpc("release_admin_guard_lock", {
+        p_lock_name: lockName,
+        p_holder_token: holderToken,
+      });
+    } catch (_) {}
+  }
+}
+
 async function fetchLobbiesList(
   supabaseAdmin: any,
   byLobby: Record<string, string[]>,
@@ -294,10 +556,19 @@ Deno.serve(async (req: Request) => {
   const action = String(body.action || "list").toLowerCase();
 
   try {
+    if (action === "reconcile") {
+      const rec = await reconcileGuardHoldIfPresent(supabaseAdmin, "super_admin_mutation");
+      if (rec.activeHold) {
+        return jsonResponse({ success: false, reconciled: false, error: rec.reason || "Reconciliation pending." }, 423);
+      }
+      return jsonResponse({ success: true, reconciled: rec.reconciled });
+    }
+
     // =========================================================================
     // USER + LOBBY COMBINED LIST
     // =========================================================================
     if (action === "list") {
+      const activeHold = await getActiveHoldStatus(supabaseAdmin, "super_admin_mutation");
       const [{ data: listData, error: listErr }, assignMaps] = await Promise.all([
         supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 200 }),
         fetchAssignmentMaps(supabaseAdmin),
@@ -330,7 +601,7 @@ Deno.serve(async (req: Request) => {
 
       const lobbies = await fetchLobbiesList(supabaseAdmin, assignMaps.byLobby, usernameById);
 
-      return jsonResponse({ success: true, users, lobbies });
+      return jsonResponse({ success: true, users, lobbies, reconciliation_hold: activeHold });
     }
 
     // =========================================================================
@@ -466,32 +737,122 @@ Deno.serve(async (req: Request) => {
         updateAttrs.password = nextPassword;
       }
 
-      const { data: updatedData, error: updateErr } = await supabaseAdmin.auth.admin.updateUserById(
-        userId,
-        updateAttrs
-      );
+      const performUpdate = async (lease?: GuardLeaseContext) => {
+        if (existingRole === "SUPER_ADMIN" && nextRole !== "SUPER_ADMIN") {
+          const superCount = await countSuperAdmins(supabaseAdmin);
+          if (superCount <= 1) {
+            return jsonResponse({
+              success: false,
+              error: "Cannot demote the last remaining Super Admin account.",
+            }, 400);
+          }
+          if (lease && !(await lease.verifyLease())) {
+            return jsonResponse({
+              success: false,
+              error: "Administrative lock lease expired before mutation; please retry.",
+            }, 409);
+          }
+        }
 
-      if (updateErr || !updatedData?.user) {
-        const msg = updateErr?.message || "Failed to update user.";
-        const status = /already registered|already exists|duplicate/i.test(msg) ? 409 : 400;
+        const isGuardedDemotion = existingRole === "SUPER_ADMIN" && nextRole !== "SUPER_ADMIN";
+        if (isGuardedDemotion) {
+          const held = await markUncertainHold(
+            supabaseAdmin,
+            "super_admin_mutation",
+            "update",
+            userId,
+            "In-flight Super Admin demotion",
+            45
+          );
+          if (!held) {
+            return jsonResponse({
+              success: false,
+              error: "Unable to record durable write-ahead guard hold; aborting mutation safely.",
+            }, 503);
+          }
+        }
+
+        const adminClient = lease
+          ? createLeaseScopedAdminClient(supabaseUrl, serviceKey, lease.signal)
+          : supabaseAdmin;
+
+        let updatedData: any = null;
+        let updateErr: any = null;
+        try {
+          const res = await adminClient.auth.admin.updateUserById(userId, updateAttrs);
+          updatedData = res.data;
+          updateErr = res.error;
+        } catch (err: any) {
+          if (isGuardedDemotion) {
+            await markUncertainHold(supabaseAdmin, "super_admin_mutation", "update", userId, String(err?.message || "External update aborted or failed"), 45);
+          }
+          if (lease?.signal.aborted) {
+            return jsonResponse({
+              success: false,
+              error: "Administrative lock lease was lost during mutation; operation aborted and blocked until reconciled.",
+            }, 409);
+          }
+          if (err?.name === "AbortError" || /EXTERNAL_MUTATION_TIMEOUT/i.test(String(err?.message || err))) {
+            return jsonResponse({
+              success: false,
+              error: "External authentication update timed out before lock expiry; conflicting mutations are blocked until reconciled.",
+            }, 504);
+          }
+          return jsonResponse({ success: false, error: "External authentication service failed; conflicting mutations are blocked until reconciled." }, 502);
+        }
+
+        if (updateErr || !updatedData?.user) {
+          if (lease?.signal.aborted) {
+            if (existingRole === "SUPER_ADMIN" && nextRole !== "SUPER_ADMIN") {
+              await markUncertainHold(supabaseAdmin, "super_admin_mutation", "update", userId, "Lease lost during update");
+            }
+            return jsonResponse({
+              success: false,
+              error: "Administrative lock lease was lost during mutation; operation aborted and blocked until reconciled.",
+            }, 409);
+          }
+          const msg = updateErr?.message || "Failed to update user.";
+          if (/AbortError|EXTERNAL_MUTATION_TIMEOUT/i.test(msg)) {
+            if (existingRole === "SUPER_ADMIN" && nextRole !== "SUPER_ADMIN") {
+              await markUncertainHold(supabaseAdmin, "super_admin_mutation", "update", userId, msg);
+            }
+            return jsonResponse({
+              success: false,
+              error: "External authentication update timed out before lock expiry; conflicting mutations are blocked until reconciled.",
+            }, 504);
+          }
+          const status = /already registered|already exists|duplicate/i.test(msg) ? 409 : 400;
+          if (isGuardedDemotion) {
+            await clearHoldCleanFinish(supabaseAdmin, "super_admin_mutation");
+          }
+          return jsonResponse({
+            success: false,
+            error: status === 409 ? `Username "${nextUsername}" is already in use.` : msg,
+          }, status);
+        }
+
+        if (isGuardedDemotion) {
+          await clearHoldCleanFinish(supabaseAdmin, "super_admin_mutation");
+        }
+
+        if (nextRole === "SUPER_ADMIN") {
+          await replaceUserAssignments(supabaseAdmin, userId, [], caller.id);
+        } else if (Array.isArray(body.assigned_lobbies)) {
+          await replaceUserAssignments(supabaseAdmin, userId, body.assigned_lobbies, caller.id);
+        }
+
+        const assignMaps = await fetchAssignmentMaps(supabaseAdmin);
+
         return jsonResponse({
-          success: false,
-          error: status === 409 ? `Username "${nextUsername}" is already in use.` : msg,
-        }, status);
+          success: true,
+          user: formatUserRow(updatedData.user as Record<string, any>, caller.id, assignMaps.byUser),
+        });
+      };
+
+      if (existingRole === "SUPER_ADMIN" && nextRole !== "SUPER_ADMIN") {
+        return await withDistributedGuardLock(supabaseAdmin, "super_admin_mutation", caller.id, (lease) => performUpdate(lease));
       }
-
-      if (nextRole === "SUPER_ADMIN") {
-        await replaceUserAssignments(supabaseAdmin, userId, [], caller.id);
-      } else if (Array.isArray(body.assigned_lobbies)) {
-        await replaceUserAssignments(supabaseAdmin, userId, body.assigned_lobbies, caller.id);
-      }
-
-      const assignMaps = await fetchAssignmentMaps(supabaseAdmin);
-
-      return jsonResponse({
-        success: true,
-        user: formatUserRow(updatedData.user as Record<string, any>, caller.id, assignMaps.byUser),
-      });
+      return await performUpdate();
     }
 
     // =========================================================================
@@ -509,12 +870,104 @@ Deno.serve(async (req: Request) => {
         }, 400);
       }
 
-      const { error: deleteErr } = await supabaseAdmin.auth.admin.deleteUser(userId);
-      if (deleteErr) {
-        return jsonResponse({ success: false, error: deleteErr.message || "Failed to delete user." }, 400);
+      const { data: targetData, error: targetErr } = await supabaseAdmin.auth.admin.getUserById(userId);
+      if (targetErr || !targetData?.user) {
+        return jsonResponse({ success: false, error: "Target user not found." }, 404);
       }
+      const targetIsSuper = targetData.user.app_metadata?.role === "SUPER_ADMIN";
 
-      return jsonResponse({ success: true, deletedId: userId });
+      const performDelete = async (lease?: GuardLeaseContext) => {
+        if (targetIsSuper) {
+          const superCount = await countSuperAdmins(supabaseAdmin);
+          if (superCount <= 1) {
+            return jsonResponse({
+              success: false,
+              error: "Cannot delete the last remaining Super Admin account.",
+            }, 400);
+          }
+          if (lease && !(await lease.verifyLease())) {
+            return jsonResponse({
+              success: false,
+              error: "Administrative lock lease expired before deletion; please retry.",
+            }, 409);
+          }
+        }
+        if (targetIsSuper) {
+          const held = await markUncertainHold(
+            supabaseAdmin,
+            "super_admin_mutation",
+            "delete",
+            userId,
+            "In-flight Super Admin deletion",
+            45
+          );
+          if (!held) {
+            return jsonResponse({
+              success: false,
+              error: "Unable to record durable write-ahead guard hold; aborting deletion safely.",
+            }, 503);
+          }
+        }
+        const adminClient = lease
+          ? createLeaseScopedAdminClient(supabaseUrl, serviceKey, lease.signal)
+          : supabaseAdmin;
+        let deleteErr: any = null;
+        try {
+          const res = await adminClient.auth.admin.deleteUser(userId);
+          deleteErr = res.error;
+        } catch (err: any) {
+          if (targetIsSuper) {
+            await markUncertainHold(supabaseAdmin, "super_admin_mutation", "delete", userId, String(err?.message || "External delete aborted or failed"), 45);
+          }
+          if (lease?.signal.aborted) {
+            return jsonResponse({
+              success: false,
+              error: "Administrative lock lease was lost during deletion; operation aborted and blocked until reconciled.",
+            }, 409);
+          }
+          if (err?.name === "AbortError" || /EXTERNAL_MUTATION_TIMEOUT/i.test(String(err?.message || err))) {
+            return jsonResponse({
+              success: false,
+              error: "External authentication deletion timed out before lock expiry; conflicting mutations are blocked until reconciled.",
+            }, 504);
+          }
+          return jsonResponse({ success: false, error: "External authentication service failed; conflicting mutations are blocked until reconciled." }, 502);
+        }
+        if (deleteErr) {
+          if (lease?.signal.aborted) {
+            if (targetIsSuper) {
+              await markUncertainHold(supabaseAdmin, "super_admin_mutation", "delete", userId, "Lease lost during delete");
+            }
+            return jsonResponse({
+              success: false,
+              error: "Administrative lock lease was lost during deletion; operation aborted and blocked until reconciled.",
+            }, 409);
+          }
+          const msg = deleteErr.message || "Failed to delete user.";
+          if (/AbortError|EXTERNAL_MUTATION_TIMEOUT/i.test(msg)) {
+            if (targetIsSuper) {
+              await markUncertainHold(supabaseAdmin, "super_admin_mutation", "delete", userId, msg);
+            }
+            return jsonResponse({
+              success: false,
+              error: "External authentication deletion timed out before lock expiry; conflicting mutations are blocked until reconciled.",
+            }, 504);
+          }
+          if (targetIsSuper) {
+            await clearHoldCleanFinish(supabaseAdmin, "super_admin_mutation");
+          }
+          return jsonResponse({ success: false, error: msg }, 400);
+        }
+        if (targetIsSuper) {
+          await clearHoldCleanFinish(supabaseAdmin, "super_admin_mutation");
+        }
+        return jsonResponse({ success: true, deletedId: userId });
+      };
+
+      if (targetIsSuper) {
+        return await withDistributedGuardLock(supabaseAdmin, "super_admin_mutation", caller.id, (lease) => performDelete(lease));
+      }
+      return await performDelete();
     }
 
     // =========================================================================
@@ -707,30 +1160,45 @@ Deno.serve(async (req: Request) => {
         return jsonResponse({ success: false, error: "Valid lobby_id is required." }, 400);
       }
 
-      const { count, error: countErr } = await supabaseAdmin
-        .from("lobbies")
-        .select("id", { count: "exact", head: true });
+      return await withDistributedGuardLock(supabaseAdmin, "lobby_delete_mutation", caller.id, async (lease) => {
+        const { count, error: countErr } = await supabaseAdmin
+          .from("lobbies")
+          .select("id", { count: "exact", head: true });
 
-      if (countErr) {
-        return jsonResponse({ success: false, error: countErr.message || "Failed to count lobbies." }, 400);
-      }
-      if ((count ?? 0) <= 1) {
-        return jsonResponse({
-          success: false,
-          error: "Cannot delete the last remaining lobby. At least 1 lobby is required.",
-        }, 400);
-      }
+        if (countErr) {
+          return jsonResponse({ success: false, error: countErr.message || "Failed to count lobbies." }, 400);
+        }
+        if ((count ?? 0) <= 1) {
+          return jsonResponse({
+            success: false,
+            error: "Cannot delete the last remaining lobby. At least 1 lobby is required.",
+          }, 400);
+        }
+        if (!(await lease.verifyLease())) {
+          return jsonResponse({
+            success: false,
+            error: "Lobby lock lease expired before deletion; please retry.",
+          }, 409);
+        }
 
-      const { error: delErr } = await supabaseAdmin
-        .from("lobbies")
-        .delete()
-        .eq("id", lobbyId);
+        const scopedAdmin = createLeaseScopedAdminClient(supabaseUrl, serviceKey, lease.signal);
+        const { error: delErr } = await scopedAdmin
+          .from("lobbies")
+          .delete()
+          .eq("id", lobbyId);
 
-      if (delErr) {
-        return jsonResponse({ success: false, error: delErr.message || "Failed to delete lobby." }, 400);
-      }
+        if (delErr) {
+          if (lease.signal.aborted) {
+            return jsonResponse({
+              success: false,
+              error: "Lobby lock lease was lost during deletion; please retry.",
+            }, 409);
+          }
+          return jsonResponse({ success: false, error: delErr.message || "Failed to delete lobby." }, 400);
+        }
 
-      return jsonResponse({ success: true, deletedLobbyId: lobbyId });
+        return jsonResponse({ success: true, deletedLobbyId: lobbyId });
+      });
     }
 
     return jsonResponse({ success: false, error: `Unsupported action: ${action}` }, 400);

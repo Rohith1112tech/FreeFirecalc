@@ -169,38 +169,20 @@ function getSavedUiTheme() {
 }
 
 function applyUiTheme(theme) {
-  const isCrimson = theme === "crimson";
+  // Phase 3: Website chrome migrated to Luxury Minimal SaaS.
+  // Safely retire legacy Cyber Blue / Neon Crimson attributes while handling stored preferences without affecting tournament data.
   if (typeof document !== "undefined" && document.documentElement) {
-    if (isCrimson) {
-      document.documentElement.setAttribute("data-ui-theme", "crimson");
-    } else {
-      document.documentElement.removeAttribute("data-ui-theme");
-    }
+    document.documentElement.setAttribute("data-ui-theme", "luxury-minimal");
   }
   try {
-    localStorage.setItem(UI_THEME_STORAGE_KEY, isCrimson ? "crimson" : "blue");
+    if (theme === "crimson" || theme === "blue" || theme === "luxury-minimal") {
+      localStorage.setItem(UI_THEME_STORAGE_KEY, "luxury-minimal");
+    }
   } catch (_) {}
-
-  const textEl = uiThemeBtnText || (typeof document !== "undefined" ? document.getElementById("ui-theme-btn-text") : null);
-  if (textEl) {
-    textEl.textContent = isCrimson ? "UI: NEON CRIMSON" : "UI: CYBER BLUE";
-  }
-  const btnEl = btnToggleUiTheme || (typeof document !== "undefined" ? document.getElementById("btn-toggle-ui-theme") : null);
-  if (btnEl) {
-    btnEl.setAttribute("aria-label", isCrimson ? "Switch to Cyber Blue theme" : "Switch to Neon Crimson theme");
-    btnEl.setAttribute("data-current-theme", isCrimson ? "crimson" : "blue");
-  }
-
-  const headerBannerImg = typeof document !== "undefined" ? document.getElementById("header-banner-img") : null;
-  if (headerBannerImg) {
-    headerBannerImg.src = isCrimson ? "assets/header_banner_red.jpg" : "assets/header_banner_blue_v2.jpg";
-  }
 }
 
 function toggleUiTheme() {
-  const current = getSavedUiTheme();
-  const next = current === "crimson" ? "blue" : "crimson";
-  applyUiTheme(next);
+  applyUiTheme("luxury-minimal");
 }
 
 // Immediately apply theme on script load
@@ -581,11 +563,9 @@ const authRecoveryKey = document.getElementById("auth-recovery-key");
 const authRecoveryNewPass = document.getElementById("auth-recovery-new-pass");
 const authRecoveryStatus = document.getElementById("auth-recovery-status");
 
-// Entry Flow (Welcome Splash + Uiverse Login Gate) Elements
+// Entry Flow (Luxury Minimal SaaS Authentication Gate) Elements
 const jseEntryGate = document.getElementById("jse-entry-gate");
-const jseWelcomeStage = document.getElementById("jse-welcome-stage");
 const jseLoginStage = document.getElementById("jse-login-stage");
-const btnWelcomeSkip = document.getElementById("btn-welcome-skip");
 const gateLoginForm = document.getElementById("gate-login-form");
 const gateLoginUsername = document.getElementById("gate-login-username");
 const gateLoginPassword = document.getElementById("gate-login-password");
@@ -595,82 +575,48 @@ const btnGateLoginSubmit = document.getElementById("btn-gate-login-submit");
 const btnOpenAdminPanel = document.getElementById("btn-open-admin-panel");
 const btnGateLogout = document.getElementById("btn-gate-logout");
 
-let welcomeTransitionTimer = null;
 let isGateUnlocked = false;
+let isGateLoginSubmitting = false;
 
 function openAuthModal() {}
 function closeAuthModal() {}
 function updateAuthUI() {}
 
-function syncGateFloatingLabels() {
-  [gateLoginUsername, gateLoginPassword].forEach((inputEl) => {
-    if (!inputEl) return;
-    if (typeof inputEl.setAttribute === "function") {
-      inputEl.setAttribute("value", inputEl.value || "");
-    }
-  });
-}
-
-function showWelcomeStage() {
-  if (!jseEntryGate) return;
-  if (document.body && document.body.classList) {
-    document.body.classList.add("auth-gate-locked");
+function setGateSubmitState(submitting) {
+  if (!btnGateLoginSubmit) return;
+  btnGateLoginSubmit.disabled = Boolean(submitting);
+  const labelEl = btnGateLoginSubmit.querySelector(".jse-auth-submit-label");
+  if (labelEl) {
+    labelEl.textContent = submitting ? "Signing in..." : "Sign in";
+  } else {
+    btnGateLoginSubmit.textContent = submitting ? "Signing in..." : "Sign in";
   }
-  jseEntryGate.style.display = "flex";
-  if (jseWelcomeStage) {
-    jseWelcomeStage.classList.remove("fade-out");
-    jseWelcomeStage.style.display = "flex";
-  }
-  if (jseLoginStage) {
-    jseLoginStage.style.display = "none";
-  }
-  clearTimeout(welcomeTransitionTimer);
-  welcomeTransitionTimer = setTimeout(() => {
-    transitionWelcomeToLogin();
-  }, 2500);
-}
-
-function transitionWelcomeToLogin() {
-  clearTimeout(welcomeTransitionTimer);
-  if (isGateUnlocked) return;
-  if (!jseWelcomeStage || !jseLoginStage) {
-    showLoginStage();
-    return;
-  }
-  if (jseWelcomeStage.classList) {
-    jseWelcomeStage.classList.add("fade-out");
-  }
-  setTimeout(() => {
-    if (!isGateUnlocked) {
-      showLoginStage();
-    }
-  }, 300);
 }
 
 function showLoginStage() {
   if (!jseEntryGate) return;
   isGateUnlocked = false;
-  clearTimeout(welcomeTransitionTimer);
   if (document.body && document.body.classList) {
     document.body.classList.add("auth-gate-locked");
   }
   jseEntryGate.style.display = "flex";
-  if (jseWelcomeStage) {
-    jseWelcomeStage.style.display = "none";
-  }
   if (jseLoginStage) {
-    jseLoginStage.style.display = "flex";
+    jseLoginStage.style.display = "grid";
   }
   if (gateLoginError) {
     gateLoginError.textContent = "";
   }
-  syncGateFloatingLabels();
+  setGateSubmitState(false);
   if (typeof JSEAuth !== "undefined" && typeof JSEAuth.resetPasswordToggle === "function") {
     JSEAuth.resetPasswordToggle(gateLoginPassword, btnToggleGatePassword);
   }
   setTimeout(() => {
     if (gateLoginUsername && typeof gateLoginUsername.focus === "function") {
-      gateLoginUsername.focus();
+      try {
+        gateLoginUsername.focus({ preventScroll: true });
+      } catch (_) {
+        gateLoginUsername.focus();
+      }
     }
   }, 20);
 }
@@ -732,16 +678,16 @@ function enforceLobbyReadOnlyState() {
         const assignedNames = editableLobbies
           .map((id) => (LOBBY_CONFIGS[id] && LOBBY_CONFIGS[id].label) || id.toUpperCase())
           .join(", ");
-        lobbyReadonlyBannerText.textContent = `VIEW-ONLY MODE — You are viewing ${lobbyInfo.label} live. Your account can edit: ${assignedNames}.`;
+        lobbyReadonlyBannerText.textContent = `Read-only lobby — Editing is not permitted in ${lobbyInfo.label}. Authorized lobbies: ${assignedNames}.`;
         if (btnGotoAssignedLobby) {
           const targetId = editableLobbies[0];
           const targetLabel = (LOBBY_CONFIGS[targetId] && LOBBY_CONFIGS[targetId].label) || targetId.toUpperCase();
-          btnGotoAssignedLobby.textContent = `SWITCH TO ${targetLabel} →`;
+          btnGotoAssignedLobby.textContent = `Switch to ${targetLabel} →`;
           btnGotoAssignedLobby.dataset.targetLobby = targetId;
           btnGotoAssignedLobby.style.display = "inline-flex";
         }
       } else {
-        lobbyReadonlyBannerText.textContent = `VIEW-ONLY MODE — Viewing ${lobbyInfo.label}. No editable lobby is assigned to your account yet (ask Super Admin).`;
+        lobbyReadonlyBannerText.textContent = `Read-only lobby — Editing is not permitted in ${lobbyInfo.label}. No editable lobby is assigned to your account.`;
         if (btnGotoAssignedLobby) btnGotoAssignedLobby.style.display = "none";
       }
       lobbyReadonlyBanner.style.display = "flex";
@@ -777,7 +723,7 @@ function enforceLobbyReadOnlyState() {
   }
 
   if (matchTeamsGridContainer && typeof matchTeamsGridContainer.querySelectorAll === "function") {
-    matchTeamsGridContainer.querySelectorAll("select, input").forEach((el) => {
+    matchTeamsGridContainer.querySelectorAll("select, input, .btn-kill-step").forEach((el) => {
       el.disabled = !editable;
     });
   }
@@ -786,6 +732,7 @@ function enforceLobbyReadOnlyState() {
     "btn-save-match-data",
     "auto-match-paste-input",
     "btn-parse-auto-match",
+    "btn-apply-auto-match",
     "btn-auto-sample-table",
     "btn-clear-auto-match",
     "btn-quick-fill-scores",
@@ -1043,7 +990,10 @@ function updateRoleBasedControls() {
     setupResetEl.style.display = allowReset ? "" : "none";
   }
   if (btnResetTournament) {
-    btnResetTournament.style.display = allowReset && state.activeScreen === "tournament" ? "inline-flex" : "none";
+    const showReset = allowReset && state.activeScreen === "tournament";
+    btnResetTournament.style.display = showReset ? "inline-flex" : "none";
+    const resetDivider = typeof document !== "undefined" ? document.getElementById("tourney-reset-divider") : null;
+    if (resetDivider) resetDivider.style.display = showReset ? "block" : "none";
   }
   if (btnOpenAdminPanel) {
     const activeUser = typeof JSEAuth !== "undefined" && typeof JSEAuth.getActiveSession === "function"
@@ -1056,7 +1006,13 @@ function updateRoleBasedControls() {
     : null;
   if (btnGateLogout && activeUser) {
     const roleLabel = activeUser.role === "SUPER_ADMIN" ? "Super Admin" : "Admin";
-    btnGateLogout.title = `Signed in as ${activeUser.username} (${roleLabel}) — Click to Logout`;
+    btnGateLogout.title = `Signed in as ${activeUser.username} (${roleLabel}) — Click to Sign out`;
+  }
+  if (typeof updateShellAccountUI === "function") {
+    updateShellAccountUI(activeUser);
+  }
+  if (typeof updateTopbarSyncStatus === "function") {
+    updateTopbarSyncStatus();
   }
 }
 
@@ -1087,7 +1043,6 @@ function focusActiveScreenPrimaryInput() {
 
 async function unlockMainAppFromGate(shouldAutoCloudPull = false) {
   isGateUnlocked = true;
-  clearTimeout(welcomeTransitionTimer);
   if (document.body && document.body.classList) {
     document.body.classList.remove("auth-gate-locked");
   }
@@ -1109,6 +1064,8 @@ async function handleGateLoginSubmit(e) {
   if (e && typeof e.preventDefault === "function") {
     e.preventDefault();
   }
+  if (isGateLoginSubmitting) return;
+
   const username = gateLoginUsername ? gateLoginUsername.value.trim() : "";
   const password = gateLoginPassword ? gateLoginPassword.value : "";
 
@@ -1119,10 +1076,8 @@ async function handleGateLoginSubmit(e) {
     return;
   }
 
-  if (btnGateLoginSubmit) {
-    btnGateLoginSubmit.disabled = true;
-    btnGateLoginSubmit.textContent = "Verifying...";
-  }
+  isGateLoginSubmitting = true;
+  setGateSubmitState(true);
   if (gateLoginError) {
     gateLoginError.textContent = "";
   }
@@ -1141,7 +1096,6 @@ async function handleGateLoginSubmit(e) {
       if (typeof JSEAuth.resetPasswordToggle === "function") {
         JSEAuth.resetPasswordToggle(gateLoginPassword, btnToggleGatePassword);
       }
-      syncGateFloatingLabels();
       unlockMainAppFromGate(true);
     } else if (gateLoginError) {
       gateLoginError.textContent = (res && res.error) || "Invalid username or password.";
@@ -1151,10 +1105,8 @@ async function handleGateLoginSubmit(e) {
       gateLoginError.textContent = err && err.message ? err.message : "Unable to verify login right now.";
     }
   } finally {
-    if (btnGateLoginSubmit) {
-      btnGateLoginSubmit.disabled = false;
-      btnGateLoginSubmit.textContent = "Login";
-    }
+    isGateLoginSubmitting = false;
+    setGateSubmitState(false);
   }
 }
 
@@ -1177,7 +1129,6 @@ async function handleGateLogout() {
   if (typeof JSEAuth !== "undefined" && typeof JSEAuth.resetPasswordToggle === "function") {
     JSEAuth.resetPasswordToggle(gateLoginPassword, btnToggleGatePassword);
   }
-  syncGateFloatingLabels();
   showLoginStage();
 }
 
@@ -1198,8 +1149,8 @@ async function initEntryGate(hasShared = false) {
     } catch (_) {}
   }
 
-  // Unauthenticated visitor: Welcome Splash (~2.5s) -> Uiverse Circular Login Gate
-  showWelcomeStage();
+  // Unauthenticated visitor: immediate Luxury Minimal SaaS Sign-In Screen
+  showLoginStage();
 }
 
 // Initialize application
@@ -1288,6 +1239,38 @@ function initMatchesState() {
 /**
  * Render the 12 Team Input Cards in setup screen with 4 player roster per team
  */
+// UI-only roster expansion state (kept separate from tournament scoring data)
+const expandedRosterSlots = new Set();
+
+function getRosterFilledCount(slotIdx) {
+  const roster = (state.teamRosters && state.teamRosters[slotIdx]) || [];
+  let count = 0;
+  for (let p = 0; p < 4; p++) {
+    if (String(roster[p] || "").trim()) count++;
+  }
+  return count;
+}
+
+function setSlotRosterExpanded(slotIdx, expanded) {
+  if (typeof document === "undefined") return;
+  if (expanded) expandedRosterSlots.add(slotIdx);
+  else expandedRosterSlots.delete(slotIdx);
+
+  const slotNumber = String(slotIdx + 1).padStart(2, "0");
+  const panel = document.getElementById(`roster-panel-${slotNumber}`);
+  const btn = document.getElementById(`btn-toggle-roster-${slotNumber}`);
+  if (panel && panel.classList) panel.classList.toggle("collapsed", !expanded);
+  if (btn) btn.setAttribute("aria-expanded", expanded ? "true" : "false");
+}
+
+function expandAllRosters() {
+  for (let i = 0; i < 12; i++) setSlotRosterExpanded(i, true);
+}
+
+function collapseAllRosters() {
+  for (let i = 0; i < 12; i++) setSlotRosterExpanded(i, false);
+}
+
 function renderTeamInputs() {
   teamsInputContainer.innerHTML = "";
 
@@ -1295,21 +1278,22 @@ function renderTeamInputs() {
     const slotNumber = String(i + 1).padStart(2, "0");
     const currentVal = state.teams[i] || "";
     const currentRoster = (state.teamRosters && state.teamRosters[i]) || ["", "", "", ""];
+    const isExpanded = expandedRosterSlots.has(i);
 
     const slotCard = document.createElement("div");
     slotCard.className = "team-slot-card";
+    slotCard.dataset.slotIndex = String(i);
 
-    // Top row: Slot badge + Team Name input
+    // Top row: 2-digit slot badge + Team Name input
     const topRow = document.createElement("div");
     topRow.className = "team-slot-top-row";
 
     const badge = document.createElement("div");
     badge.className = "slot-badge";
-    if (i === 0) {
-      badge.innerHTML = `<span class="crown-slot-icon">👑</span><span class="slot-num">${slotNumber}</span>`;
-    } else {
-      badge.innerHTML = `<span class="slot-num">${slotNumber}</span>`;
-    }
+    const badgeNum = document.createElement("span");
+    badgeNum.className = "slot-num";
+    badgeNum.textContent = slotNumber;
+    badge.appendChild(badgeNum);
 
     const inputWrap = document.createElement("div");
     inputWrap.className = "slot-input-wrap";
@@ -1318,9 +1302,10 @@ function renderTeamInputs() {
     input.type = "text";
     input.className = "team-name-input";
     input.dataset.index = i;
-    input.placeholder = `TEAM ${slotNumber} NAME (OPTIONAL)`;
+    input.placeholder = `Team ${slotNumber} name (optional)`;
     input.value = currentVal;
     input.maxLength = 50;
+    input.setAttribute("aria-label", `Slot ${slotNumber} team name`);
 
     input.addEventListener("input", (e) => {
       state.teams[i] = e.target.value.trim();
@@ -1334,13 +1319,40 @@ function renderTeamInputs() {
     topRow.appendChild(inputWrap);
     slotCard.appendChild(topRow);
 
-    // 4 Players Roster Section
-    const playersSec = document.createElement("div");
-    playersSec.className = "team-players-section";
+    // Meta row: Player completion count + Expand/Collapse toggle
+    const metaRow = document.createElement("div");
+    metaRow.className = "jse-team-card-meta";
 
-    const pLabel = document.createElement("div");
-    pLabel.className = "team-players-label";
-    pLabel.innerHTML = `<span>🎮 4 PLAYERS ROSTER</span>`;
+    const filledPlayers = getRosterFilledCount(i);
+    const statusEl = document.createElement("span");
+    statusEl.className = filledPlayers === 4 ? "jse-team-roster-status complete" : "jse-team-roster-status";
+    statusEl.id = `roster-status-${slotNumber}`;
+    statusEl.textContent = `${filledPlayers}/4 players added`;
+
+    const controlsEl = document.createElement("div");
+    controlsEl.className = "jse-team-card-controls";
+
+    const toggleBtn = document.createElement("button");
+    toggleBtn.type = "button";
+    toggleBtn.id = `btn-toggle-roster-${slotNumber}`;
+    toggleBtn.className = "jse-roster-toggle-btn";
+    toggleBtn.setAttribute("aria-expanded", isExpanded ? "true" : "false");
+    toggleBtn.setAttribute("aria-controls", `roster-panel-${slotNumber}`);
+    toggleBtn.textContent = "Roster";
+    toggleBtn.addEventListener("click", () => {
+      const next = !expandedRosterSlots.has(i);
+      setSlotRosterExpanded(i, next);
+    });
+
+    controlsEl.appendChild(toggleBtn);
+    metaRow.appendChild(statusEl);
+    metaRow.appendChild(controlsEl);
+    slotCard.appendChild(metaRow);
+
+    // 4 Players Roster Section (expandable without losing values)
+    const playersSec = document.createElement("div");
+    playersSec.className = isExpanded ? "team-players-section" : "team-players-section collapsed";
+    playersSec.id = `roster-panel-${slotNumber}`;
 
     const pGrid = document.createElement("div");
     pGrid.className = "team-players-grid";
@@ -1359,11 +1371,15 @@ function renderTeamInputs() {
       pInput.placeholder = `Player ${pIdx + 1}`;
       pInput.value = currentRoster[pIdx] || "";
       pInput.maxLength = 50;
+      pInput.setAttribute("aria-label", `Slot ${slotNumber} Player ${pIdx + 1}`);
 
       pInput.addEventListener("input", (e) => {
         if (!state.teamRosters) state.teamRosters = {};
         if (!state.teamRosters[i]) state.teamRosters[i] = ["", "", "", ""];
         state.teamRosters[i][pIdx] = e.target.value.trim();
+        const nextCount = getRosterFilledCount(i);
+        statusEl.textContent = `${nextCount}/4 players added`;
+        statusEl.classList.toggle("complete", nextCount === 4);
         saveState();
       });
 
@@ -1372,7 +1388,6 @@ function renderTeamInputs() {
       pGrid.appendChild(pWrap);
     }
 
-    playersSec.appendChild(pLabel);
     playersSec.appendChild(pGrid);
     slotCard.appendChild(playersSec);
 
@@ -1669,15 +1684,43 @@ function applyParsedSlots(parsedSlots) {
   updateFilledCount();
   clearError();
 
-  const teamsCard = document.querySelector(".teams-card");
-  if (teamsCard) {
-    teamsCard.classList.remove("roster-updated-glow");
-    void teamsCard.offsetWidth; // Trigger DOM reflow to restart animation
-    teamsCard.classList.add("roster-updated-glow");
-  }
-
-  showRosterImportBanner(`🎉 Added ${count} teams & player lineups to Competing Teams!`);
+  showRosterImportBanner(`Added ${count} teams and player lineups to Competing Teams.`);
   return count;
+}
+
+function showImporterFeedback(msg, tone = "info") {
+  if (typeof document === "undefined") return;
+  const el = document.getElementById("paste-importer-feedback");
+  if (!el) return;
+  if (!msg) {
+    el.style.display = "none";
+    el.textContent = "";
+    el.removeAttribute("data-tone");
+    return;
+  }
+  el.setAttribute("data-tone", tone);
+  el.textContent = msg;
+  el.style.display = "block";
+}
+
+function inspectSlotImportConflicts(rawText, parsedSlots) {
+  const slotMatches = String(rawText || "").match(/(?:^|\n)\s*(?:slot\s*#?\s*)?(1[0-2]|[1-9])(?=\s*[:\)\.\-\s])/gim) || [];
+  const seen = new Set();
+  const duplicates = [];
+  slotMatches.forEach((m) => {
+    const numMatch = m.match(/(1[0-2]|[1-9])/);
+    if (!numMatch) return;
+    const n = numMatch[1];
+    if (seen.has(n) && !duplicates.includes(n)) duplicates.push(n);
+    seen.add(n);
+  });
+  const parsedCount = parsedSlots ? Object.keys(parsedSlots).length : 0;
+  return { duplicates, parsedCount };
+}
+
+function hasPopulatedSetupSlots() {
+  if (!Array.isArray(state.teams)) return false;
+  return state.teams.some((t) => String(t || "").trim().length > 0);
 }
 
 let rosterBannerTimeout = null;
@@ -1739,16 +1782,10 @@ function updatePastePreviewUI() {
  * Event Bindings
  */
 function bindEvents() {
-  // Entry Flow: Welcome Skip, Uiverse Login Submit, Floating Labels & Logout
-  if (btnWelcomeSkip) {
-    btnWelcomeSkip.addEventListener("click", transitionWelcomeToLogin);
-  }
+  // Entry Flow: Luxury Minimal SaaS Login Submit, Input Error Clearing & Logout
   [gateLoginUsername, gateLoginPassword].forEach((inputEl) => {
     if (!inputEl) return;
     inputEl.addEventListener("input", () => {
-      if (typeof inputEl.setAttribute === "function") {
-        inputEl.setAttribute("value", inputEl.value || "");
-      }
       if (gateLoginError) {
         gateLoginError.textContent = "";
       }
@@ -1812,13 +1849,14 @@ function bindEvents() {
       state.totalMatches = matches;
       clearError();
       saveState();
+      if (typeof updateSetupSummary === "function") updateSetupSummary();
     });
   });
 
   // Direct number input
   totalMatchesInput.addEventListener("input", (e) => {
     const val = parseInt(e.target.value, 10);
-    state.totalMatches = isNaN(val) ? 1 : val;
+    state.totalMatches = isNaN(val) ? 1 : Math.min(20, Math.max(1, val));
 
     matchChips.forEach((chip) => {
       if (parseInt(chip.dataset.matches, 10) === val) {
@@ -1829,11 +1867,13 @@ function bindEvents() {
     });
     clearError();
     saveState();
+    if (typeof updateSetupSummary === "function") updateSetupSummary();
   });
 
   // Tournament title input
   tournamentNameInput.addEventListener("input", (e) => {
     state.tournamentTitle = e.target.value.trim() || "JACK SPARROW PAID SCRIMS";
+    if (typeof updateShellNavActiveState === "function") updateShellNavActiveState();
     saveState();
   });
 
@@ -1924,13 +1964,25 @@ function bindEvents() {
     });
   }
 
+  // Expand / Collapse all rosters buttons
+  const btnExpandAllRosters = document.getElementById("btn-expand-all-rosters");
+  const btnCollapseAllRosters = document.getElementById("btn-collapse-all-rosters");
+  if (btnExpandAllRosters) {
+    btnExpandAllRosters.addEventListener("click", expandAllRosters);
+  }
+  if (btnCollapseAllRosters) {
+    btnCollapseAllRosters.addEventListener("click", collapseAllRosters);
+  }
+
   if (btnClearAllSetup) {
     btnClearAllSetup.addEventListener("click", () => {
+      if (!canEditLobby(state.activeLobby)) return;
       if (confirm("Clear all 12 teams and player rosters?")) {
         state.teams = Array(12).fill("");
         state.teamRosters = {};
         for (let i = 0; i < 12; i++) state.teamRosters[i] = ["", "", "", ""];
         if (messySlotTextarea) messySlotTextarea.value = "";
+        showImporterFeedback("");
         saveState();
         renderTeamInputs();
         updateFilledCount();
@@ -1942,26 +1994,45 @@ function bindEvents() {
   // Dedicated MESSY SLOT LIST RAW IMPORTER panel bindings
   if (btnPasteSampleMessy && messySlotTextarea) {
     btnPasteSampleMessy.addEventListener("click", () => {
+      if (!canEditLobby(state.activeLobby)) return;
+      if (hasPopulatedSetupSlots() && !confirm("Replace existing populated team slots with sample teams?")) {
+        return;
+      }
       messySlotTextarea.value = SAMPLE_LINEUP_TEXT;
       const parsed = parseSlotList(SAMPLE_LINEUP_TEXT);
-      applyParsedSlots(parsed);
+      const count = applyParsedSlots(parsed);
+      showImporterFeedback(`Imported ${count} sample teams into Slots 01–${String(count).padStart(2, "0")}.`, "success");
       messySlotTextarea.focus();
     });
   }
 
   if (btnCleanParseSlots && messySlotTextarea) {
     btnCleanParseSlots.addEventListener("click", () => {
+      if (!canEditLobby(state.activeLobby)) return;
       const text = messySlotTextarea.value.trim();
       if (!text) {
-        showRosterImportBanner("⚠️ Please paste your slot list text into the box first!");
+        showImporterFeedback("Please paste your slot list text into the box first.", "warning");
+        showRosterImportBanner("Please paste your slot list text into the box first.");
         messySlotTextarea.focus();
         return;
       }
       const parsed = parseSlotList(text);
+      const { duplicates, parsedCount } = inspectSlotImportConflicts(text, parsed);
+      if (parsedCount === 0) {
+        showImporterFeedback("No valid slots detected. Use formats like 'Slot 1: Team Name' or '1) Team Name'.", "warning");
+        showRosterImportBanner("No slots detected. Please check format and try again.");
+        return;
+      }
+      if (hasPopulatedSetupSlots() && !confirm(`Import ${parsedCount} team(s) and replace existing populated team slots?`)) {
+        return;
+      }
       const count = applyParsedSlots(parsed);
-      if (count === 0) {
-        showRosterImportBanner("⚠️ No slots detected. Please check format (e.g. 'Slot 1: Team Name') and try again.");
-      } else if (window.innerWidth <= 1024) {
+      if (duplicates.length > 0) {
+        showImporterFeedback(`Imported ${count} teams. Duplicate slot numbers (${duplicates.join(", ")}) were overwritten by their last occurrence.`, "warning");
+      } else {
+        showImporterFeedback(`Successfully imported ${count} team(s) and rosters.`, "success");
+      }
+      if (window.innerWidth <= 1024) {
         const teamsCard = document.querySelector(".teams-card");
         if (teamsCard) {
           teamsCard.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1972,12 +2043,24 @@ function bindEvents() {
 
   if (messySlotTextarea) {
     messySlotTextarea.addEventListener("paste", () => {
+      if (!canEditLobby(state.activeLobby)) return;
       setTimeout(() => {
         const text = messySlotTextarea.value.trim();
         if (text) {
           const parsed = parseSlotList(text);
-          if (Object.keys(parsed).length > 0) {
-            applyParsedSlots(parsed);
+          const { duplicates, parsedCount } = inspectSlotImportConflicts(text, parsed);
+          if (parsedCount > 0) {
+            if (hasPopulatedSetupSlots() && !confirm(`Import ${parsedCount} pasted team(s) and replace existing populated team slots?`)) {
+              return;
+            }
+            const count = applyParsedSlots(parsed);
+            if (duplicates.length > 0) {
+              showImporterFeedback(`Imported ${count} teams. Duplicate slot numbers (${duplicates.join(", ")}) were merged using last occurrence.`, "warning");
+            } else {
+              showImporterFeedback(`Successfully imported ${count} team(s) and rosters.`, "success");
+            }
+          } else {
+            showImporterFeedback("Could not detect any numbered slots in pasted text.", "warning");
           }
         }
       }, 50);
@@ -2044,18 +2127,34 @@ function bindEvents() {
   }
 
   // Tournament Sub-navigation (Matches vs Leaderboard vs Matrix vs Slot List)
-  tabBtnMatches.addEventListener("click", () => switchSubView("view-match-input"));
+  const navBtnSetup = document.getElementById("nav-btn-setup");
+  if (navBtnSetup) {
+    navBtnSetup.addEventListener("click", () => {
+      showSetupScreen();
+      closeMobileDrawer();
+    });
+  }
+  const navigateToSubView = (viewId) => {
+    if (state.activeScreen !== "tournament") {
+      showTournamentScreen();
+    }
+    switchSubView(viewId);
+    closeMobileDrawer();
+  };
+  tabBtnMatches.addEventListener("click", () => navigateToSubView("view-match-input"));
   if (tabBtnSlotList) {
-    tabBtnSlotList.addEventListener("click", () => switchSubView("view-slot-list"));
+    tabBtnSlotList.addEventListener("click", () => navigateToSubView("view-slot-list"));
   }
-  tabBtnLeaderboard.addEventListener("click", () => switchSubView("view-leaderboard"));
+  tabBtnLeaderboard.addEventListener("click", () => navigateToSubView("view-leaderboard"));
   if (tabBtnMatrix) {
-    tabBtnMatrix.addEventListener("click", () => switchSubView("view-matrix"));
+    tabBtnMatrix.addEventListener("click", () => navigateToSubView("view-matrix"));
   }
+
+  initShellControls();
 
   // Slot List Download and Copy
   if (btnDownloadSlotList) {
-    btnDownloadSlotList.addEventListener("click", () => handleDownloadSlotList("jpg"));
+    btnDownloadSlotList.addEventListener("click", () => handleDownloadSlotList(luxurySlotFormat || "jpg"));
   }
   if (btnCopySlotList) {
     btnCopySlotList.addEventListener("click", handleCopySlotListToClipboard);
@@ -2084,6 +2183,10 @@ function bindEvents() {
   // Auto Match Actions
   if (btnParseAutoMatch) {
     btnParseAutoMatch.addEventListener("click", handleParseAndSaveAutoMatch);
+  }
+  const btnApplyAutoMatch = document.getElementById("btn-apply-auto-match");
+  if (btnApplyAutoMatch) {
+    btnApplyAutoMatch.addEventListener("click", handleApplyReviewedAutoMatch);
   }
   if (btnAutoSampleTable) {
     btnAutoSampleTable.addEventListener("click", handleLoadSampleTable);
@@ -2157,8 +2260,43 @@ function bindEvents() {
   // Download Results & Poster as Image (Prompt 5)
   if (btnDownloadResultsBottom) {
     btnDownloadResultsBottom.addEventListener("click", () => {
-      handleExportResults(state.exportFormat || "jpg");
+      handleExportResults(luxuryPosterFormat || state.exportFormat || "png");
     });
+  }
+
+  // Phase 6 Poster Studio Controls (Aspect Ratio, Format, Copy Image)
+  document.querySelectorAll("#poster-aspect-buttons [data-aspect]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      luxuryPosterAspect = btn.dataset.aspect || "4:5";
+      document.querySelectorAll("#poster-aspect-buttons [data-aspect]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.aspect === luxuryPosterAspect);
+      });
+      renderLuxuryLeaderboardPreview(calculateCumulativeStats());
+    });
+  });
+
+  document.querySelectorAll("#poster-format-buttons [data-poster-format]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      luxuryPosterFormat = btn.dataset.posterFormat || "png";
+      state.exportFormat = luxuryPosterFormat;
+      document.querySelectorAll("#poster-format-buttons [data-poster-format]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.posterFormat === luxuryPosterFormat);
+      });
+    });
+  });
+
+  document.querySelectorAll("[data-slot-format]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      luxurySlotFormat = btn.dataset.slotFormat || "jpg";
+      document.querySelectorAll("[data-slot-format]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.slotFormat === luxurySlotFormat);
+      });
+    });
+  });
+
+  const btnCopyPosterImg = document.getElementById("btn-copy-poster-image");
+  if (btnCopyPosterImg) {
+    btnCopyPosterImg.addEventListener("click", handleCopyPosterImage);
   }
 
   if (btnDownloadPoster) {
@@ -2259,7 +2397,10 @@ function bindEvents() {
 /**
  * Handle Start Tournament Action & Validation
  */
+let isStartingTournament = false;
+
 function handleStartTournament() {
+  if (isStartingTournament) return;
   if (!canEditLobby(state.activeLobby)) {
     showError("View-only lobby: Switch to your assigned lobby to start or edit teams.");
     return;
@@ -2267,61 +2408,80 @@ function handleStartTournament() {
   clearError();
 
   const matches = parseInt(totalMatchesInput.value, 10);
-  if (isNaN(matches) || matches <= 0) {
-    showError("Please enter a valid number of matches (at least 1).");
+  if (isNaN(matches) || matches < 1 || matches > 20) {
+    showError("Please enter a valid number of matches between 1 and 20.");
     totalMatchesInput.focus();
     return;
   }
-  state.totalMatches = matches;
 
-  const title = tournamentNameInput.value.trim();
-  state.tournamentTitle = title || "JACK SPARROW PAID SCRIMS";
-
-  // Collect registered teams (NO LONGER COMPULSORY 12 - at least 1 team is required)
-  const inputs = teamsInputContainer.querySelectorAll(".team-name-input");
-  const enteredTeams = [];
-
-  inputs.forEach((input, idx) => {
-    const val = input.value.trim();
-    if (val) {
-      enteredTeams.push({ name: val, index: idx });
+  // Safeguard: never silently delete saved match data when reducing match count
+  const savedBeyondNewLimit = Array.isArray(state.matches)
+    ? state.matches.filter((m) => m && m.isSaved && m.matchNumber > matches).length
+    : 0;
+  if (savedBeyondNewLimit > 0 && typeof confirm === "function") {
+    if (!confirm(`Reducing matches to ${matches} will discard ${savedBeyondNewLimit} saved match(es) beyond Match ${matches}. Continue?`)) {
+      return;
     }
-  });
-
-  if (enteredTeams.length === 0) {
-    showError("Please enter at least 1 team name to start the tournament.");
-    if (inputs[0]) inputs[0].focus();
-    return;
   }
 
-  // Check for duplicate team names among entered teams
-  const teamNames = enteredTeams.map((t) => t.name);
-  const uniqueNames = new Set(teamNames.map((n) => n.toUpperCase()));
-  if (uniqueNames.size !== teamNames.length) {
-    showError("Each entered team name must be unique. Please resolve duplicate team names.");
-    return;
-  }
+  isStartingTournament = true;
+  if (btnStartTournament) btnStartTournament.disabled = true;
 
-  // Save entered teams into state.teams
-  state.teams = teamNames;
+  try {
+    state.totalMatches = matches;
 
-  // Remap teamRosters to match the active teams
-  const newRosters = {};
-  enteredTeams.forEach((item, newIdx) => {
-    if (state.teamRosters && state.teamRosters[item.index]) {
-      newRosters[newIdx] = state.teamRosters[item.index];
-    } else {
-      newRosters[newIdx] = ["", "", "", ""];
+    const title = tournamentNameInput.value.trim();
+    state.tournamentTitle = title || "JACK SPARROW PAID SCRIMS";
+
+    // Collect registered teams (at least 1 team is required)
+    const inputs = teamsInputContainer.querySelectorAll(".team-name-input");
+    const enteredTeams = [];
+
+    inputs.forEach((input, idx) => {
+      const val = input.value.trim();
+      if (val) {
+        enteredTeams.push({ name: val, index: idx });
+      }
+    });
+
+    if (enteredTeams.length === 0) {
+      showError("Please enter at least 1 team name to start the tournament.");
+      if (inputs[0]) inputs[0].focus();
+      return;
     }
-  });
-  state.teamRosters = newRosters;
 
-  initMatchesState();
-  state.activeScreen = "tournament";
-  state.selectedMatchIndex = 0;
-  saveState();
+    // Check for duplicate team names among entered teams
+    const teamNames = enteredTeams.map((t) => t.name);
+    const uniqueNames = new Set(teamNames.map((n) => n.toUpperCase()));
+    if (uniqueNames.size !== teamNames.length) {
+      showError("Each entered team name must be unique. Please resolve duplicate team names.");
+      return;
+    }
 
-  showTournamentScreen();
+    // Save entered teams into state.teams
+    state.teams = teamNames;
+
+    // Remap teamRosters to match the active teams
+    const newRosters = {};
+    enteredTeams.forEach((item, newIdx) => {
+      if (state.teamRosters && state.teamRosters[item.index]) {
+        newRosters[newIdx] = state.teamRosters[item.index];
+      } else {
+        newRosters[newIdx] = ["", "", "", ""];
+      }
+    });
+    state.teamRosters = newRosters;
+
+    initMatchesState();
+    state.activeScreen = "tournament";
+    state.selectedMatchIndex = 0;
+    saveState();
+
+    showTournamentScreen();
+  } finally {
+    isStartingTournament = false;
+    if (btnStartTournament) btnStartTournament.disabled = false;
+  }
 }
 
 /**
@@ -2333,8 +2493,12 @@ function showSetupScreen() {
   setupScreen.classList.add("active");
   if (btnBackSetup) btnBackSetup.style.display = "none";
   if (btnResetTournament) btnResetTournament.style.display = "none";
+  const resetDivider = typeof document !== "undefined" ? document.getElementById("tourney-reset-divider") : null;
+  if (resetDivider) resetDivider.style.display = "none";
   if (typeof updateRoleBasedControls === "function") updateRoleBasedControls();
   if (typeof enforceLobbyReadOnlyState === "function") enforceLobbyReadOnlyState();
+  if (typeof updateShellNavActiveState === "function") updateShellNavActiveState();
+  if (typeof updateSetupSummary === "function") updateSetupSummary();
   focusActiveScreenPrimaryInput();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -2348,7 +2512,10 @@ function showTournamentScreen() {
   tournamentScreen.classList.add("active");
   if (btnBackSetup) btnBackSetup.style.display = "inline-flex";
   if (btnResetTournament) {
-    btnResetTournament.style.display = canResetTournament() ? "inline-flex" : "none";
+    const showReset = canResetTournament();
+    btnResetTournament.style.display = showReset ? "inline-flex" : "none";
+    const resetDivider = typeof document !== "undefined" ? document.getElementById("tourney-reset-divider") : null;
+    if (resetDivider) resetDivider.style.display = showReset ? "block" : "none";
   }
   if (typeof updateRoleBasedControls === "function") updateRoleBasedControls();
 
@@ -2365,6 +2532,8 @@ function showTournamentScreen() {
   }
   switchSubView(state.activeSubView || "view-match-input");
   if (typeof enforceLobbyReadOnlyState === "function") enforceLobbyReadOnlyState();
+  if (typeof updateShellNavActiveState === "function") updateShellNavActiveState();
+  if (typeof updateSetupSummary === "function") updateSetupSummary();
   focusActiveScreenPrimaryInput();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -2394,6 +2563,7 @@ function switchSubView(viewId) {
   } else if (viewId === "view-matrix") {
     renderMatrixTable();
   }
+  if (typeof updateShellNavActiveState === "function") updateShellNavActiveState();
 }
 
 /**
@@ -2421,8 +2591,8 @@ function renderMatchSelectors() {
     // Dropdown Option
     const option = document.createElement("option");
     option.value = i;
-    const prefix = isAuto ? "⚡ Auto Match" : "Match";
-    option.textContent = `${prefix} ${matchNum} ${isSaved ? "(Saved ✓)" : "(Pending)"}`;
+    const prefix = isAuto ? "Auto Match" : "Match";
+    option.textContent = `${prefix} ${matchNum} ${isSaved ? "(Saved)" : "(Pending)"}`;
     if (i === state.selectedMatchIndex) option.selected = true;
     matchSelectDropdown.appendChild(option);
 
@@ -2431,23 +2601,36 @@ function renderMatchSelectors() {
     tabBtn.type = "button";
     tabBtn.className = `match-tab-btn ${i === state.selectedMatchIndex ? "active" : ""} ${isSaved ? "saved" : ""}`;
     tabBtn.dataset.index = i;
-    
-    const label = isAuto ? `⚡ AUTO MATCH ${matchNum}` : `MATCH ${matchNum}`;
-    let tabContent = `
-      <span class="tab-status-dot"></span>
-      <span>${label}</span>
-    `;
-    if (isSaved) {
-      tabContent += `<span class="tab-edit-pill">SAVED ✓</span>`;
-    }
+    tabBtn.setAttribute("role", "tab");
+    tabBtn.setAttribute("aria-selected", i === state.selectedMatchIndex ? "true" : "false");
 
-    tabBtn.innerHTML = tabContent;
+    const dotSpan = document.createElement("span");
+    dotSpan.className = "tab-status-dot";
+    dotSpan.setAttribute("aria-hidden", "true");
+    tabBtn.appendChild(dotSpan);
+
+    const textSpan = document.createElement("span");
+    textSpan.textContent = `Match ${matchNum}`;
+    tabBtn.appendChild(textSpan);
+
+    if (isSaved) {
+      const pillSpan = document.createElement("span");
+      pillSpan.className = "tab-edit-pill";
+      pillSpan.textContent = "Saved";
+      tabBtn.appendChild(pillSpan);
+    }
 
     tabBtn.addEventListener("click", () => {
       selectMatch(i);
     });
 
     matchTabsContainer.appendChild(tabBtn);
+  }
+
+  const subtitleEl = document.getElementById("scoring-match-subtitle");
+  if (subtitleEl) {
+    const savedCount = Array.isArray(state.matches) ? state.matches.filter((m) => m && m.isSaved).length : 0;
+    subtitleEl.textContent = `Match ${state.selectedMatchIndex + 1} of ${state.totalMatches} · ${savedCount} / ${state.totalMatches} saved`;
   }
 
   if (isAuto) {
@@ -2479,10 +2662,10 @@ function updateAutoMatchView() {
   const matchData = state.matches[state.selectedMatchIndex];
 
   if (autoPasteTitle) {
-    autoPasteTitle.textContent = `AUTO MATCH ${matchNum} DATA (PASTE TABLE)`;
+    autoPasteTitle.textContent = `Auto-paste Match ${matchNum} results`;
   }
   if (btnParseAutoMatchText) {
-    btnParseAutoMatchText.textContent = `PARSE & SAVE MATCH ${matchNum}`;
+    btnParseAutoMatchText.textContent = `Review Match ${matchNum} results`;
   }
 
   if (autoMatchAlert) {
@@ -2718,16 +2901,83 @@ function parseMatchResultsTable(text, targetMatchNum = null) {
 /**
  * Handle Parse and Save Auto Match Data
  */
+let pendingAutoMatchReview = null;
+
+function renderAutoMatchReviewSummary(review) {
+  if (typeof document === "undefined") return;
+  const summaryEl = document.getElementById("auto-match-review-summary");
+  if (!summaryEl) return;
+  summaryEl.innerHTML = "";
+
+  const pills = [
+    { text: `${review.matchedCount} matched`, cls: "jse-review-pill" }
+  ];
+  if (review.unmatchedRows.length > 0) {
+    pills.push({ text: `${review.unmatchedRows.length} unmatched`, cls: "jse-review-pill jse-review-pill--warn" });
+  }
+  if (review.duplicateTeams.length > 0) {
+    pills.push({ text: `${review.duplicateTeams.length} duplicate team(s)`, cls: "jse-review-pill jse-review-pill--err" });
+  }
+  if (review.duplicatePlacements.length > 0) {
+    pills.push({ text: `Duplicate rank: ${review.duplicatePlacements.map((p) => `#${p}`).join(", ")}`, cls: "jse-review-pill jse-review-pill--err" });
+  }
+  if (review.willOverwrite) {
+    pills.push({ text: "Overwrites saved match", cls: "jse-review-pill jse-review-pill--warn" });
+  }
+
+  pills.forEach((p) => {
+    const span = document.createElement("span");
+    span.className = p.cls;
+    span.textContent = p.text;
+    summaryEl.appendChild(span);
+  });
+}
+
+function renderAutoMatchReviewRows(review) {
+  if (!autoMatchPreviewWrap || !autoPreviewTbody) return;
+  autoPreviewTbody.innerHTML = "";
+  review.previewRows.forEach((row) => {
+    const tr = document.createElement("tr");
+
+    const statusTd = document.createElement("td");
+    statusTd.textContent = row.status;
+
+    const teamTd = document.createElement("td");
+    teamTd.textContent = row.teamName;
+
+    const posTd = document.createElement("td");
+    posTd.textContent = row.placement ? `#${row.placement}` : "--";
+
+    const placeTd = document.createElement("td");
+    placeTd.textContent = String(row.placePts);
+
+    const killsTd = document.createElement("td");
+    killsTd.textContent = String(row.kills);
+
+    const totalTd = document.createElement("td");
+    totalTd.textContent = String(row.totalPts);
+
+    tr.appendChild(statusTd);
+    tr.appendChild(teamTd);
+    tr.appendChild(posTd);
+    tr.appendChild(placeTd);
+    tr.appendChild(killsTd);
+    tr.appendChild(totalTd);
+    autoPreviewTbody.appendChild(tr);
+  });
+  autoMatchPreviewWrap.style.display = "block";
+}
+
 function handleParseAndSaveAutoMatch() {
   if (!canEditLobby(state.activeLobby)) {
-    showAutoMatchFeedback("🔒 View-only lobby: switch to your assigned lobby to import match data.", "error");
+    showAutoMatchFeedback("View-only lobby: switch to your assigned lobby to import match data.", "error");
     return;
   }
   if (!autoMatchPasteInput) return;
   const rawText = autoMatchPasteInput.value.trim();
 
   if (!rawText) {
-    showAutoMatchFeedback("⚠️ Please paste the match results table text in the box above.", "error");
+    showAutoMatchFeedback("Please paste the match results table text in the box above.", "error");
     autoMatchPasteInput.focus();
     return;
   }
@@ -2736,24 +2986,125 @@ function handleParseAndSaveAutoMatch() {
   const matchNum = matchIdx + 1;
   const parseResult = parseMatchResultsTable(rawText, matchNum);
   if (!parseResult.success) {
-    showAutoMatchFeedback(`❌ Parse Error: ${parseResult.error}`, "error");
+    pendingAutoMatchReview = null;
+    if (autoMatchPreviewWrap) autoMatchPreviewWrap.style.display = "none";
+    showAutoMatchFeedback(`Parse error: ${parseResult.error}`, "error");
     return;
   }
 
   const parsedRows = parseResult.rows;
   const currentMatch = state.matches[matchIdx];
-
   if (!currentMatch) {
-    showAutoMatchFeedback("⚠️ Match index not found.", "error");
+    showAutoMatchFeedback("Match index not found.", "error");
     return;
   }
 
   const norm = (s) => (s || "").toUpperCase().replace(/[\s\-_]+/g, "");
-
-  // If tournament teams in state.teams are empty, placeholders, or fewer than parsed:
   const isDefaultTeams = !state.teams || state.teams.length === 0 || state.teams.every((t) => !t || t.trim() === "" || /^Team\s+\d+$/i.test(t));
-  if (isDefaultTeams) {
-    state.teams = parsedRows.map((r) => r.teamName);
+
+  // Analyze duplicates, unmatched teams, and duplicate placements before applying
+  const seenTeamKeys = new Set();
+  const duplicateTeams = [];
+  const placementCounts = {};
+  const duplicatePlacements = [];
+
+  parsedRows.forEach((r) => {
+    const key = norm(r.teamName);
+    if (seenTeamKeys.has(key) && !duplicateTeams.includes(r.teamName)) {
+      duplicateTeams.push(r.teamName);
+    }
+    seenTeamKeys.add(key);
+
+    if (r.placement) {
+      placementCounts[r.placement] = (placementCounts[r.placement] || 0) + 1;
+      if (placementCounts[r.placement] === 2) {
+        duplicatePlacements.push(r.placement);
+      }
+    }
+  });
+
+  const registeredKeys = new Set((state.teams || []).filter((t) => t && t.trim()).map((t) => norm(t)));
+  const unmatchedRows = isDefaultTeams
+    ? []
+    : parsedRows.filter((r) => !registeredKeys.has(norm(r.teamName)));
+
+  const matchedCount = parsedRows.length - unmatchedRows.length;
+  const previewRows = parsedRows.map((r) => {
+    const isMatched = isDefaultTeams || registeredKeys.has(norm(r.teamName));
+    const isDupRank = duplicatePlacements.includes(r.placement);
+    const placePts = getPlacementPoints(r.placement);
+    const kills = Math.max(0, parseInt(r.kills, 10) || 0);
+    return {
+      status: isDupRank ? "Conflict" : (isMatched ? "Matched" : "Unmatched"),
+      teamName: r.teamName,
+      placement: r.placement,
+      placePts,
+      kills,
+      totalPts: placePts + kills
+    };
+  });
+
+  const review = {
+    matchIdx,
+    matchNum,
+    parsedRows,
+    isDefaultTeams,
+    matchedCount,
+    unmatchedRows,
+    duplicateTeams,
+    duplicatePlacements,
+    willOverwrite: Boolean(currentMatch.isSaved),
+    previewRows
+  };
+  pendingAutoMatchReview = review;
+
+  renderAutoMatchReviewSummary(review);
+  renderAutoMatchReviewRows(review);
+
+  const applyBtn = document.getElementById("btn-apply-auto-match");
+  const hasBlockingIssues = duplicatePlacements.length > 0 || duplicateTeams.length > 0 || matchedCount === 0;
+  if (applyBtn) {
+    applyBtn.disabled = hasBlockingIssues;
+  }
+
+  if (duplicatePlacements.length > 0) {
+    showAutoMatchFeedback(`Duplicate placements detected (${duplicatePlacements.map((p) => `#${p}`).join(", ")}). Fix placements before applying.`, "error");
+  } else if (duplicateTeams.length > 0) {
+    showAutoMatchFeedback(`Duplicate team entries detected (${duplicateTeams.join(", ")}). Remove duplicates before applying.`, "error");
+  } else if (unmatchedRows.length > 0) {
+    showAutoMatchFeedback(`Review ready: ${matchedCount} matched, ${unmatchedRows.length} unmatched (${unmatchedRows.map((u) => u.teamName).join(", ")}). Unmatched teams will not be silently assigned.`, "warning");
+  } else {
+    showAutoMatchFeedback(`Review ready for Match ${matchNum}: ${matchedCount} team(s) matched. Click "Apply & save match" to confirm.`, "success");
+  }
+}
+
+function handleApplyReviewedAutoMatch() {
+  if (!canEditLobby(state.activeLobby)) {
+    showAutoMatchFeedback("View-only lobby: switch to your assigned lobby to import match data.", "error");
+    return;
+  }
+  const review = pendingAutoMatchReview;
+  if (!review || review.matchIdx !== state.selectedMatchIndex) {
+    showAutoMatchFeedback("Please click Review results first to inspect parsed rows.", "error");
+    return;
+  }
+  if (review.duplicatePlacements.length > 0 || review.duplicateTeams.length > 0 || review.matchedCount === 0) {
+    showAutoMatchFeedback("Cannot apply: resolve duplicate placements, duplicate teams, or unmatched rows first.", "error");
+    return;
+  }
+
+  const currentMatch = state.matches[review.matchIdx];
+  if (!currentMatch) return;
+
+  if (currentMatch.isSaved && typeof confirm === "function") {
+    if (!confirm(`Match ${review.matchNum} already has saved scores. Overwrite with reviewed auto-paste results?`)) {
+      return;
+    }
+  }
+
+  const norm = (s) => (s || "").toUpperCase().replace(/[\s\-_]+/g, "");
+  if (review.isDefaultTeams) {
+    state.teams = review.parsedRows.map((r) => r.teamName);
     state.matches.forEach((m) => {
       m.teamData = state.teams.map((name) => ({
         teamName: name,
@@ -2762,45 +3113,40 @@ function handleParseAndSaveAutoMatch() {
         minus: 0
       }));
     });
-  } else {
-    parsedRows.forEach((r) => {
-      const exists = state.teams.some((t) => norm(t) === norm(r.teamName));
-      if (!exists) {
-        const emptyIdx = state.teams.findIndex((t) => !t || !t.trim());
-        if (emptyIdx !== -1) {
-          state.teams[emptyIdx] = r.teamName;
-        } else if (state.teams.length < 12) {
-          state.teams.push(r.teamName);
-        }
-      }
-    });
   }
 
-  currentMatch.teamData = state.teams.map((teamName) => {
-    const row = parsedRows.find((r) => norm(r.teamName) === norm(teamName));
+  currentMatch.teamData = state.teams.map((teamName, idx) => {
+    const row = review.parsedRows.find((r) => norm(r.teamName) === norm(teamName));
     if (row) {
       return {
         teamName,
         placement: row.placement,
-        kills: row.kills,
-        minus: 0
-      };
-    } else {
-      return {
-        teamName,
-        placement: "",
-        kills: 0,
+        kills: Math.max(0, parseInt(row.kills, 10) || 0),
         minus: 0
       };
     }
+    const existingRow = currentMatch.teamData && currentMatch.teamData[idx];
+    if (existingRow && (existingRow.placement !== "" || existingRow.kills > 0 || existingRow.minus > 0)) {
+      return { ...existingRow, teamName };
+    }
+    return {
+      teamName,
+      placement: "",
+      kills: 0,
+      minus: 0
+    };
   });
 
-  currentMatch.isSaved = true;
+  const placedAfterApply = currentMatch.teamData.filter(
+    (t) => t && t.placement !== "" && t.placement !== null && t.placement !== undefined
+  ).length;
+  const isCompleteMatch = state.teams.length > 0 && placedAfterApply === state.teams.length;
+  currentMatch.isSaved = isCompleteMatch;
+  pendingAutoMatchReview = null;
 
-  // Re-render UI & components
   renderAutoMatchPreview(currentMatch.teamData);
   renderMatchSelectors();
-  renderMatchTeamForms(); // Keep manual form synchronized!
+  renderMatchTeamForms();
   updateProgressBadge();
   renderLeaderboardRows();
   renderMatrixTable();
@@ -2809,11 +3155,13 @@ function handleParseAndSaveAutoMatch() {
   }
   saveState();
 
-  showAutoMatchFeedback(`✅ Match ${matchNum} parsed and saved successfully! Scores sent to Leaderboard.`, "success");
-
-  // Automatic Google Sheets & Drive Sync
-  syncMatchScoresToGoogleSheets(matchNum, currentMatch.teamData, { silent: false, lobbyId: state.activeLobby }).catch(console.warn);
-  autoSyncTournamentToDrive({ silent: true }).catch(console.warn);
+  if (isCompleteMatch) {
+    showAutoMatchFeedback(`Match ${review.matchNum} applied and saved. Standings updated.`, "success");
+    syncMatchScoresToGoogleSheets(review.matchNum, currentMatch.teamData, { silent: false, lobbyId: state.activeLobby }).catch(console.warn);
+    autoSyncTournamentToDrive({ silent: true }).catch(console.warn);
+  } else {
+    showAutoMatchFeedback(`Partial import applied (${placedAfterApply} / ${state.teams.length} teams placed). Existing unmatched team results were preserved; complete remaining placements to finalize Match ${review.matchNum}.`, "warning");
+  }
 }
 
 
@@ -2894,32 +3242,27 @@ function updateActiveMatchBanner() {
   const isSaved = matchData && matchData.isSaved;
 
   if (isSaved) {
-    // Prompt 7 Edit Mode
-    if (activeMatchTitleText) activeMatchTitleText.textContent = `CORRECTING DATA: MATCH ${matchNum}`;
+    if (activeMatchTitleText) activeMatchTitleText.textContent = `Editing Match ${matchNum}`;
     if (activeMatchStatusPill) {
-      activeMatchStatusPill.textContent = "✏️ EDIT MODE (SAVED ✓)";
+      activeMatchStatusPill.textContent = "Edit mode (Saved)";
       activeMatchStatusPill.className = "match-status-pill editing";
     }
     if (activeMatchBanner) activeMatchBanner.classList.add("editing-saved-match");
     if (matchEditBanner) matchEditBanner.style.display = "flex";
 
-    // Change Save button visual cue to Update & Recalculate
     if (btnSaveMatchData) btnSaveMatchData.classList.add("btn-edit-mode");
-    if (saveMatchBtnText) saveMatchBtnText.textContent = "UPDATE & RECALCULATE MATCH SCORES";
-    if (saveMatchBtnIcon) saveMatchBtnIcon.textContent = "⚡";
+    if (saveMatchBtnText) saveMatchBtnText.textContent = "Update match";
   } else {
-    // Standard Pending Data Entry
-    if (activeMatchTitleText) activeMatchTitleText.textContent = `ENTERING DATA: MATCH ${matchNum}`;
+    if (activeMatchTitleText) activeMatchTitleText.textContent = `Entering Match ${matchNum}`;
     if (activeMatchStatusPill) {
-      activeMatchStatusPill.textContent = "STATUS: PENDING";
+      activeMatchStatusPill.textContent = "Pending";
       activeMatchStatusPill.className = "match-status-pill";
     }
     if (activeMatchBanner) activeMatchBanner.classList.remove("editing-saved-match");
     if (matchEditBanner) matchEditBanner.style.display = "none";
 
     if (btnSaveMatchData) btnSaveMatchData.classList.remove("btn-edit-mode");
-    if (saveMatchBtnText) saveMatchBtnText.textContent = "SAVE MATCH DATA";
-    if (saveMatchBtnIcon) saveMatchBtnIcon.textContent = "💾";
+    if (saveMatchBtnText) saveMatchBtnText.textContent = "Save match";
   }
 }
 
@@ -2958,16 +3301,40 @@ function triggerLiveMatchAutoSave() {
 /**
  * Render Team Forms for the selected match with Player Roster hints (Prompt 2 & 3)
  */
+// UI-only expanded player elimination rows (kept separate from match scoring data)
+const expandedMatchPlayerRows = new Set();
+
+function toggleMatchPlayerDetails(teamIdx, forceState) {
+  if (typeof document === "undefined") return;
+  const next = typeof forceState === "boolean" ? forceState : !expandedMatchPlayerRows.has(teamIdx);
+  if (next) expandedMatchPlayerRows.add(teamIdx);
+  else expandedMatchPlayerRows.delete(teamIdx);
+
+  const panel = document.getElementById(`match-players-${teamIdx}`);
+  const btn = document.getElementById(`btn-match-players-${teamIdx}`);
+  if (panel && panel.classList) panel.classList.toggle("collapsed", !next);
+  if (btn) btn.setAttribute("aria-expanded", next ? "true" : "false");
+}
+
+function updateMatchCompletionStatus() {
+  if (typeof document === "undefined") return;
+  const infoEl = document.getElementById("save-status-info");
+  const currentMatch = state.matches && state.matches[state.selectedMatchIndex];
+  if (!infoEl || !currentMatch) return;
+  const totalTeams = state.teams.length;
+  const placed = (currentMatch.teamData || []).filter(
+    (t) => t && t.placement !== "" && t.placement !== null && t.placement !== undefined
+  ).length;
+  const matchNum = state.selectedMatchIndex + 1;
+  infoEl.textContent = `Match ${matchNum} · ${placed} / ${totalTeams} placements assigned`;
+}
+
 function renderMatchTeamForms() {
   matchTeamsGridContainer.innerHTML = "";
   const currentMatch = state.matches[state.selectedMatchIndex];
   if (!currentMatch) return;
 
   const totalTeamsCount = state.teams.length;
-  const halfRows = Math.max(1, Math.ceil(totalTeamsCount / 2));
-  if (matchTeamsGridContainer.style && typeof matchTeamsGridContainer.style.setProperty === "function") {
-    matchTeamsGridContainer.style.setProperty("--match-col-rows", String(halfRows));
-  }
 
   state.teams.forEach((teamName, teamIdx) => {
     const slotNumber = String(teamIdx + 1).padStart(2, "0");
@@ -2979,66 +3346,65 @@ function renderMatchTeamForms() {
 
     const score = calculateTeamMatchScore(existing.placement, existing.kills, existing.minus);
     const roster = (state.teamRosters && state.teamRosters[teamIdx]) ? state.teamRosters[teamIdx].filter((p) => p && p.trim()) : [];
+    const isPlayersExpanded = expandedMatchPlayerRows.has(teamIdx);
 
-    const card = document.createElement("div");
-    card.className = "match-team-form-card";
-    card.dataset.teamIndex = teamIdx;
+    const row = document.createElement("div");
+    row.className = "match-team-form-card";
+    row.dataset.teamIndex = teamIdx;
 
-    // Card Header: Team Name, Mini Badge, and Live Points Formula Preview
-    const cardHeader = document.createElement("div");
-    cardHeader.className = "card-team-header";
+    // 1. Slot Cell
+    const slotCell = document.createElement("div");
+    slotCell.className = "jse-score-slot-cell";
+    const slotBadge = document.createElement("span");
+    slotBadge.className = "jse-score-slot-badge";
+    slotBadge.textContent = `#${slotNumber}`;
+    slotCell.appendChild(slotBadge);
+    row.appendChild(slotCell);
 
-    const metaGroup = document.createElement("div");
-    metaGroup.className = "team-meta-group";
-    metaGroup.innerHTML = `
-      <span class="team-mini-badge">#${slotNumber}</span>
-      <span class="team-label-name">${escapeHtml(teamName)}</span>
-    `;
+    // 2. Team Name + Booyah Badge Cell
+    const teamCell = document.createElement("div");
+    teamCell.className = "jse-score-team-cell";
+    const nameRow = document.createElement("div");
+    nameRow.className = "jse-score-team-name-row";
 
-    const minusPreview = score.minusPoints > 0 ? ` - ${score.minusPoints} Minus` : "";
-    const ptsPreview = document.createElement("div");
-    ptsPreview.className = "team-pts-preview";
-    ptsPreview.id = `pts-preview-${teamIdx}`;
-    ptsPreview.innerHTML = `PTS: <b id="pts-val-${teamIdx}">${score.totalPoints}</b> <span style="font-size:0.75rem;opacity:0.85;margin-left:4px;">(${score.placementPoints} Place + ${score.killPoints} Kills${minusPreview})</span>`;
+    const nameSpan = document.createElement("span");
+    nameSpan.className = "jse-score-team-name";
+    nameSpan.textContent = teamName;
+    nameSpan.title = teamName;
+    nameRow.appendChild(nameSpan);
 
-    cardHeader.appendChild(metaGroup);
-    cardHeader.appendChild(ptsPreview);
-    card.appendChild(cardHeader);
+    const booyahTag = document.createElement("span");
+    booyahTag.id = `booyah-tag-${teamIdx}`;
+    booyahTag.className = "jse-booyah-tag";
+    booyahTag.textContent = "Booyah";
+    booyahTag.style.display = Number(existing.placement) === 1 ? "inline-flex" : "none";
+    nameRow.appendChild(booyahTag);
 
-    // Player Roster Bar (helps admin quickly identify which squad/players are playing)
-    if (roster.length > 0) {
-      const playersBar = document.createElement("div");
-      playersBar.className = "card-team-players-bar";
-      playersBar.innerHTML = `<span class="roster-prefix-tag">ROSTER:</span>` +
-        roster.map((p) => `<span class="roster-player-chip">👤 ${escapeHtml(p)}</span>`).join("");
-      card.appendChild(playersBar);
-    }
+    teamCell.appendChild(nameRow);
+    row.appendChild(teamCell);
 
-    // Card Inputs Row: Placement select (1 to totalTeamsCount) and Kills number input
-    const inputsRow = document.createElement("div");
-    inputsRow.className = "card-inputs-row";
-
-    // Placement Field
+    // 3. Placement Select Cell
     const placementBlock = document.createElement("div");
-    placementBlock.className = "field-block";
-
-    const placementLabel = document.createElement("label");
-    placementLabel.textContent = `PLACEMENT (1-${totalTeamsCount})`;
+    placementBlock.className = "jse-score-placement-cell";
+    const pLbl = document.createElement("span");
+    pLbl.className = "jse-score-cell-label";
+    pLbl.textContent = "Placement";
+    placementBlock.appendChild(pLbl);
 
     const placementSelect = document.createElement("select");
     placementSelect.className = "placement-select";
     placementSelect.dataset.teamIndex = teamIdx;
-    placementSelect.innerHTML = `<option value="">-- Select Placement --</option>`;
+    placementSelect.setAttribute("aria-label", `${teamName} placement`);
+    const defaultOpt = document.createElement("option");
+    defaultOpt.value = "";
+    defaultOpt.textContent = "Select rank";
+    placementSelect.appendChild(defaultOpt);
 
     for (let p = 1; p <= totalTeamsCount; p++) {
       const pts = PLACEMENT_POINTS[p] !== undefined ? PLACEMENT_POINTS[p] : 0;
       const opt = document.createElement("option");
       opt.value = p;
-      if (p === 1) {
-        opt.textContent = `#${p} (Booyah - ${pts} pts)`;
-      } else {
-        opt.textContent = `#${p} (${pts} pts)`;
-      }
+      opt.textContent = p === 1 ? `#1 (Booyah · ${pts} pts)` : `#${p} (${pts} pts)`;
       if (String(existing.placement) === String(p)) {
         opt.selected = true;
       }
@@ -3052,22 +3418,32 @@ function renderMatchTeamForms() {
 
       updateCardPointsPreview(teamIdx);
       checkPlacementConflicts();
+      updateMatchCompletionStatus();
       triggerLiveMatchAutoSave();
     });
-
-    placementBlock.appendChild(placementLabel);
     placementBlock.appendChild(placementSelect);
+    row.appendChild(placementBlock);
 
-    // Kills Field
+    // 4. Placement Points Cell
+    const placePtsCell = document.createElement("div");
+    placePtsCell.className = "jse-place-pts-cell";
+    const ppLbl = document.createElement("span");
+    ppLbl.className = "jse-score-cell-label";
+    ppLbl.textContent = "Place pts";
+    const ppVal = document.createElement("span");
+    ppVal.id = `place-pts-val-${teamIdx}`;
+    ppVal.textContent = String(score.placementPoints);
+    placePtsCell.appendChild(ppLbl);
+    placePtsCell.appendChild(ppVal);
+    row.appendChild(placePtsCell);
+
+    // 5. Eliminations Cell
     const killsBlock = document.createElement("div");
-    killsBlock.className = "field-block";
-
-    const killsLabel = document.createElement("label");
-    killsLabel.textContent = "KILLS (💀 1 PT/KILL)";
-
-    const killsWrap = document.createElement("div");
-    killsWrap.className = "kills-input-wrap";
-    killsWrap.innerHTML = `<span class="skull-prefix">💀</span>`;
+    killsBlock.className = "jse-score-kills-cell";
+    const kLbl = document.createElement("span");
+    kLbl.className = "jse-score-cell-label";
+    kLbl.textContent = "Eliminations";
+    killsBlock.appendChild(kLbl);
 
     const killsInput = document.createElement("input");
     killsInput.type = "number";
@@ -3076,6 +3452,7 @@ function renderMatchTeamForms() {
     killsInput.max = "99";
     killsInput.value = existing.kills !== undefined ? existing.kills : 0;
     killsInput.dataset.teamIndex = teamIdx;
+    killsInput.setAttribute("aria-label", `${teamName} eliminations`);
 
     killsInput.addEventListener("input", (e) => {
       let val = parseInt(e.target.value, 10);
@@ -3086,30 +3463,16 @@ function renderMatchTeamForms() {
       updateCardPointsPreview(teamIdx);
       triggerLiveMatchAutoSave();
     });
+    killsBlock.appendChild(killsInput);
+    row.appendChild(killsBlock);
 
-    killsWrap.appendChild(killsInput);
-    killsBlock.appendChild(killsLabel);
-    killsBlock.appendChild(killsWrap);
-
-    inputsRow.appendChild(placementBlock);
-    inputsRow.appendChild(killsBlock);
-
-    card.appendChild(inputsRow);
-
-    // Minus Points Row under Placement Section
-    const minusRow = document.createElement("div");
-    minusRow.className = "card-minus-row";
-
+    // 6. Penalty Deductions Cell
     const minusBlock = document.createElement("div");
-    minusBlock.className = "minus-field-block";
-
-    const minusLabel = document.createElement("label");
-    minusLabel.className = "minus-label";
-    minusLabel.innerHTML = `<span>⛔ MINUS POINTS (PENALTY DEDUCTION)</span>`;
-
-    const minusWrap = document.createElement("div");
-    minusWrap.className = "minus-input-wrap";
-    minusWrap.innerHTML = `<span class="minus-prefix">⛔</span>`;
+    minusBlock.className = "jse-score-minus-cell";
+    const mLbl = document.createElement("span");
+    mLbl.className = "jse-score-cell-label";
+    mLbl.textContent = "Penalty";
+    minusBlock.appendChild(mLbl);
 
     const minusInput = document.createElement("input");
     minusInput.type = "number";
@@ -3119,6 +3482,7 @@ function renderMatchTeamForms() {
     minusInput.value = existing.minus !== undefined ? existing.minus : 0;
     minusInput.dataset.teamIndex = teamIdx;
     minusInput.placeholder = "0";
+    minusInput.setAttribute("aria-label", `${teamName} penalty points`);
 
     minusInput.addEventListener("input", (e) => {
       let val = parseInt(e.target.value, 10);
@@ -3129,15 +3493,43 @@ function renderMatchTeamForms() {
       updateCardPointsPreview(teamIdx);
       triggerLiveMatchAutoSave();
     });
+    minusBlock.appendChild(minusInput);
+    row.appendChild(minusBlock);
 
-    minusWrap.appendChild(minusInput);
-    minusBlock.appendChild(minusLabel);
-    minusBlock.appendChild(minusWrap);
-    minusRow.appendChild(minusBlock);
+    // 7. Total Points Cell
+    const totalCell = document.createElement("div");
+    totalCell.className = score.totalPoints < 0 ? "jse-total-pts-cell negative" : "jse-total-pts-cell";
+    totalCell.id = `pts-preview-${teamIdx}`;
+    const tLbl = document.createElement("span");
+    tLbl.className = "jse-score-cell-label";
+    tLbl.textContent = "Total";
+    const tVal = document.createElement("b");
+    tVal.id = `pts-val-${teamIdx}`;
+    tVal.textContent = String(score.totalPoints);
+    totalCell.appendChild(tLbl);
+    totalCell.appendChild(tVal);
+    row.appendChild(totalCell);
 
-    card.appendChild(minusRow);
+    // 8. Expandable Player Details Button Cell
+    const playersCell = document.createElement("div");
+    playersCell.className = "jse-score-players-cell";
+    const playersBtn = document.createElement("button");
+    playersBtn.type = "button";
+    playersBtn.id = `btn-match-players-${teamIdx}`;
+    playersBtn.className = "jse-player-details-btn";
+    playersBtn.setAttribute("aria-expanded", isPlayersExpanded ? "true" : "false");
+    playersBtn.setAttribute("aria-controls", `match-players-${teamIdx}`);
+    if (roster.length > 0) {
+      playersBtn.textContent = `Players (${roster.length})`;
+      playersBtn.addEventListener("click", () => toggleMatchPlayerDetails(teamIdx));
+    } else {
+      playersBtn.textContent = "No roster";
+      playersBtn.disabled = true;
+    }
+    playersCell.appendChild(playersBtn);
+    row.appendChild(playersCell);
 
-    // Individual Player Kills Section (for MVP Tracking)
+    // Expandable Player Eliminations Sub-Row
     if (roster.length > 0) {
       if (!currentMatch.teamData[teamIdx]) {
         currentMatch.teamData[teamIdx] = { teamName, placement: "", kills: existing.kills || 0, minus: existing.minus || 0 };
@@ -3147,14 +3539,17 @@ function renderMatchTeamForms() {
       }
 
       const playerKillsSection = document.createElement("div");
-      playerKillsSection.className = "card-player-kills-section";
+      playerKillsSection.id = `match-players-${teamIdx}`;
+      playerKillsSection.className = isPlayersExpanded ? "card-player-kills-section" : "card-player-kills-section collapsed";
 
       const pkTitle = document.createElement("div");
       pkTitle.className = "player-kills-title";
-      pkTitle.innerHTML = `
-        <span>🎯 SQUAD PLAYER KILLS (MVP)</span>
-        <span style="font-size:0.65rem;opacity:0.8;font-weight:600;">Auto-sums kills</span>
-      `;
+      const pkTitleSpan = document.createElement("span");
+      pkTitleSpan.textContent = `${teamName} — Player eliminations (MVP tracking)`;
+      const pkHintSpan = document.createElement("span");
+      pkHintSpan.textContent = "Auto-sums to team eliminations";
+      pkTitle.appendChild(pkTitleSpan);
+      pkTitle.appendChild(pkHintSpan);
       playerKillsSection.appendChild(pkTitle);
 
       const pkGrid = document.createElement("div");
@@ -3176,7 +3571,7 @@ function renderMatchTeamForms() {
         minusBtn.type = "button";
         minusBtn.className = "btn-kill-step";
         minusBtn.textContent = "-";
-        minusBtn.title = "Decrease kill";
+        minusBtn.title = `Decrease ${playerName} eliminations`;
         minusBtn.tabIndex = -1;
 
         const killInput = document.createElement("input");
@@ -3184,6 +3579,7 @@ function renderMatchTeamForms() {
         killInput.min = "0";
         killInput.max = "99";
         killInput.className = "player-kill-input";
+        killInput.setAttribute("aria-label", `${playerName} eliminations`);
         const currentVal = (currentMatch.teamData[teamIdx].playerKills && currentMatch.teamData[teamIdx].playerKills[playerName] !== undefined)
           ? currentMatch.teamData[teamIdx].playerKills[playerName]
           : 0;
@@ -3193,7 +3589,7 @@ function renderMatchTeamForms() {
         plusBtn.type = "button";
         plusBtn.className = "btn-kill-step";
         plusBtn.textContent = "+";
-        plusBtn.title = "Increase kill";
+        plusBtn.title = `Increase ${playerName} eliminations`;
         plusBtn.tabIndex = -1;
 
         const updatePlayerKillsAndSum = (newVal) => {
@@ -3207,7 +3603,6 @@ function renderMatchTeamForms() {
           }
           currentMatch.teamData[teamIdx].playerKills[playerName] = newVal;
 
-          // Auto-sum squad kills and update total team kills input
           const sumKills = roster.reduce((sum, p) => {
             const pk = currentMatch.teamData[teamIdx].playerKills[p];
             return sum + (typeof pk === "number" ? pk : (parseInt(pk, 10) || 0));
@@ -3245,12 +3640,13 @@ function renderMatchTeamForms() {
       });
 
       playerKillsSection.appendChild(pkGrid);
-      card.appendChild(playerKillsSection);
+      row.appendChild(playerKillsSection);
     }
 
-    matchTeamsGridContainer.appendChild(card);
+    matchTeamsGridContainer.appendChild(row);
   });
 
+  updateMatchCompletionStatus();
   checkPlacementConflicts();
   if (typeof enforceLobbyReadOnlyState === "function") {
     enforceLobbyReadOnlyState();
@@ -3258,7 +3654,7 @@ function renderMatchTeamForms() {
 }
 
 /**
- * Update the points preview on a specific team card with explicit formula breakdown
+ * Update the points preview on a specific team row
  */
 function updateCardPointsPreview(teamIdx) {
   const currentMatch = state.matches[state.selectedMatchIndex];
@@ -3266,10 +3662,19 @@ function updateCardPointsPreview(teamIdx) {
 
   const data = currentMatch.teamData[teamIdx];
   const score = calculateTeamMatchScore(data.placement, data.kills, data.minus);
+
+  const placePtsEl = document.getElementById(`place-pts-val-${teamIdx}`);
+  if (placePtsEl) placePtsEl.textContent = String(score.placementPoints);
+
+  const booyahEl = document.getElementById(`booyah-tag-${teamIdx}`);
+  if (booyahEl) booyahEl.style.display = Number(data.placement) === 1 ? "inline-flex" : "none";
+
+  const ptsValEl = document.getElementById(`pts-val-${teamIdx}`);
+  if (ptsValEl) ptsValEl.textContent = String(score.totalPoints);
+
   const ptsPreviewEl = document.getElementById(`pts-preview-${teamIdx}`);
-  if (ptsPreviewEl) {
-    const minusPreview = score.minusPoints > 0 ? ` - ${score.minusPoints} Minus` : "";
-    ptsPreviewEl.innerHTML = `PTS: <b id="pts-val-${teamIdx}">${score.totalPoints}</b> <span style="font-size:0.75rem;opacity:0.85;margin-left:4px;">(${score.placementPoints} Place + ${score.killPoints} Kills${minusPreview})</span>`;
+  if (ptsPreviewEl && ptsPreviewEl.classList) {
+    ptsPreviewEl.classList.toggle("negative", score.totalPoints < 0);
   }
 }
 
@@ -3312,7 +3717,7 @@ function checkPlacementConflicts() {
 
       const warnTag = document.createElement("div");
       warnTag.className = "conflict-warning-tag";
-      warnTag.innerHTML = `⚠️ Conflict: Another team is also set to Rank #${p}!`;
+      warnTag.textContent = `Conflict: ${state.teams[teamIdx] || "Team"} shares rank #${p} with another team.`;
       card.appendChild(warnTag);
     } else {
       card.classList.remove("has-conflict");
@@ -3336,9 +3741,12 @@ function checkPlacementConflicts() {
  * Save Match Data Action (Prompt 2, 3 & 4)
  * Automatically updates leaderboard with latest calculated cumulative data
  */
+let isSavingMatchData = false;
+
 function handleSaveMatchData() {
+  if (isSavingMatchData) return;
   if (!canEditLobby(state.activeLobby)) {
-    showMatchAlert("🔒 View-only lobby: switch to your assigned lobby to save or edit scores.", "error");
+    showMatchAlert("View-only lobby: switch to your assigned lobby to save or edit scores.", "error");
     return;
   }
   hideMatchAlerts();
@@ -3346,10 +3754,6 @@ function handleSaveMatchData() {
   if (!currentMatch) return;
 
   const totalTeamsCount = state.teams.length;
-  const halfRows = Math.max(1, Math.ceil(totalTeamsCount / 2));
-  if (matchTeamsGridContainer.style && typeof matchTeamsGridContainer.style.setProperty === "function") {
-    matchTeamsGridContainer.style.setProperty("--match-col-rows", String(halfRows));
-  }
 
   // 1. Check for missing placements
   const unplacedTeams = [];
@@ -3367,57 +3771,59 @@ function handleSaveMatchData() {
   // 2. Check for duplicate placements
   const conflictCheck = checkPlacementConflicts();
   if (conflictCheck.hasConflict) {
-    showMatchAlert(`Cannot save: Placements must be unique for all teams! Found duplicate(s): ${conflictCheck.duplicates.map((p) => `#${p}`).join(", ")}`, "error");
+    showMatchAlert(`Cannot save: Placements must be unique for all teams. Duplicate(s): ${conflictCheck.duplicates.map((p) => `#${p}`).join(", ")}`, "error");
     return;
   }
 
-  // 3. Normalize kills, minus, and playerKills
-  currentMatch.teamData.forEach((t) => {
-    const k = parseInt(t.kills, 10);
-    t.kills = isNaN(k) || k < 0 ? 0 : k;
-    const m = parseInt(t.minus, 10);
-    t.minus = isNaN(m) || m < 0 ? 0 : m;
+  isSavingMatchData = true;
+  if (btnSaveMatchData) btnSaveMatchData.disabled = true;
 
-    if (t.playerKills && typeof t.playerKills === "object") {
-      const normalizedPK = {};
-      Object.entries(t.playerKills).forEach(([pName, pKills]) => {
-        const pk = parseInt(pKills, 10);
-        normalizedPK[pName] = isNaN(pk) || pk < 0 ? 0 : pk;
-      });
-      t.playerKills = normalizedPK;
+  try {
+    // 3. Normalize kills, minus, and playerKills
+    currentMatch.teamData.forEach((t) => {
+      const k = parseInt(t.kills, 10);
+      t.kills = isNaN(k) || k < 0 ? 0 : k;
+      const m = parseInt(t.minus, 10);
+      t.minus = isNaN(m) || m < 0 ? 0 : m;
+
+      if (t.playerKills && typeof t.playerKills === "object") {
+        const normalizedPK = {};
+        Object.entries(t.playerKills).forEach(([pName, pKills]) => {
+          const pk = parseInt(pKills, 10);
+          normalizedPK[pName] = isNaN(pk) || pk < 0 ? 0 : pk;
+        });
+        t.playerKills = normalizedPK;
+      }
+    });
+
+    const wasPreviouslySaved = currentMatch.isSaved === true;
+    currentMatch.isSaved = true;
+    saveState();
+
+    updateActiveMatchBanner();
+    updateProgressBadge();
+    renderMatchSelectors();
+    renderLeaderboardRows();
+    renderMatrixTable();
+
+    const matchNum = state.selectedMatchIndex + 1;
+    if (wasPreviouslySaved) {
+      showMatchAlert(`Match ${matchNum} updated. Standings recalculated.`, "success");
+    } else {
+      showMatchAlert(`Match ${matchNum} saved. Standings updated.`, "success");
     }
-  });
 
-  // Determine if this was an edit correction
-  const wasPreviouslySaved = currentMatch.isSaved === true;
+    syncMatchScoresToGoogleSheets(matchNum, currentMatch.teamData, { silent: false, lobbyId: state.activeLobby }).catch((err) => {
+      console.warn("Google Sheets background sync notice:", err);
+    });
 
-  // Mark match as saved
-  currentMatch.isSaved = true;
-  saveState();
-
-  // Automatic real-time updates for leaderboard & matrix (Prompt 4 & 7)
-  updateActiveMatchBanner();
-  updateProgressBadge();
-  renderMatchSelectors();
-  renderLeaderboardRows();
-  renderMatrixTable();
-
-  const matchNum = state.selectedMatchIndex + 1;
-  if (wasPreviouslySaved) {
-    showMatchAlert(`Match ${matchNum} corrected! Updating local data, syncing to Google Sheets & Drive...`, "success");
-  } else {
-    showMatchAlert(`Match ${matchNum} saved! Syncing scores to Google Sheets & Drive...`, "success");
+    autoSyncTournamentToDrive({ silent: true }).catch((err) => {
+      console.warn("Google Drive background sync notice:", err);
+    });
+  } finally {
+    isSavingMatchData = false;
+    if (btnSaveMatchData) btnSaveMatchData.disabled = false;
   }
-
-  // Automatic Google Sheets Synchronization (Scenario B)
-  syncMatchScoresToGoogleSheets(matchNum, currentMatch.teamData, { silent: false, lobbyId: state.activeLobby }).catch((err) => {
-    console.warn("Google Sheets background sync notice:", err);
-  });
-
-  // Automatic Google Drive Tournament Backup (Scenario A)
-  autoSyncTournamentToDrive({ silent: true }).catch((err) => {
-    console.warn("Google Drive background sync notice:", err);
-  });
 }
 
 /**
@@ -3876,31 +4282,228 @@ const POSTER_THEMES = {
 /**
  * Switch Poster Template Theme ('red' | 'cyan' | 'green' | 'orange' | 'pink' | 'cyan-purple' | 'purple-blue')
  */
+let luxuryPosterAspect = "4:5";
+let luxuryPosterFormat = "png";
+let luxurySlotFormat = "jpg";
+
+function getActiveLobbyDisplayLabel() {
+  const activeId = (typeof state !== "undefined" && state.activeLobby) || "lobby1";
+  return (LOBBY_CONFIGS[activeId] && LOBBY_CONFIGS[activeId].label) || activeId.toUpperCase();
+}
+
+function renderOverallStandingsUI(cumulativeStats) {
+  if (typeof document === "undefined") return;
+  const stats = Array.isArray(cumulativeStats) ? cumulativeStats : [];
+  const totalMatches = (state && state.totalMatches) || 3;
+  const savedMatches = Array.isArray(state && state.matches) ? state.matches.filter((m) => m && m.isSaved).length : 0;
+  const isFinalized = stats.length > 0 && savedMatches >= totalMatches;
+
+  const subtitleEl = document.getElementById("standings-subtitle");
+  const matchesBadge = document.getElementById("standings-matches-badge");
+  const teamsBadge = document.getElementById("standings-teams-badge");
+  const stateBadge = document.getElementById("standings-state-badge");
+  const top3El = document.getElementById("standings-top3-showcase");
+  const tbodyEl = document.getElementById("standings-live-tbody");
+
+  if (subtitleEl) {
+    subtitleEl.textContent = `${(state.tournamentTitle || "JACK SPARROW PAID SCRIMS").toUpperCase()} · ${getActiveLobbyDisplayLabel()}`;
+  }
+  if (matchesBadge) {
+    matchesBadge.textContent = `${savedMatches} / ${totalMatches} matches`;
+  }
+  if (teamsBadge) {
+    teamsBadge.textContent = `${stats.length} team${stats.length === 1 ? "" : "s"}`;
+  }
+  if (stateBadge) {
+    stateBadge.textContent = isFinalized ? "Finalized" : "Provisional";
+    stateBadge.className = isFinalized
+      ? "jse-status-badge jse-status-badge--final"
+      : "jse-status-badge jse-status-badge--provisional";
+  }
+
+  if (top3El) {
+    top3El.innerHTML = "";
+    const topTeams = stats.slice(0, 3);
+    if (topTeams.length === 0) {
+      top3El.style.display = "none";
+    } else {
+      top3El.style.display = "grid";
+      topTeams.forEach((t, idx) => {
+        const rankNum = idx + 1;
+        const card = document.createElement("div");
+        card.className = `jse-top3-card jse-top3-card--${rankNum}`;
+
+        const head = document.createElement("div");
+        head.className = "jse-top3-head";
+        const rankSpan = document.createElement("span");
+        rankSpan.className = "jse-top3-rank";
+        rankSpan.textContent = rankNum === 1 ? (isFinalized ? "#1 · Leader" : "#1 · Current leader") : `#${rankNum}`;
+        const ptsSpan = document.createElement("span");
+        ptsSpan.className = "jse-top3-pts";
+        ptsSpan.textContent = `${t.totalPoints} pts`;
+        head.appendChild(rankSpan);
+        head.appendChild(ptsSpan);
+
+        const nameDiv = document.createElement("div");
+        nameDiv.className = "jse-top3-name";
+        nameDiv.textContent = t.teamName;
+        nameDiv.title = t.teamName;
+
+        const statsDiv = document.createElement("div");
+        statsDiv.className = "jse-top3-stats";
+        const placePts = t.placementPoints !== undefined ? t.placementPoints : (t.totalPlacementPoints || 0);
+        const elimPts = t.eliminationPoints !== undefined ? t.eliminationPoints : (t.totalKills || 0);
+        statsDiv.textContent = `${t.booyahs || 0} Booyah · ${placePts} Pos · ${elimPts} Elim`;
+
+        card.appendChild(head);
+        card.appendChild(nameDiv);
+        card.appendChild(statsDiv);
+        top3El.appendChild(card);
+      });
+    }
+  }
+
+  if (tbodyEl) {
+    tbodyEl.innerHTML = "";
+    if (stats.length === 0) {
+      const tr = document.createElement("tr");
+      const td = document.createElement("td");
+      td.colSpan = 6;
+      td.textContent = "No teams registered yet. Add teams in Tournament Setup.";
+      tr.appendChild(td);
+      tbodyEl.appendChild(tr);
+      return;
+    }
+
+    stats.forEach((t, idx) => {
+      const rank = idx + 1;
+      const tr = document.createElement("tr");
+      tr.addEventListener("click", () => openTeamBreakdownModal(t.teamName));
+
+      const tdRank = document.createElement("td");
+      tdRank.className = rank <= 3 ? `jse-standings-rank jse-standings-rank--${rank}` : "jse-standings-rank";
+      tdRank.textContent = String(rank).padStart(2, "0");
+
+      const tdTeam = document.createElement("td");
+      tdTeam.className = "jse-standings-team";
+      tdTeam.textContent = t.teamName;
+      if (t.totalMinus > 0) {
+        const pen = document.createElement("span");
+        pen.className = "jse-penalty-note";
+        pen.textContent = `-${t.totalMinus} pen`;
+        tdTeam.appendChild(pen);
+      }
+
+      const tdBooyah = document.createElement("td");
+      tdBooyah.className = "num";
+      tdBooyah.textContent = String(t.booyahs || 0);
+
+      const tdPos = document.createElement("td");
+      tdPos.className = "num";
+      tdPos.textContent = String(t.placementPoints !== undefined ? t.placementPoints : (t.totalPlacementPoints || 0));
+
+      const tdElim = document.createElement("td");
+      tdElim.className = "num";
+      tdElim.textContent = String(t.eliminationPoints !== undefined ? t.eliminationPoints : (t.totalKills || 0));
+
+      const tdTotal = document.createElement("td");
+      tdTotal.className = "num jse-standings-total";
+      tdTotal.textContent = String(t.totalPoints || 0);
+
+      tr.appendChild(tdRank);
+      tr.appendChild(tdTeam);
+      tr.appendChild(tdBooyah);
+      tr.appendChild(tdPos);
+      tr.appendChild(tdElim);
+      tr.appendChild(tdTotal);
+      tbodyEl.appendChild(tr);
+    });
+  }
+}
+
+function renderLuxuryLeaderboardPreview(cumulativeStats) {
+  if (typeof document === "undefined" || typeof JSELuxuryPosters === "undefined") return;
+  const activeTheme = state.selectedPosterTheme || "red";
+  if (!JSELuxuryPosters.isLuxuryTheme(activeTheme)) return;
+
+  const canvas = document.getElementById("luxury-poster-canvas");
+  if (!canvas) return;
+
+  const totalMatches = (state && state.totalMatches) || 3;
+  const savedMatches = Array.isArray(state && state.matches) ? state.matches.filter((m) => m && m.isSaved).length : 0;
+  const stats = Array.isArray(cumulativeStats) ? cumulativeStats : calculateCumulativeStats();
+
+  JSELuxuryPosters.drawLeaderboardPoster(canvas, {
+    themeId: activeTheme,
+    aspectRatio: luxuryPosterAspect,
+    brandName: "JACK SPARROW ESPORTS",
+    lobbyLabel: getActiveLobbyDisplayLabel(),
+    tournamentTitle: state.tournamentTitle || "JACK SPARROW PAID SCRIMS",
+    completedMatches: savedMatches,
+    totalMatches,
+    isFinalized: stats.length > 0 && savedMatches >= totalMatches,
+    standings: stats
+  });
+}
+
+function renderLuxurySlotListPreview() {
+  if (typeof document === "undefined" || typeof JSELuxuryPosters === "undefined") return;
+  const activeTheme = state.selectedSlotListTheme || "crimson";
+  if (!JSELuxuryPosters.isLuxuryTheme(activeTheme)) return;
+
+  const canvas = document.getElementById("luxury-slot-canvas");
+  if (!canvas) return;
+
+  const teams = Array.isArray(state.teams) ? state.teams : [];
+  const registeredCount = teams.filter((t) => String(t || "").trim()).length;
+
+  JSELuxuryPosters.drawSlotListPoster(canvas, {
+    themeId: activeTheme,
+    brandName: "JACK SPARROW ESPORTS",
+    lobbyLabel: getActiveLobbyDisplayLabel(),
+    tournamentTitle: state.tournamentTitle || "OFFICIAL SLOT LIST",
+    registeredCount,
+    teams
+  });
+}
+
 function setPosterTheme(theme) {
-  if (!POSTER_THEMES[theme]) {
+  const isLux = typeof JSELuxuryPosters !== "undefined" && JSELuxuryPosters.isLuxuryTheme(theme);
+  if (!isLux && !POSTER_THEMES[theme]) {
     theme = "red";
   }
   state.selectedPosterTheme = theme;
-  const themeConfig = POSTER_THEMES[theme];
 
+  const luxWrap = document.getElementById("luxury-poster-canvas-wrap");
+  if (luxWrap) {
+    luxWrap.style.display = isLux ? "flex" : "none";
+    if (luxWrap.classList) luxWrap.classList.toggle("jse-hidden", !isLux);
+  }
   if (scrimsPosterCapture) {
-    Object.keys(POSTER_THEMES).forEach((tKey) => {
-      scrimsPosterCapture.classList.remove(`theme-${tKey}`);
-    });
-    scrimsPosterCapture.classList.add(`theme-${theme}`);
+    scrimsPosterCapture.style.display = isLux ? "none" : "block";
+    if (scrimsPosterCapture.classList) scrimsPosterCapture.classList.toggle("jse-hidden", isLux);
   }
 
-  if (posterTemplateBg) {
-    posterTemplateBg.src = themeConfig.src;
+  document.querySelectorAll("#poster-aspect-buttons [data-aspect]").forEach((btn) => {
+    btn.disabled = !isLux;
+  });
+
+  if (!isLux) {
+    const themeConfig = POSTER_THEMES[theme];
+    if (scrimsPosterCapture) {
+      Object.keys(POSTER_THEMES).forEach((tKey) => {
+        scrimsPosterCapture.classList.remove(`theme-${tKey}`);
+      });
+      scrimsPosterCapture.classList.add(`theme-${theme}`);
+    }
+    if (posterTemplateBg) {
+      posterTemplateBg.src = themeConfig.src;
+    }
   }
 
   const buttons = document.querySelectorAll("#theme-buttons .theme-pill-btn, .theme-pill-btn[data-theme]");
   buttons.forEach((btn) => {
-    if (btn.dataset.theme === theme) {
-      btn.classList.add("active");
-    } else {
-      btn.classList.remove("active");
-    }
+    btn.classList.toggle("active", btn.dataset.theme === theme);
   });
 
   saveState();
@@ -3915,8 +4518,10 @@ function setPosterTheme(theme) {
  * - Dynamic points count-up from zero
  */
 function renderLeaderboardRows(animate = true) {
-  scrimsLeaderboardRowsEl.innerHTML = "";
   const cumulativeStats = calculateCumulativeStats();
+  renderOverallStandingsUI(cumulativeStats);
+  renderLuxuryLeaderboardPreview(cumulativeStats);
+  scrimsLeaderboardRowsEl.innerHTML = "";
 
   // Update Position Header label based on mode
   if (headerPositionLabel) {
@@ -4081,7 +4686,7 @@ function renderMatrixTable() {
     th.innerHTML = `
       <div class="matrix-match-header-wrap">
         <span>M${m}</span>
-        ${isSaved ? `<button type="button" class="matrix-edit-link" data-match-index="${matchIndex}" title="Edit Match ${m}">✏️ EDIT</button>` : `<span style="font-size:0.6rem;opacity:0.4;">-</span>`}
+        ${isSaved ? `<button type="button" class="matrix-edit-link" data-match-index="${matchIndex}" title="Edit Match ${m}">Edit</button>` : `<span style="font-size:0.65rem;opacity:0.45;">—</span>`}
       </div>
     `;
     const editBtn = th.querySelector(".matrix-edit-link");
@@ -4139,7 +4744,7 @@ function renderMatrixTable() {
         `;
       } else {
         rowHtml += `
-          <td class="match-cell" style="opacity: 0.35;">-</td>
+          <td class="match-cell" style="opacity: 0.4;">—</td>
         `;
       }
     }
@@ -4165,30 +4770,98 @@ function renderMatrixTable() {
  * Renders directly onto the high-resolution Jack Sparrow Scrims template image
  * ensuring 100% pixel-perfect text placement inside every slot and badge.
  */
-async function handleExportResults(format = "jpg") {
+async function handleExportResults(format = "png") {
   const btnTextEl = document.getElementById("download-results-btn-text");
-  const originalText = btnTextEl ? btnTextEl.textContent : "DOWNLOAD RESULTS";
+  const originalText = btnTextEl ? btnTextEl.textContent : "Download poster";
 
-  // Visual Loading Feedback
-  if (btnTextEl) btnTextEl.textContent = "GENERATING...";
+  if (btnTextEl) btnTextEl.textContent = "Generating...";
   if (btnDownloadResultsBottom) btnDownloadResultsBottom.classList.add("downloading");
-  if (exportStatusMessage) exportStatusMessage.textContent = "⏳ Generating high-definition results image...";
+  if (exportStatusMessage) exportStatusMessage.textContent = "Generating high-resolution poster...";
 
   const safeTitle = (state.tournamentTitle || "Tournament").replace(/[^a-zA-Z0-9_-]/g, "_");
   const ext = format === "png" ? "png" : "jpg";
   const filename = `FreeFire_${safeTitle}_Leaderboard_${Date.now()}.${ext}`;
 
   try {
-    fallbackCanvasExport(format, filename);
+    if (document.fonts && document.fonts.ready) {
+      await document.fonts.ready;
+    }
+    const activeTheme = state.selectedPosterTheme || "red";
+    if (typeof JSELuxuryPosters !== "undefined" && JSELuxuryPosters.isLuxuryTheme(activeTheme)) {
+      const exportCanvas = document.createElement("canvas");
+      const stats = calculateCumulativeStats();
+      const totalMatches = (state && state.totalMatches) || 3;
+      const savedMatches = Array.isArray(state && state.matches) ? state.matches.filter((m) => m && m.isSaved).length : 0;
+      JSELuxuryPosters.drawLeaderboardPoster(exportCanvas, {
+        themeId: activeTheme,
+        aspectRatio: luxuryPosterAspect,
+        brandName: "JACK SPARROW ESPORTS",
+        lobbyLabel: getActiveLobbyDisplayLabel(),
+        tournamentTitle: state.tournamentTitle || "JACK SPARROW PAID SCRIMS",
+        completedMatches: savedMatches,
+        totalMatches,
+        isFinalized: stats.length > 0 && savedMatches >= totalMatches,
+        standings: stats
+      });
+      const mime = ext === "png" ? "image/png" : "image/jpeg";
+      triggerFileDownload(exportCanvas.toDataURL(mime, 0.95), filename);
+      if (exportStatusMessage) {
+        exportStatusMessage.textContent = `Downloaded ${filename} (${exportCanvas.width}x${exportCanvas.height}).`;
+      }
+    } else {
+      fallbackCanvasExport(ext, filename);
+    }
   } catch (err) {
     console.error("Export error:", err);
     if (exportStatusMessage) {
-      exportStatusMessage.textContent = "⚠️ Error generating image. Please try again.";
+      exportStatusMessage.textContent = "Error generating image. Please try again.";
     }
   } finally {
-    // Reset button states
     if (btnTextEl) btnTextEl.textContent = originalText;
     if (btnDownloadResultsBottom) btnDownloadResultsBottom.classList.remove("downloading");
+  }
+}
+
+async function handleCopyPosterImage() {
+  if (typeof navigator === "undefined" || !navigator.clipboard || typeof ClipboardItem === "undefined") {
+    if (exportStatusMessage) exportStatusMessage.textContent = "Clipboard image copy is not supported in this browser.";
+    return;
+  }
+  try {
+    const activeTheme = state.selectedPosterTheme || "red";
+    const copyCanvas = (canvas) => new Promise((resolve, reject) => {
+      canvas.toBlob(async (blob) => {
+        if (!blob) {
+          reject(new Error("Canvas export produced empty image."));
+          return;
+        }
+        try {
+          await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+          resolve();
+        } catch (err) {
+          reject(err);
+        }
+      }, "image/png");
+    });
+
+    if (typeof JSELuxuryPosters !== "undefined" && JSELuxuryPosters.isLuxuryTheme(activeTheme)) {
+      const luxCanvas = document.getElementById("luxury-poster-canvas");
+      if (!luxCanvas) throw new Error("Poster canvas unavailable.");
+      renderLuxuryLeaderboardPreview(calculateCumulativeStats());
+      await copyCanvas(luxCanvas);
+      if (exportStatusMessage) exportStatusMessage.textContent = "Poster image copied to clipboard.";
+    } else {
+      getPosterImageAndDraw(async (canvas) => {
+        try {
+          await copyCanvas(canvas);
+          if (exportStatusMessage) exportStatusMessage.textContent = "Poster image copied to clipboard.";
+        } catch (err) {
+          if (exportStatusMessage) exportStatusMessage.textContent = `Clipboard copy failed: ${err.message}`;
+        }
+      });
+    }
+  } catch (err) {
+    if (exportStatusMessage) exportStatusMessage.textContent = `Clipboard copy failed: ${err.message}`;
   }
 }
 
@@ -4644,38 +5317,43 @@ const SLOT_LIST_THEMES = {
  * Switch Slot List Template Theme ('crimson' | 'cyan' | 'purple' | 'orange' | 'military')
  */
 function setSlotListTheme(themeKey) {
-  if (!SLOT_LIST_THEMES[themeKey]) {
+  const isLux = typeof JSELuxuryPosters !== "undefined" && JSELuxuryPosters.isLuxuryTheme(themeKey);
+  if (!isLux && !SLOT_LIST_THEMES[themeKey]) {
     themeKey = "crimson";
   }
   state.selectedSlotListTheme = themeKey;
-  const themeConfig = SLOT_LIST_THEMES[themeKey];
 
   try {
     localStorage.setItem("jse_slot_list_theme", themeKey);
   } catch (_) {}
 
+  const luxWrap = document.getElementById("luxury-slot-canvas-wrap");
   const captureEl = document.getElementById("slot-list-poster-capture");
-  if (captureEl) {
-    Object.keys(SLOT_LIST_THEMES).forEach((k) => {
-      captureEl.classList.remove(`slot-theme-${k}`);
-    });
-    captureEl.classList.add(`slot-theme-${themeKey}`);
-  }
+  if (luxWrap) luxWrap.style.display = isLux ? "flex" : "none";
+  if (captureEl) captureEl.style.display = isLux ? "none" : "block";
 
-  const bgImg = document.getElementById("slot-list-template-bg");
-  if (bgImg && themeConfig && themeConfig.src) {
-    bgImg.src = themeConfig.src;
+  if (!isLux) {
+    const themeConfig = SLOT_LIST_THEMES[themeKey];
+    if (captureEl) {
+      Object.keys(SLOT_LIST_THEMES).forEach((k) => {
+        captureEl.classList.remove(`slot-theme-${k}`);
+      });
+      captureEl.classList.add(`slot-theme-${themeKey}`);
+    }
+    const bgImg = document.getElementById("slot-list-template-bg");
+    if (bgImg && themeConfig && themeConfig.src) {
+      bgImg.src = themeConfig.src;
+    }
   }
 
   const buttons = document.querySelectorAll("#slot-list-theme-buttons .theme-pill-btn, .theme-pill-btn[data-slot-theme]");
   buttons.forEach((btn) => {
-    if (btn.dataset.slotTheme === themeKey) {
-      btn.classList.add("active");
-    } else {
-      btn.classList.remove("active");
-    }
+    btn.classList.toggle("active", btn.dataset.slotTheme === themeKey);
   });
 
+  if (isLux) {
+    renderLuxurySlotListPreview();
+  }
   if (slotListOverlayRowsEl) {
     renderSlotListRows();
   }
@@ -4686,6 +5364,14 @@ function setSlotListTheme(themeKey) {
  * Displays ONLY Team Names (no player rosters) with exact pixel-aligned slot coordinates
  */
 function renderSlotListRows() {
+  const teamsBadge = document.getElementById("slot-list-teams-badge");
+  const subtitleEl = document.getElementById("slot-list-studio-subtitle");
+  const teams = Array.isArray(state.teams) ? state.teams : [];
+  const registeredCount = teams.filter((t) => String(t || "").trim()).length;
+  if (teamsBadge) teamsBadge.textContent = `${registeredCount} / 12 teams`;
+  if (subtitleEl) subtitleEl.textContent = `${(state.tournamentTitle || "OFFICIAL SLOT LIST").toUpperCase()} · ${getActiveLobbyDisplayLabel()}`;
+  renderLuxurySlotListPreview();
+
   if (!slotListOverlayRowsEl) return;
   slotListOverlayRowsEl.innerHTML = "";
 
@@ -4695,9 +5381,6 @@ function renderSlotListRows() {
   const baseH = themeConfig.baseHeight || 1024;
   const leftPercent = ((themeConfig.xOffsetRatio || (285 / 935)) * 100).toFixed(2);
   const widthPercent = ((themeConfig.maxTextWidthRatio || 0.53) * 100).toFixed(2);
-
-  const teams = Array.isArray(state.teams) ? state.teams : [];
-  let registeredCount = 0;
 
   for (let i = 0; i < 12; i++) {
     const slotNum = i + 1;
@@ -4723,7 +5406,6 @@ function renderSlotListRows() {
     }
 
     if (teamName) {
-      registeredCount++;
       const nameEl = document.createElement("div");
       nameEl.className = "slot-team-name";
       nameEl.textContent = teamName;
@@ -4820,11 +5502,36 @@ async function handleDownloadSlotList(format = "jpg") {
   const filename = `FreeFire_${safeTitle}_SlotList_${Date.now()}.${ext}`;
 
   try {
+    if (document.fonts && document.fonts.ready) {
+      await document.fonts.ready;
+    }
+    const activeThemeKey = state.selectedSlotListTheme || "crimson";
+    if (typeof JSELuxuryPosters !== "undefined" && JSELuxuryPosters.isLuxuryTheme(activeThemeKey)) {
+      const exportCanvas = document.createElement("canvas");
+      const teams = Array.isArray(state.teams) ? state.teams : [];
+      const registeredCount = teams.filter((t) => String(t || "").trim()).length;
+      JSELuxuryPosters.drawSlotListPoster(exportCanvas, {
+        themeId: activeThemeKey,
+        brandName: "JACK SPARROW ESPORTS",
+        lobbyLabel: getActiveLobbyDisplayLabel(),
+        tournamentTitle: state.tournamentTitle || "OFFICIAL SLOT LIST",
+        registeredCount,
+        teams
+      });
+      const mime = ext === "png" ? "image/png" : "image/jpeg";
+      triggerFileDownload(exportCanvas.toDataURL(mime, ext === "png" ? 1.0 : 0.95), filename);
+      if (slotListStatusMessage) {
+        slotListStatusMessage.textContent = `Downloaded ${filename} (1080x1350).`;
+      }
+      if (btnTextEl) btnTextEl.textContent = originalText;
+      if (btnDownloadSlotList) btnDownloadSlotList.classList.remove("downloading");
+      return;
+    }
+
     const bgImg = document.getElementById("slot-list-template-bg");
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("2d");
 
-    const activeThemeKey = state.selectedSlotListTheme || "crimson";
     const themeConfig = SLOT_LIST_THEMES[activeThemeKey] || SLOT_LIST_THEMES.crimson;
     const targetSrc = (bgImg && bgImg.src) ? bgImg.src : (themeConfig.src || "assets/slot_list_crimson.jpg");
 
@@ -4996,6 +5703,44 @@ function closeTeamBreakdownModal() {
 /**
  * Update filled teams counter in setup screen
  */
+function updateSetupSummary(filledCountOverride) {
+  if (typeof document === "undefined") return;
+  const filled =
+    typeof filledCountOverride === "number"
+      ? filledCountOverride
+      : (Array.isArray(state.teams) ? state.teams.filter((t) => String(t || "").trim()).length : 0);
+  const matches = parseInt((totalMatchesInput && totalMatchesInput.value) || state.totalMatches || 3, 10) || 3;
+  const savedMatches = Array.isArray(state.matches) ? state.matches.filter((m) => m && m.isSaved).length : 0;
+
+  const statTeamsEl = document.getElementById("setup-stat-teams");
+  const statMatchesEl = document.getElementById("setup-stat-matches");
+  const statStatusEl = document.getElementById("setup-stat-status");
+  const actionTeamsEl = document.getElementById("action-bar-teams-count");
+  const actionMatchesEl = document.getElementById("action-bar-matches-count");
+  const startBtnTextEl = document.getElementById("btn-start-tournament-text");
+
+  if (statTeamsEl) statTeamsEl.textContent = `${filled} / 12`;
+  if (statMatchesEl) statMatchesEl.textContent = String(matches);
+  if (actionTeamsEl) actionTeamsEl.textContent = String(filled);
+  if (actionMatchesEl) actionMatchesEl.textContent = String(matches);
+
+  if (statStatusEl) {
+    if (savedMatches >= matches && savedMatches > 0) {
+      statStatusEl.textContent = "Completed";
+    } else if (savedMatches > 0) {
+      statStatusEl.textContent = `In progress (${savedMatches}/${matches})`;
+    } else if (filled > 0) {
+      statStatusEl.textContent = "Ready";
+    } else {
+      statStatusEl.textContent = "Draft";
+    }
+  }
+
+  if (startBtnTextEl) {
+    startBtnTextEl.textContent = savedMatches > 0 ? "Save & return to matches" : "Start tournament";
+  }
+}
+
 function updateFilledCount() {
   const inputs = teamsInputContainer.querySelectorAll(".team-name-input");
   let filled = 0;
@@ -5003,6 +5748,7 @@ function updateFilledCount() {
     if (input.value.trim()) filled++;
   });
   teamsFilledCountEl.textContent = filled;
+  updateSetupSummary(filled);
 }
 
 /**
@@ -5137,17 +5883,6 @@ function initKeyboardNavigation() {
       }
     }
 
-    // Welcome screen Enter/Space skips straight to Login
-    if (!isGateUnlocked && jseWelcomeStage && jseWelcomeStage.style.display !== "none") {
-      if (e.key === "Enter" || e.key === " ") {
-        if (activeEl !== btnWelcomeSkip) {
-          e.preventDefault();
-          transitionWelcomeToLogin();
-        }
-      }
-      return;
-    }
-
     // Escape closes active modals
     if (e.key === "Escape") {
       if (resetModalBackdrop && resetModalBackdrop.style.display !== "none") {
@@ -5244,6 +5979,7 @@ function handleExecuteTournamentReset() {
  */
 let autoSaveTimeout = null;
 function flashAutoSaveIndicator() {
+  if (typeof updateTopbarSyncStatus === "function") updateTopbarSyncStatus("saved");
   if (!autosaveStatusPill || !autosaveText) return;
 
   autosaveStatusPill.classList.add("saving");
@@ -5617,9 +6353,13 @@ const LZString = (function() {
     return idx === -1 ? 0 : idx;
   }
 
-  function decompress(input) {
+  function decompress(input, maxOutputChars) {
     if (input == null) return "";
     if (input === "") return null;
+    const outputLimit = Number.isFinite(Number(maxOutputChars)) && Number(maxOutputChars) > 0
+      ? Number(maxOutputChars)
+      : 0;
+    let totalOutputChars = 0;
     let dictionary = [],
         next,
         enlargeIn = 4,
@@ -5765,6 +6505,10 @@ const LZString = (function() {
           return null;
         }
       }
+      totalOutputChars += entry.length;
+      if (outputLimit && totalOutputChars > outputLimit) {
+        return null;
+      }
       result.push(entry);
 
       dictionary[dictSize++] = w + entry.charAt(0);
@@ -5812,22 +6556,46 @@ function serializeTournamentState(tourneyState) {
 /**
  * Deserialize compact schema back to tournament state
  */
+const MAX_SHARE_PARAM_LENGTH = 32768;
+const MAX_SHARE_JSON_LENGTH = 131072;
+
+function clampInt(val, min, max, fallback = 0) {
+  const num = Number(val);
+  if (!Number.isFinite(num)) return fallback;
+  return Math.max(min, Math.min(max, Math.trunc(num)));
+}
+
 function deserializeTournamentState(compact) {
-  if (!compact || compact.v !== 1) return null;
+  if (!compact || typeof compact !== "object" || compact.v !== 1) return null;
+  if (!Array.isArray(compact.tm) || compact.tm.length === 0 || compact.tm.length > 12) return null;
 
-  const matches = (compact.d || []).map((mArr) => {
-    const matchNumber = mArr[0];
+  const teams = compact.tm.slice(0, 12).map((name) => String(name || "").slice(0, 80));
+  const totalMatches = clampInt(compact.m, 1, 20, 3);
+  const rawMatches = Array.isArray(compact.d) ? compact.d.slice(0, 20) : [];
+
+  const matches = rawMatches.map((mArr, idx) => {
+    if (!Array.isArray(mArr)) {
+      return { matchNumber: idx + 1, isSaved: false, teamData: [] };
+    }
+    const matchNumber = clampInt(mArr[0], 1, 20, idx + 1);
     const isSaved = mArr[1] === 1;
-    const rawTeamData = mArr[2] || [];
+    const rawTeamData = Array.isArray(mArr[2]) ? mArr[2] : [];
 
-    const teamData = (compact.tm || []).map((teamName, idx) => {
-      const t = rawTeamData[idx] || ["", 0, 0, {}];
+    const teamData = teams.map((teamName, tIdx) => {
+      const t = Array.isArray(rawTeamData[tIdx]) ? rawTeamData[tIdx] : ["", 0, 0, {}];
+      const rawPlace = t[0] === "" || t[0] === null || t[0] === undefined ? "" : clampInt(t[0], 1, 12, "");
+      const safePlayerKills = {};
+      if (t[3] && typeof t[3] === "object" && !Array.isArray(t[3])) {
+        Object.entries(t[3]).slice(0, 4).forEach(([k, v]) => {
+          safePlayerKills[String(k).slice(0, 64)] = clampInt(v, 0, 99, 0);
+        });
+      }
       return {
         teamName,
-        placement: t[0],
-        kills: typeof t[1] === "number" ? t[1] : 0,
-        minus: typeof t[2] === "number" ? t[2] : 0,
-        playerKills: typeof t[3] === "object" && t[3] !== null ? t[3] : {}
+        placement: rawPlace === "" ? "" : String(rawPlace),
+        kills: clampInt(t[1], 0, 999, 0),
+        minus: clampInt(t[2], 0, 999, 0),
+        playerKills: safePlayerKills
       };
     });
 
@@ -5838,12 +6606,21 @@ function deserializeTournamentState(compact) {
     };
   });
 
+  const safeRosters = {};
+  if (compact.r && typeof compact.r === "object" && !Array.isArray(compact.r)) {
+    Object.entries(compact.r).slice(0, 12).forEach(([slotKey, players]) => {
+      if (Array.isArray(players)) {
+        safeRosters[String(slotKey).slice(0, 32)] = players.slice(0, 4).map((p) => String(p || "").slice(0, 64));
+      }
+    });
+  }
+
   return {
-    tournamentTitle: compact.t,
-    totalMatches: compact.m,
-    selectedPosterTheme: compact.th || "red",
-    teams: compact.tm,
-    teamRosters: compact.r || {},
+    tournamentTitle: String(compact.t || "SHARED TOURNAMENT").slice(0, 120),
+    totalMatches,
+    selectedPosterTheme: String(compact.th || "red").slice(0, 32),
+    teams,
+    teamRosters: safeRosters,
     matches
   };
 }
@@ -5862,24 +6639,42 @@ function compressTournamentState(tourneyState) {
  */
 function decompressTournamentState(param) {
   if (!param || typeof param !== "string") return null;
+  if (param.length > MAX_SHARE_PARAM_LENGTH) {
+    console.warn("Rejected oversized share payload parameter.");
+    return null;
+  }
 
   try {
     let jsonStr = "";
     if (param.startsWith("l:")) {
-      jsonStr = LZString.decompressFromEncodedURIComponent(param.slice(2));
+      jsonStr = LZString.decompressFromEncodedURIComponent(param.slice(2), MAX_SHARE_JSON_LENGTH);
+    } else if (param.startsWith("r:")) {
+      const raw = param.slice(2);
+      let b64 = raw.replace(/-/g, "+").replace(/_/g, "/");
+      while (b64.length % 4 !== 0) b64 += "=";
+      const binary = atob(b64);
+      if (binary.length > MAX_SHARE_JSON_LENGTH) {
+        console.warn("Rejected oversized decoded share payload.");
+        return null;
+      }
+      const escaped = Array.from(binary).map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2)).join("");
+      jsonStr = decodeURIComponent(escaped);
     } else {
-      jsonStr = LZString.decompressFromEncodedURIComponent(param);
+      jsonStr = LZString.decompressFromEncodedURIComponent(param, MAX_SHARE_JSON_LENGTH);
       if (!jsonStr) {
-        const raw = param.startsWith("r:") ? param.slice(2) : param;
-        let b64 = raw.replace(/-/g, "+").replace(/_/g, "/");
+        let b64 = param.replace(/-/g, "+").replace(/_/g, "/");
         while (b64.length % 4 !== 0) b64 += "=";
         const binary = atob(b64);
+        if (binary.length > MAX_SHARE_JSON_LENGTH) {
+          console.warn("Rejected oversized decoded share payload.");
+          return null;
+        }
         const escaped = Array.from(binary).map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2)).join("");
         jsonStr = decodeURIComponent(escaped);
       }
     }
 
-    if (!jsonStr) return null;
+    if (!jsonStr || jsonStr.length > MAX_SHARE_JSON_LENGTH) return null;
     const compact = JSON.parse(jsonStr);
     return deserializeTournamentState(compact);
   } catch (err) {
@@ -6011,14 +6806,27 @@ function openShareResultsModal() {
     }
 
     if (shareCompressionNote) {
-      shareCompressionNote.textContent = `✓ URL: ${shareUrl.length} chars • Compressed & safe for WhatsApp / Discord`;
+      shareCompressionNote.textContent = `Snapshot URL length: ${shareUrl.length} chars (compressed read-only snapshot)`;
+    }
+    const shareFeedbackEl = document.getElementById("share-modal-feedback");
+    if (shareFeedbackEl) {
+      shareFeedbackEl.textContent = "";
+      shareFeedbackEl.className = "share-modal-feedback";
     }
   } catch (err) {
     console.error("Error generating share link:", err);
     if (shareLinkInput) shareLinkInput.value = window.location.href;
+    const shareFeedbackEl = document.getElementById("share-modal-feedback");
+    if (shareFeedbackEl) {
+      shareFeedbackEl.textContent = "Failed to generate compressed snapshot link.";
+      shareFeedbackEl.className = "share-modal-feedback is-error";
+    }
   }
 
   shareResultsModal.style.display = "flex";
+  if (btnCopyShareLink) {
+    setTimeout(() => btnCopyShareLink.focus(), 20);
+  }
 }
 
 /**
@@ -6026,24 +6834,46 @@ function openShareResultsModal() {
  */
 function closeShareResultsModal() {
   if (shareResultsModal) shareResultsModal.style.display = "none";
+  if (btnShareResultsBottom && typeof btnShareResultsBottom.focus === "function") {
+    btnShareResultsBottom.focus();
+  }
 }
 
 /**
  * Copy Share Link to Clipboard
  */
-function copyShareResultsLink() {
+async function copyShareResultsLink() {
   if (!shareLinkInput) return;
   const url = shareLinkInput.value;
+  const shareFeedbackEl = document.getElementById("share-modal-feedback");
   if (!url || url.startsWith("Generating")) return;
 
-  copyTextToClipboard(url);
+  let copied = false;
+  if (typeof navigator !== "undefined" && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+    try {
+      await navigator.clipboard.writeText(url);
+      copied = true;
+    } catch (_) {
+      copied = false;
+    }
+  }
+  if (!copied) {
+    try {
+      copyTextToClipboard(url);
+      copied = true;
+    } catch (_) {
+      copied = false;
+    }
+  }
 
-  if (copyShareText) copyShareText.textContent = "✓ COPIED!";
-  if (copyShareIcon) copyShareIcon.textContent = "✅";
+  if (shareFeedbackEl) {
+    shareFeedbackEl.textContent = copied ? "Shareable link copied to clipboard." : "Unable to copy automatically. Select and copy the URL above.";
+    shareFeedbackEl.className = `share-modal-feedback ${copied ? "is-success" : "is-error"}`;
+  }
+  if (copyShareText) copyShareText.textContent = copied ? "Copied" : "Copy failed";
 
   setTimeout(() => {
-    if (copyShareText) copyShareText.textContent = "COPY LINK";
-    if (copyShareIcon) copyShareIcon.textContent = "📋";
+    if (copyShareText) copyShareText.textContent = "Copy link";
   }, 2500);
 }
 
@@ -6113,7 +6943,7 @@ function checkForSharedResultsUrl() {
     if (sharedViewerBanner) {
       sharedViewerBanner.style.display = "flex";
       if (sharedBannerTourneyTitle) {
-        sharedBannerTourneyTitle.textContent = state.tournamentTitle.toUpperCase();
+        sharedBannerTourneyTitle.textContent = `${state.tournamentTitle.toUpperCase()} — Unverified shared snapshot — results may have been modified.`;
       }
     }
 
@@ -6441,6 +7271,16 @@ function fallbackCopyScript() {
  * Serverless / API Cloud Proxy Gateway Dispatcher
  * Securely communicates through Netlify Function / Node API with HttpOnly session credentials.
  */
+function isLegacyCloudProxySupported() {
+  if (typeof window === "undefined" || !window.location) return false;
+  const host = String(window.location.hostname || "").toLowerCase();
+  const port = String(window.location.port || "");
+  if (host === "localhost" || host === "127.0.0.1") {
+    return port === "3000" || port === "8888";
+  }
+  return host.endsWith(".netlify.app");
+}
+
 function getCloudProxyEndpoint() {
   if (typeof window !== "undefined" && window.location && window.location.origin && typeof window.location.origin.includes === "function") {
     const origin = window.location.origin;
@@ -6452,6 +7292,9 @@ function getCloudProxyEndpoint() {
 }
 
 async function dispatchCloudProxyRequest(payload) {
+  if (!isLegacyCloudProxySupported()) {
+    throw new Error("Legacy cloud proxy is disabled on static/Supabase deployments.");
+  }
   const endpoint = getCloudProxyEndpoint();
   const token = (typeof JSEAuth !== "undefined" && JSEAuth.getAuthToken) ? JSEAuth.getAuthToken() : null;
   const headers = {
@@ -6531,7 +7374,8 @@ async function fetchTournamentFromCloud({ lobbyId = state.activeLobby, force = f
   isCloudPulling = true;
 
   if (syncSpinIcon) syncSpinIcon.classList.add("spinning");
-  if (syncBtnText) syncBtnText.textContent = "SYNCING...";
+  if (syncBtnText) syncBtnText.textContent = "Syncing...";
+  if (typeof updateTopbarSyncStatus === "function") updateTopbarSyncStatus("syncing");
 
   try {
     const targetLobby = lobbyId || state.activeLobby || "lobby1";
@@ -6657,11 +7501,18 @@ async function fetchTournamentFromCloud({ lobbyId = state.activeLobby, force = f
         setTimeout(() => clearError(), 4000);
       }
     }
+    if (typeof updateTopbarSyncStatus === "function") updateTopbarSyncStatus("failed");
     return { success: false, error: err.message };
   } finally {
     isCloudPulling = false;
     if (syncSpinIcon) syncSpinIcon.classList.remove("spinning");
-    if (syncBtnText) syncBtnText.textContent = "SYNC FROM CLOUD";
+    if (syncBtnText) syncBtnText.textContent = "Sync from cloud";
+    if (typeof updateTopbarSyncStatus === "function") {
+      const pill = document.getElementById("topbar-sync-status");
+      if (!pill || pill.getAttribute("data-sync-state") === "syncing") {
+        updateTopbarSyncStatus();
+      }
+    }
   }
 }
 
@@ -7304,6 +8155,16 @@ let debouncedDriveAutoSyncTimer = null;
  * Automatic Google Drive Tournament Data Backup
  * Seamlessly saves tournament state directly to Google Drive in the background.
  */
+function buildSafeDriveTitle(rawTitle) {
+  const normalized = String(rawTitle || "Tournament")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-zA-Z0-9_-]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 64);
+  return normalized || "Tournament";
+}
+
 async function autoSyncTournamentToDrive({ silent = true } = {}) {
   // Prevent sync in shared read-only view, unassigned lobby, or while entry login gate is locked
   if (state.isSharedView) return { success: false, reason: "shared_view" };
@@ -7349,6 +8210,7 @@ async function autoSyncTournamentToDrive({ silent = true } = {}) {
     const lobbyId = (typeof state !== "undefined" && state.activeLobby) || "lobby1";
     const lobbyInfo = LOBBY_CONFIGS[lobbyId] || { label: "LOBBY 1" };
     const lobbyPrefix = lobbyId.toUpperCase().replace(/\s+/g, "");
+    const safeTitle = buildSafeDriveTitle(state.tournamentTitle);
     const filename = `FreeFire_${lobbyPrefix}_AutoBackup.json`;
 
     const backupData = {
@@ -7373,18 +8235,51 @@ async function autoSyncTournamentToDrive({ silent = true } = {}) {
     // 0. Primary Authenticated Cloud Route: Supabase Postgres (`lobby_states`)
     if (sbSyncClient && sbSyncUser) {
       try {
-        lastSupabaseSyncSentAt[lobbyId] = backupData.savedAt;
-        const { error: sbUpsertErr } = await sbSyncClient.from("lobby_states").upsert({
-          lobby_id: lobbyId,
+        // Atomic Compare-and-Set (CAS): update only if remote updated_at matches expectedAt
+        const expectedAt = lastSupabaseSyncSentAt[lobbyId] || null;
+        let sbWriteErr = null;
+        let casConflict = false;
+        const rowPayload = {
           tournament_title: state.tournamentTitle || lobbyInfo.label,
           total_matches: parseInt(state.totalMatches, 10) || 3,
           state_json: backupData,
           updated_by: sbSyncUser.id || null,
           updated_by_username: sbSyncUser.username || null,
           updated_at: backupData.savedAt
-        }, { onConflict: "lobby_id" });
+        };
 
-        if (!sbUpsertErr) {
+        if (expectedAt) {
+          const { data: updatedRows, error: updErr } = await sbSyncClient
+            .from("lobby_states")
+            .update(rowPayload)
+            .eq("lobby_id", lobbyId)
+            .eq("updated_at", expectedAt)
+            .select("updated_at");
+          sbWriteErr = updErr;
+          if (!updErr && (!Array.isArray(updatedRows) || updatedRows.length === 0)) {
+            casConflict = true;
+          }
+        } else {
+          const { error: insErr } = await sbSyncClient
+            .from("lobby_states")
+            .insert({ lobby_id: lobbyId, ...rowPayload });
+          sbWriteErr = insErr;
+          if (insErr && insErr.code === "23505") {
+            casConflict = true;
+          }
+        }
+
+        if (casConflict) {
+          if (autosaveStatusPill && autosaveText) {
+            autosaveStatusPill.classList.remove("syncing-drive", "drive-synced", "saving");
+            autosaveStatusPill.classList.add("sync-conflict");
+            autosaveText.textContent = "SYNC CONFLICT — RE-SYNC NEEDED";
+            autosaveStatusPill.title = `Newer cloud update detected for ${lobbyInfo.label}. Your local edits are preserved.`;
+          }
+          return { success: false, conflict: true };
+        }
+        if (!sbWriteErr) {
+          lastSupabaseSyncSentAt[lobbyId] = backupData.savedAt;
           const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
           if (autosaveStatusPill && autosaveText) {
             autosaveStatusPill.classList.remove("syncing-drive", "saving");
@@ -7397,7 +8292,7 @@ async function autoSyncTournamentToDrive({ silent = true } = {}) {
             return { success: true, method: "supabase" };
           }
         } else {
-          console.warn("[Supabase Sync Notice]:", sbUpsertErr.message);
+          console.warn("[Supabase Sync Notice]:", sbWriteErr.message);
         }
       } catch (sbSyncErr) {
         console.warn("[Supabase Sync Notice]:", sbSyncErr.message);
@@ -7587,6 +8482,241 @@ async function handleCloudDrivePosterExport(format = "jpg") {
       alert(`⚠️ Could not upload poster to Google Drive: ${err.message}`);
     }
   });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PHASE 3 — LUXURY MINIMAL SAAS APPLICATION SHELL CONTROLS
+// ─────────────────────────────────────────────────────────────────────────────
+const SIDEBAR_COLLAPSED_STORAGE_KEY = "jse_sidebar_collapsed_v1";
+
+function closeMobileDrawer() {
+  if (typeof document === "undefined") return;
+  const appShell = document.getElementById("app-shell");
+  const backdrop = document.getElementById("jse-sidebar-backdrop");
+  const mobileBtn = document.getElementById("btn-mobile-menu");
+  if (appShell && appShell.classList) appShell.classList.remove("mobile-drawer-open");
+  if (backdrop && backdrop.classList) backdrop.classList.remove("open");
+  if (mobileBtn) mobileBtn.setAttribute("aria-expanded", "false");
+}
+
+function openMobileDrawer() {
+  if (typeof document === "undefined") return;
+  const appShell = document.getElementById("app-shell");
+  const backdrop = document.getElementById("jse-sidebar-backdrop");
+  const mobileBtn = document.getElementById("btn-mobile-menu");
+  if (appShell && appShell.classList) appShell.classList.add("mobile-drawer-open");
+  if (backdrop && backdrop.classList) backdrop.classList.add("open");
+  if (mobileBtn) mobileBtn.setAttribute("aria-expanded", "true");
+}
+
+function updateShellNavActiveState() {
+  if (typeof document === "undefined") return;
+  const navBtnSetup = document.getElementById("nav-btn-setup");
+  const isSetup = !state || state.activeScreen !== "tournament";
+  if (navBtnSetup && navBtnSetup.classList) {
+    navBtnSetup.classList.toggle("active", isSetup);
+  }
+  if (isSetup) {
+    [tabBtnMatches, tabBtnSlotList, tabBtnLeaderboard, tabBtnMatrix].forEach((btn) => {
+      if (btn && btn.classList) btn.classList.remove("active");
+    });
+  }
+
+  const titleEl = document.getElementById("topbar-page-title");
+  if (titleEl) {
+    if (isSetup) {
+      titleEl.textContent = "Tournament Setup";
+    } else {
+      const titles = {
+        "view-match-input": "Match Data Input",
+        "view-slot-list": "Slot List",
+        "view-leaderboard": "Leaderboard Poster",
+        "view-matrix": "Cumulative Matrix"
+      };
+      titleEl.textContent = titles[state.activeSubView] || "Tournament Workspace";
+    }
+  }
+
+  const tourneyNameEl = document.getElementById("topbar-tournament-name");
+  if (tourneyNameEl && state && state.tournamentTitle) {
+    tourneyNameEl.textContent = state.tournamentTitle.toUpperCase();
+  }
+}
+
+function updateShellAccountUI(activeUser) {
+  if (typeof document === "undefined") return;
+  const nameEl = document.getElementById("sidebar-user-name");
+  const roleEl = document.getElementById("sidebar-user-role");
+  const avatarEl = document.getElementById("sidebar-user-avatar");
+  const topPill = document.getElementById("topbar-user-pill");
+  const topName = document.getElementById("topbar-user-name");
+  const topRole = document.getElementById("topbar-user-role");
+
+  if (!activeUser || !activeUser.username) {
+    if (nameEl) nameEl.textContent = "Account";
+    if (roleEl) roleEl.textContent = "Signed out";
+    if (avatarEl) avatarEl.textContent = "JS";
+    if (topPill) topPill.style.display = "none";
+    return;
+  }
+
+  const roleLabels = {
+    SUPER_ADMIN: "Super Admin",
+    TOURNAMENT_ADMIN: "Admin",
+    SCOREKEEPER: "Scorekeeper",
+    PUBLIC: "Viewer"
+  };
+  const roleLabel = roleLabels[activeUser.role] || "Admin";
+  const initials = String(activeUser.username).slice(0, 2).toUpperCase();
+
+  if (nameEl) nameEl.textContent = activeUser.username;
+  if (roleEl) roleEl.textContent = roleLabel;
+  if (avatarEl) avatarEl.textContent = initials;
+  if (topName) topName.textContent = activeUser.username;
+  if (topRole) topRole.textContent = roleLabel;
+  if (topPill) topPill.style.display = "inline-flex";
+}
+
+function updateTopbarSyncStatus(explicitState, explicitText) {
+  if (typeof document === "undefined") return;
+  const pill = document.getElementById("topbar-sync-status");
+  const textEl = document.getElementById("topbar-sync-status-text");
+  if (!pill || !textEl) return;
+
+  const activeLobby = (typeof state !== "undefined" && state.activeLobby) || "lobby1";
+  const isOffline = typeof navigator !== "undefined" && navigator.onLine === false;
+  const isReadOnly = typeof canEditLobby === "function" && !canEditLobby(activeLobby);
+
+  let nextState = explicitState;
+  let nextLabel = explicitText;
+
+  if (!nextState) {
+    if (isOffline) {
+      nextState = "offline";
+      nextLabel = "Offline";
+    } else if (isReadOnly) {
+      nextState = "readonly";
+      nextLabel = "Read-only";
+    } else {
+      nextState = "saved";
+      nextLabel = "Saved";
+    }
+  } else if (!nextLabel) {
+    const labels = {
+      saved: "Saved",
+      syncing: "Synchronizing",
+      offline: "Offline",
+      failed: "Sync failed",
+      readonly: "Read-only"
+    };
+    nextLabel = labels[nextState] || "Saved";
+  }
+
+  pill.setAttribute("data-sync-state", nextState);
+  textEl.textContent = nextLabel;
+}
+
+function initShellControls() {
+  if (typeof document === "undefined") return;
+  const appShell = document.getElementById("app-shell");
+  const collapseBtn = document.getElementById("btn-sidebar-collapse");
+  const mobileBtn = document.getElementById("btn-mobile-menu");
+  const backdrop = document.getElementById("jse-sidebar-backdrop");
+  const actionBtn = document.getElementById("btn-tourney-actions");
+  const actionMenu = document.getElementById("tourney-actions-dropdown");
+
+  // Restore desktop collapsed preference
+  try {
+    if (appShell && localStorage.getItem(SIDEBAR_COLLAPSED_STORAGE_KEY) === "1") {
+      appShell.classList.add("sidebar-collapsed");
+      if (collapseBtn) {
+        collapseBtn.setAttribute("aria-expanded", "false");
+        collapseBtn.setAttribute("aria-label", "Expand sidebar");
+      }
+    }
+  } catch (_) {}
+
+  if (collapseBtn && appShell) {
+    collapseBtn.addEventListener("click", () => {
+      const collapsed = appShell.classList.toggle("sidebar-collapsed");
+      collapseBtn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+      collapseBtn.setAttribute("aria-label", collapsed ? "Expand sidebar" : "Collapse sidebar");
+      if (typeof JSEIcons !== "undefined" && typeof JSEIcons.renderInto === "function") {
+        JSEIcons.renderInto(collapseBtn, collapsed ? "chevron-right" : "chevron-left", { size: 16 });
+      }
+      try {
+        localStorage.setItem(SIDEBAR_COLLAPSED_STORAGE_KEY, collapsed ? "1" : "0");
+      } catch (_) {}
+    });
+  }
+
+  if (mobileBtn) {
+    mobileBtn.addEventListener("click", () => {
+      const isOpen = appShell && appShell.classList.contains("mobile-drawer-open");
+      if (isOpen) closeMobileDrawer();
+      else openMobileDrawer();
+    });
+  }
+
+  if (backdrop) {
+    backdrop.addEventListener("click", closeMobileDrawer);
+  }
+
+  // Close mobile drawer when switching lobbies
+  if (lobbyTabsGroup) {
+    lobbyTabsGroup.addEventListener("click", (e) => {
+      if (e.target && e.target.closest && e.target.closest(".lobby-tab-btn")) {
+        closeMobileDrawer();
+      }
+    });
+  }
+
+  // Tournament Action Menu dropdown
+  const closeActionMenu = () => {
+    if (actionMenu) actionMenu.classList.remove("open");
+    if (actionBtn) actionBtn.setAttribute("aria-expanded", "false");
+  };
+
+  if (actionBtn && actionMenu) {
+    actionBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = !actionMenu.classList.contains("open");
+      actionMenu.classList.toggle("open", willOpen);
+      actionBtn.setAttribute("aria-expanded", willOpen ? "true" : "false");
+    });
+
+    actionMenu.addEventListener("click", (e) => {
+      if (e.target && e.target.closest && e.target.closest(".jse-action-item")) {
+        closeActionMenu();
+      }
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!actionMenu.contains(e.target) && !actionBtn.contains(e.target)) {
+        closeActionMenu();
+      }
+    });
+  }
+
+  // Escape dismisses mobile drawer and action menu
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      closeActionMenu();
+      if (appShell && appShell.classList.contains("mobile-drawer-open")) {
+        closeMobileDrawer();
+        if (mobileBtn && typeof mobileBtn.focus === "function") mobileBtn.focus();
+      }
+    }
+  });
+
+  // Online / Offline listener for accurate sync status
+  if (typeof window !== "undefined") {
+    window.addEventListener("online", () => updateTopbarSyncStatus());
+    window.addEventListener("offline", () => updateTopbarSyncStatus("offline", "Offline"));
+  }
+
+  updateShellNavActiveState();
+  updateTopbarSyncStatus();
 }
 
 // Node.js CommonJS exports for test suites

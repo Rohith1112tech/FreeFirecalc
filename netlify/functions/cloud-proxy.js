@@ -9,13 +9,43 @@
 const crypto = require('crypto');
 const serverAuth = require('./server_auth');
 
-const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-API-Key',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Access-Control-Allow-Credentials': 'true',
-  'Content-Type': 'application/json'
-};
+const TRUSTED_ORIGINS = new Set([
+  'https://tournament.jacksparrowesports.site',
+  'https://freefirecalc.netlify.app',
+  'http://localhost:3000',
+  'http://127.0.0.1:3000'
+]);
+if (process.env.ALLOWED_ORIGIN) {
+  process.env.ALLOWED_ORIGIN.split(',').forEach((o) => {
+    const trimmed = o.trim();
+    if (trimmed) TRUSTED_ORIGINS.add(trimmed);
+  });
+}
+
+function getCorsContext(event) {
+  const rawOrigin = (event && event.headers && (event.headers.origin || event.headers.Origin)) || '';
+  const origin = String(rawOrigin).trim();
+  const baseHeaders = {
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-API-Key',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Vary': 'Origin',
+    'Content-Type': 'application/json'
+  };
+  if (origin) {
+    if (!TRUSTED_ORIGINS.has(origin)) {
+      return { allowed: false, headers: baseHeaders };
+    }
+    return {
+      allowed: true,
+      headers: {
+        ...baseHeaders,
+        'Access-Control-Allow-Origin': origin,
+        'Access-Control-Allow-Credentials': 'true'
+      }
+    };
+  }
+  return { allowed: true, headers: baseHeaders };
+}
 
 const ALLOWED_ACTIONS = ['get_backup', 'get_all_lobbies', 'backup', 'append_sheet', 'poster'];
 const ALLOWED_LOBBIES = ['lobby1', 'lobby2', 'lobby3'];
@@ -39,6 +69,17 @@ function isRateLimited(clientIp) {
 }
 
 exports.handler = async function(event, context) {
+  const cors = getCorsContext(event);
+  const CORS_HEADERS = cors.headers;
+
+  if (!cors.allowed) {
+    return {
+      statusCode: 403,
+      headers: CORS_HEADERS,
+      body: JSON.stringify({ success: false, error: 'Origin not allowed by CORS policy.' })
+    };
+  }
+
   // CORS Preflight
   if (event.httpMethod === 'OPTIONS') {
     return {

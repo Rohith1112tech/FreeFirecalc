@@ -1,0 +1,841 @@
+/* =========================================================================
+   JACK SPARROW POINTS MAKER 2.0 — TOURNAMENT CONFIGURATION & ROSTERS
+   Phase 4: Luxury Minimal SaaS setup workspace, match settings, scoring rules,
+   quick slot importer, expandable 12-team roster grid, and bottom action bar.
+   Solid matte surfaces, 1px borders, Inter typography, zero neon/animations.
+   ========================================================================= */
+
+#setup-screen.screen-view {
+  display: none;
+}
+
+#setup-screen.screen-view.active {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ── Setup Page Header ── */
+.jse-setup-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--ds-border, #2c2d32);
+}
+
+.jse-setup-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.jse-setup-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ds-text-primary, #f5f5f5);
+  line-height: 1.2;
+}
+
+.jse-setup-subtitle {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 400;
+  color: var(--ds-text-secondary, #909095);
+  line-height: 1.45;
+}
+
+.jse-setup-stats {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.jse-setup-stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background-color: var(--ds-bg-card, #191a1e);
+  border: 1px solid var(--ds-border, #2c2d32);
+  font-size: 12.5px;
+  color: var(--ds-text-secondary, #909095);
+  font-variant-numeric: tabular-nums;
+}
+
+.jse-setup-stat-pill strong {
+  color: var(--ds-text-primary, #f5f5f5);
+  font-weight: 600;
+}
+
+.jse-setup-stat-pill--accent strong {
+  color: var(--ds-accent, #c9a96e);
+}
+
+/* ── Two-Column Workspace Grid (34% Config / 66% Teams) ── */
+#setup-screen .setup-grid {
+  display: grid;
+  grid-template-columns: minmax(310px, 34%) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+#setup-screen .setup-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+#setup-screen .setup-main {
+  min-width: 0;
+}
+
+/* ── SaaS Cards inside Setup ── */
+#setup-screen .cyber-card {
+  background-color: var(--ds-bg-card, #191a1e);
+  border: 1px solid var(--ds-border, #2c2d32);
+  border-radius: var(--ds-radius-card, 12px);
+  box-shadow: none;
+  overflow: visible;
+}
+
+#setup-screen .cyber-card::before,
+#setup-screen .cyber-card::after {
+  display: none;
+}
+
+#setup-screen .card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--ds-border, #2c2d32);
+  background-color: transparent;
+}
+
+#setup-screen .header-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+#setup-screen .card-icon-svg {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background-color: var(--ds-bg-elevated, #202126);
+  border: 1px solid var(--ds-border, #2c2d32);
+  color: var(--ds-accent, #c9a96e);
+  flex-shrink: 0;
+}
+
+#setup-screen .card-header h2 {
+  margin: 0;
+  font-family: var(--ds-font-sans, "Inter", sans-serif);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ds-text-primary, #f5f5f5);
+  text-transform: none;
+}
+
+#setup-screen .card-body {
+  padding: 20px;
+}
+
+/* ── Match Settings Form Controls ── */
+#setup-screen .form-group {
+  margin-bottom: 18px;
+}
+
+#setup-screen .form-group:last-child {
+  margin-bottom: 0;
+}
+
+#setup-screen .form-group label {
+  display: block;
+  margin-bottom: 8px;
+  font-family: var(--ds-font-sans, "Inter", sans-serif);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--ds-text-primary, #f5f5f5);
+}
+
+#setup-screen .cyber-input-wrap {
+  position: relative;
+}
+
+#setup-screen .input-glow {
+  display: none;
+}
+
+#setup-screen .cyber-input {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid var(--ds-border, #2c2d32);
+  background-color: var(--ds-bg-main, #101113);
+  color: var(--ds-text-primary, #f5f5f5);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  box-shadow: none;
+}
+
+#setup-screen .cyber-input:focus {
+  outline: none;
+  border-color: var(--ds-accent, #c9a96e);
+  box-shadow: 0 0 0 3px rgba(201, 169, 110, 0.16);
+}
+
+#setup-screen .num-input {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+#setup-screen .quick-match-chips {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+#setup-screen .chip-btn {
+  height: 36px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid var(--ds-border, #2c2d32);
+  background-color: var(--ds-bg-elevated, #202126);
+  color: var(--ds-text-secondary, #909095);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+#setup-screen .chip-btn:hover:not(:disabled) {
+  color: var(--ds-text-primary, #f5f5f5);
+  border-color: #3d3f47;
+}
+
+#setup-screen .chip-btn.active {
+  background-color: rgba(201, 169, 110, 0.14);
+  border-color: var(--ds-accent, #c9a96e);
+  color: var(--ds-accent, #c9a96e);
+  font-weight: 600;
+  box-shadow: none;
+}
+
+#setup-screen .chip-btn:focus-visible {
+  outline: 2px solid var(--ds-accent, #c9a96e);
+  outline-offset: 2px;
+}
+
+#setup-screen .field-hint {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--ds-text-secondary, #909095);
+  line-height: 1.45;
+}
+
+/* ── Collapsible / Compact Scoring Rules Table ── */
+.jse-scoring-details {
+  margin-top: 18px;
+  border: 1px solid var(--ds-border, #2c2d32);
+  border-radius: 10px;
+  background-color: var(--ds-bg-main, #101113);
+}
+
+.jse-scoring-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ds-text-primary, #f5f5f5);
+  cursor: pointer;
+  list-style: none;
+}
+
+.jse-scoring-summary::-webkit-details-marker {
+  display: none;
+}
+
+.jse-scoring-summary-meta {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--ds-accent, #c9a96e);
+}
+
+.jse-scoring-table-wrap {
+  padding: 0 14px 14px;
+  border-top: 1px solid var(--ds-border, #2c2d32);
+}
+
+.jse-scoring-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.jse-scoring-table th,
+.jse-scoring-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--ds-border, #2c2d32);
+  text-align: left;
+}
+
+.jse-scoring-table th {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ds-text-secondary, #909095);
+}
+
+.jse-scoring-table td {
+  color: var(--ds-text-primary, #f5f5f5);
+}
+
+.jse-scoring-table td:last-child,
+.jse-scoring-table th:last-child {
+  text-align: right;
+  font-weight: 600;
+  color: var(--ds-accent, #c9a96e);
+}
+
+.jse-scoring-kill-note {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background-color: var(--ds-bg-card, #191a1e);
+  border: 1px solid var(--ds-border, #2c2d32);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ds-text-secondary, #909095);
+  display: flex;
+  justify-content: space-between;
+}
+
+.jse-scoring-kill-note strong {
+  color: var(--ds-accent, #c9a96e);
+}
+
+/* ── Quick Slot Importer ── */
+#setup-screen .importer-sample-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid var(--ds-border, #2c2d32);
+  background-color: var(--ds-bg-elevated, #202126);
+  color: var(--ds-accent, #c9a96e);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+#setup-screen .importer-sample-link:hover:not(:disabled) {
+  border-color: var(--ds-accent, #c9a96e);
+}
+
+#setup-screen .importer-card-hint {
+  margin: 0 0 12px;
+  font-size: 12.5px;
+  color: var(--ds-text-secondary, #909095);
+  line-height: 1.5;
+}
+
+#setup-screen .messy-slot-textarea {
+  width: 100%;
+  min-height: 150px;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid var(--ds-border, #2c2d32);
+  background-color: var(--ds-bg-main, #101113);
+  color: var(--ds-text-primary, #f5f5f5);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+#setup-screen .messy-slot-textarea:focus {
+  outline: none;
+  border-color: var(--ds-accent, #c9a96e);
+  box-shadow: 0 0 0 3px rgba(201, 169, 110, 0.16);
+}
+
+#setup-screen .importer-sidebar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+#setup-screen .clear-btn-sidebar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid var(--ds-border, #2c2d32);
+  background-color: var(--ds-bg-elevated, #202126);
+  color: var(--ds-text-secondary, #909095);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+#setup-screen .clear-btn-sidebar:hover:not(:disabled) {
+  color: #fca5a5;
+  border-color: rgba(239, 68, 68, 0.4);
+}
+
+#setup-screen .add-to-teams-btn {
+  flex: 1 1 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 8px;
+  border: 1px solid var(--ds-accent, #c9a96e);
+  background-color: rgba(201, 169, 110, 0.14);
+  color: var(--ds-accent, #c9a96e);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: none;
+}
+
+#setup-screen .add-to-teams-btn:hover:not(:disabled) {
+  background-color: rgba(201, 169, 110, 0.22);
+}
+
+.jse-importer-feedback {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--ds-border, #2c2d32);
+  background-color: var(--ds-bg-main, #101113);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ds-text-primary, #f5f5f5);
+}
+
+.jse-importer-feedback[data-tone="warning"] {
+  border-color: rgba(245, 158, 11, 0.4);
+  background-color: rgba(245, 158, 11, 0.08);
+  color: #fcd34d;
+}
+
+.jse-importer-feedback[data-tone="success"] {
+  border-color: rgba(34, 197, 94, 0.35);
+  background-color: rgba(34, 197, 94, 0.08);
+  color: #86efac;
+}
+
+#setup-screen .importer-sidebar-status {
+  margin-top: 10px;
+  font-size: 11.5px;
+  color: var(--ds-text-secondary, #909095);
+}
+
+/* ── Competing Teams Workspace & Toolbar ── */
+.jse-teams-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.jse-roster-bulk-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid var(--ds-border, #2c2d32);
+  background-color: var(--ds-bg-elevated, #202126);
+  color: var(--ds-text-secondary, #909095);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.jse-roster-bulk-btn:hover {
+  color: var(--ds-text-primary, #f5f5f5);
+  border-color: #3d3f47;
+}
+
+.jse-roster-bulk-btn:focus-visible {
+  outline: 2px solid var(--ds-accent, #c9a96e);
+  outline-offset: 2px;
+}
+
+#setup-screen .roster-counter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 6px;
+  background-color: var(--ds-bg-main, #101113);
+  border: 1px solid var(--ds-border, #2c2d32);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ds-accent, #c9a96e);
+  letter-spacing: 0;
+}
+
+#setup-screen .teams-instructions {
+  margin: 0 0 16px;
+  font-size: 13px;
+  color: var(--ds-text-secondary, #909095);
+  line-height: 1.5;
+}
+
+#setup-screen #roster-import-banner {
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(34, 197, 94, 0.35);
+  background-color: rgba(34, 197, 94, 0.08);
+  color: #86efac;
+  font-size: 13px;
+  font-weight: 500;
+  margin-bottom: 16px;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ── Responsive Team Cards Grid ── */
+#setup-screen .teams-input-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 12px;
+}
+
+#setup-screen .team-slot-card {
+  background-color: var(--ds-bg-main, #101113);
+  border: 1px solid var(--ds-border, #2c2d32);
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  box-shadow: none;
+}
+
+#setup-screen .team-slot-card:focus-within {
+  border-color: rgba(201, 169, 110, 0.55);
+}
+
+#setup-screen .team-slot-top-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+#setup-screen .slot-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 36px;
+  border-radius: 8px;
+  background-color: var(--ds-bg-elevated, #202126);
+  border: 1px solid var(--ds-border, #2c2d32);
+  color: var(--ds-accent, #c9a96e);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+#setup-screen .slot-input-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+#setup-screen .team-name-input {
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid var(--ds-border, #2c2d32);
+  background-color: var(--ds-bg-card, #191a1e);
+  color: var(--ds-text-primary, #f5f5f5);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+}
+
+#setup-screen .team-name-input:focus {
+  outline: none;
+  border-color: var(--ds-accent, #c9a96e);
+}
+
+.jse-team-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.jse-team-roster-status {
+  font-size: 11.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ds-text-secondary, #909095);
+}
+
+.jse-team-roster-status.complete {
+  color: var(--ds-success, #22c55e);
+}
+
+.jse-team-card-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.jse-roster-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--ds-border, #2c2d32);
+  background-color: var(--ds-bg-card, #191a1e);
+  color: var(--ds-text-secondary, #909095);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.jse-roster-toggle-btn:hover {
+  color: var(--ds-text-primary, #f5f5f5);
+  border-color: #3d3f47;
+}
+
+.jse-roster-toggle-btn[aria-expanded="true"] {
+  border-color: rgba(201, 169, 110, 0.45);
+  color: var(--ds-accent, #c9a96e);
+}
+
+.jse-roster-toggle-btn:focus-visible {
+  outline: 2px solid var(--ds-accent, #c9a96e);
+  outline-offset: 2px;
+}
+
+#setup-screen .team-players-section {
+  padding-top: 8px;
+  border-top: 1px solid var(--ds-border, #2c2d32);
+}
+
+#setup-screen .team-players-section.collapsed {
+  display: none;
+}
+
+#setup-screen .team-players-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+#setup-screen .player-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--ds-border, #2c2d32);
+  background-color: var(--ds-bg-card, #191a1e);
+  min-width: 0;
+}
+
+#setup-screen .player-input-wrap:focus-within {
+  border-color: var(--ds-accent, #c9a96e);
+}
+
+#setup-screen .player-p-prefix {
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ds-text-secondary, #909095);
+  flex-shrink: 0;
+}
+
+#setup-screen .player-name-input {
+  width: 100%;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: var(--ds-text-primary, #f5f5f5);
+  font-family: inherit;
+  font-size: 12.5px;
+  outline: none;
+}
+
+/* ── Bottom Action Area ── */
+#setup-screen .start-action-wrapper {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--ds-border, #2c2d32);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.jse-setup-action-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.jse-setup-action-summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 13px;
+  color: var(--ds-text-secondary, #909095);
+  font-variant-numeric: tabular-nums;
+}
+
+.jse-setup-action-summary strong {
+  color: var(--ds-text-primary, #f5f5f5);
+  font-weight: 600;
+}
+
+.jse-setup-action-buttons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+#setup-screen .primary-start-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 22px;
+  border-radius: 8px;
+  border: 1px solid var(--ds-accent, #c9a96e);
+  background-color: var(--ds-accent, #c9a96e);
+  color: #101113;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: none;
+}
+
+#setup-screen .primary-start-btn:hover:not(:disabled) {
+  background-color: #d4b77f;
+  border-color: #d4b77f;
+}
+
+#setup-screen .primary-start-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+#setup-screen .primary-start-btn .btn-cutout-left,
+#setup-screen .primary-start-btn .btn-cutout-right {
+  display: none;
+}
+
+#setup-screen .primary-start-btn .btn-content {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#setup-screen .validation-error {
+  font-size: 13px;
+  font-weight: 500;
+  color: #fca5a5;
+  min-height: 0;
+}
+
+/* ── Responsive Breakpoints ── */
+@media (max-width: 1120px) {
+  #setup-screen .setup-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  #setup-screen .card-header {
+    padding: 14px 16px;
+  }
+
+  #setup-screen .card-body {
+    padding: 16px;
+  }
+
+  #setup-screen .teams-input-grid {
+    grid-template-columns: 1fr;
+  }
+
+  #setup-screen .team-players-grid {
+    grid-template-columns: 1fr;
+  }
+
+  #setup-screen .quick-match-chips {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .jse-setup-action-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  #setup-screen .primary-start-btn {
+    width: 100%;
+  }
+}

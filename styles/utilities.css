@@ -1,0 +1,52 @@
+/* ==========================================================================
+   JACK SPARROW POINTS MAKER 2.0 — UTILITIES
+   Spacing, Typography, Alignment & Responsive Helpers
+   ========================================================================== */
+
+/* Spacing Helpers */
+.ds-p-4  { padding: var(--ds-space-4); }
+.ds-p-6  { padding: var(--ds-space-6); }
+.ds-px-4 { padding-left: var(--ds-space-4); padding-right: var(--ds-space-4); }
+.ds-py-3 { padding-top: var(--ds-space-3); padding-bottom: var(--ds-space-3); }
+
+.ds-mt-2 { margin-top: var(--ds-space-2); }
+.ds-mt-4 { margin-top: var(--ds-space-4); }
+.ds-mt-6 { margin-top: var(--ds-space-6); }
+.ds-mb-2 { margin-bottom: var(--ds-space-2); }
+.ds-mb-4 { margin-bottom: var(--ds-space-4); }
+.ds-mb-6 { margin-bottom: var(--ds-space-6); }
+
+/* Flex & Gap */
+.ds-flex          { display: flex; }
+.ds-inline-flex   { display: inline-flex; }
+.ds-items-center  { align-items: center; }
+.ds-justify-between { justify-content: space-between; }
+.ds-flex-wrap     { flex-wrap: wrap; }
+
+.ds-gap-1 { gap: var(--ds-space-1); }
+.ds-gap-2 { gap: var(--ds-space-2); }
+.ds-gap-3 { gap: var(--ds-space-3); }
+.ds-gap-4 { gap: var(--ds-space-4); }
+.ds-gap-6 { gap: var(--ds-space-6); }
+
+/* Typography Helpers */
+.ds-text-primary   { color: var(--ds-text-primary); }
+.ds-text-secondary { color: var(--ds-text-secondary); }
+.ds-text-accent    { color: var(--ds-accent); }
+.ds-text-success   { color: var(--ds-success); }
+.ds-text-warning   { color: var(--ds-warning); }
+.ds-text-error     { color: var(--ds-error); }
+.ds-text-info      { color: var(--ds-info); }
+
+.ds-text-sm   { font-size: var(--ds-text-support); }
+.ds-text-base { font-size: var(--ds-text-body); }
+.ds-font-medium   { font-weight: var(--ds-weight-medium); }
+.ds-font-semibold { font-weight: var(--ds-weight-semibold); }
+.ds-font-bold     { font-weight: var(--ds-weight-bold); }
+
+/* Surface & Border Helpers */
+.ds-surface          { background-color: var(--ds-surface); }
+.ds-surface-elevated { background-color: var(--ds-surface-elevated); }
+.ds-border           { border: 1px solid var(--ds-border); }
+.ds-rounded-card     { border-radius: var(--ds-radius-card); }
+.ds-rounded-btn      { border-radius: var(--ds-radius-btn); }

@@ -6,8 +6,18 @@
   <title>Free Fire Tournament Points Calculator | Scrims Engine</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,400;0,600;0,700;1,700&family=Orbitron:wght@600;800;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@600;800;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=20">
+  <link rel="stylesheet" href="styles/tokens.css?v=1">
+  <link rel="stylesheet" href="styles/base.css?v=1">
+  <link rel="stylesheet" href="styles/components.css?v=1">
+  <link rel="stylesheet" href="styles/utilities.css?v=1">
+  <link rel="stylesheet" href="styles/auth.css?v=1">
+  <link rel="stylesheet" href="styles/layout.css?v=1">
+  <link rel="stylesheet" href="styles/setup.css?v=1">
+  <link rel="stylesheet" href="styles/scoring.css?v=1">
+  <link rel="stylesheet" href="styles/results.css?v=1">
+  <link rel="stylesheet" href="styles/poster-studio.css?v=1">
 </head>
 <body class="auth-gate-locked">
   <!-- Ambient Red Cyber Glow Effects -->
@@ -17,350 +27,564 @@
   <div class="cyber-grid-overlay"></div>
 
   <!-- =======================================================================
-       ENTRY FLOW: 1) WELCOME SPLASH -> 2) UIVERSE CIRCULAR LOGIN -> 3) APP
+       LUXURY MINIMAL SAAS AUTHENTICATION SCREEN
        ======================================================================= -->
-  <div id="jse-entry-gate" class="jse-entry-gate" role="region" aria-label="Welcome and Login Gate">
-    <!-- Step 1: Welcome Splash Screen (~2.5s auto-transition) -->
-    <div id="jse-welcome-stage" class="jse-welcome-stage active">
-      <div class="jse-welcome-inner">
-        <div class="jse-welcome-badge">JACK SPARROW ESPORTS</div>
-        <h1 class="jse-welcome-heading">
-          Welcome to <span class="jse-welcome-accent">Jack Sparrow Points Maker</span>
-        </h1>
-        <p class="jse-welcome-sub">TOURNAMENT SCORING &amp; STANDINGS ENGINE</p>
-        <div class="jse-welcome-progress" aria-hidden="true">
-          <div class="jse-welcome-progress-bar"></div>
+  <div id="jse-entry-gate" class="jse-entry-gate" role="region" aria-label="Sign in to Jack Sparrow Points Maker">
+    <div id="jse-login-stage" class="jse-auth-shell">
+      <!-- Left Branding Panel (48%) -->
+      <aside class="jse-auth-brand-panel" aria-label="Brand Overview">
+        <div class="jse-auth-brand-top">
+          <div class="jse-auth-lettermark" aria-hidden="true">JS</div>
+          <div class="jse-auth-brand-meta">
+            <span class="jse-auth-brand-name">Jack Sparrow Esports</span>
+            <span class="jse-auth-brand-sub">Tournament Operations</span>
+          </div>
         </div>
-        <button type="button" id="btn-welcome-skip" class="jse-welcome-skip-btn">
-          CONTINUE TO LOGIN &rarr;
-        </button>
-      </div>
-    </div>
 
-    <!-- Step 2: Login Gate UI -->
-    <!--
-      From Uiverse.io by shadyeljokers - https://uiverse.io/shadyeljokers/ugly-horse-50
-      MIT License, Copyright (c) shadyeljokers (شدشد)
-    -->
-    <div id="jse-login-stage" class="jse-login-stage" style="display: none;">
-      <div class="jse-uiverse-ring">
-        <div class="jse-uiverse-login-box">
-          <h2 class="jse-uiverse-title">Login</h2>
-          <form id="gate-login-form" class="jse-uiverse-form" action="#" novalidate>
-            <div class="jse-uiverse-input-box">
-              <input id="gate-login-username" class="jse-uiverse-input" value="" required placeholder=" " type="text" autocomplete="username" />
-              <label class="jse-uiverse-label" for="gate-login-username">Username</label>
+        <div class="jse-auth-brand-body">
+          <span class="jse-auth-eyebrow">THE COMPETITIVE EDGE</span>
+          <h1 class="jse-auth-headline">
+            Every match.<br>
+            Every point.<br>
+            <span class="jse-auth-headline-accent">Every victory.</span>
+          </h1>
+          <p class="jse-auth-supporting">
+            Precision scoring and professional tournament management in one powerful workspace.
+          </p>
+          <ul class="jse-auth-highlights">
+            <li class="jse-auth-highlight-item">
+              <span class="jse-auth-highlight-icon" data-auth-icon="trophy" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+              </span>
+              <span>Tournament management</span>
+            </li>
+            <li class="jse-auth-highlight-item">
+              <span class="jse-auth-highlight-icon" data-auth-icon="dashboard" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+              </span>
+              <span>Multi-lobby scoring</span>
+            </li>
+            <li class="jse-auth-highlight-item">
+              <span class="jse-auth-highlight-icon" data-auth-icon="leaderboard" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+              </span>
+              <span>Professional standings</span>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Static geometric compass motif (SVG) -->
+        <svg class="jse-auth-compass" viewBox="0 0 240 240" fill="none" aria-hidden="true">
+          <circle cx="120" cy="120" r="108" stroke="currentColor" stroke-width="1" />
+          <circle cx="120" cy="120" r="76" stroke="currentColor" stroke-width="1" stroke-dasharray="4 6" />
+          <circle cx="120" cy="120" r="42" stroke="#C9A96E" stroke-opacity="0.35" stroke-width="1" />
+          <line x1="120" y1="4" x2="120" y2="236" stroke="currentColor" stroke-width="1" />
+          <line x1="4" y1="120" x2="236" y2="120" stroke="currentColor" stroke-width="1" />
+          <polygon points="120,44 132,120 120,196 108,120" stroke="#C9A96E" stroke-opacity="0.4" stroke-width="1" />
+        </svg>
+
+        <div class="jse-auth-brand-footer">
+          &copy; 2026 Jack Sparrow Esports. All rights reserved.
+        </div>
+      </aside>
+
+      <!-- Right Authentication Panel (52%) -->
+      <section class="jse-auth-form-panel" aria-label="Authentication Form">
+        <div class="jse-auth-card">
+          <div class="jse-auth-secure-pill">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+            <span>Secure Access</span>
+          </div>
+
+          <h2 class="jse-auth-card-title">Welcome back.</h2>
+          <p class="jse-auth-card-subtitle">Sign in to your tournament workspace.</p>
+
+          <form id="gate-login-form" class="jse-auth-form" action="#" novalidate>
+            <div class="jse-auth-field">
+              <label class="jse-auth-label" for="gate-login-username">Username</label>
+              <input
+                id="gate-login-username"
+                class="jse-auth-input"
+                value=""
+                required
+                placeholder="Enter your username"
+                type="text"
+                autocomplete="username"
+              />
             </div>
-            <div class="jse-uiverse-input-box jse-uiverse-input-box--password">
-              <input id="gate-login-password" class="jse-uiverse-input jse-uiverse-input--password" value="" required placeholder=" " type="password" autocomplete="current-password" />
-              <label class="jse-uiverse-label" for="gate-login-password">Password</label>
-              <button
-                type="button"
-                id="btn-toggle-gate-password"
-                class="jse-uiverse-eye-btn"
-                aria-label="Show password"
-                aria-pressed="false"
-                title="Show / Hide Password"
-              >
-                <svg class="jse-eye-icon jse-eye-open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-                  <circle cx="12" cy="12" r="3"/>
-                </svg>
-                <svg class="jse-eye-icon jse-eye-closed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: none;">
-                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
-                  <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
-                  <line x1="1" y1="1" x2="23" y2="23"/>
-                </svg>
-              </button>
+
+            <div class="jse-auth-field">
+              <label class="jse-auth-label" for="gate-login-password">Password</label>
+              <div class="jse-auth-input-wrap">
+                <input
+                  id="gate-login-password"
+                  class="jse-auth-input jse-auth-input--password"
+                  value=""
+                  required
+                  placeholder="Enter your password"
+                  type="password"
+                  autocomplete="current-password"
+                />
+                <button
+                  type="button"
+                  id="btn-toggle-gate-password"
+                  class="jse-auth-eye-btn"
+                  aria-label="Show password"
+                  aria-pressed="false"
+                  title="Show / Hide Password"
+                >
+                  <svg class="jse-eye-icon jse-eye-open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                    <circle cx="12" cy="12" r="3"/>
+                  </svg>
+                  <svg class="jse-eye-icon jse-eye-closed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: none;">
+                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                    <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                    <line x1="1" y1="1" x2="23" y2="23"/>
+                  </svg>
+                </button>
+              </div>
             </div>
-            <div id="gate-login-error" class="jse-uiverse-error" role="alert" aria-live="polite"></div>
-            <button id="btn-gate-login-submit" class="jse-uiverse-btn" type="submit">Login</button>
+
+            <div id="gate-login-error" class="jse-auth-error" role="alert" aria-live="polite"></div>
+
+            <button id="btn-gate-login-submit" class="jse-auth-submit-btn" type="submit">
+              <span class="jse-auth-submit-label">Sign in</span>
+              <span class="jse-auth-submit-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 12h14"/>
+                  <path d="m12 5 7 7-7 7"/>
+                </svg>
+              </span>
+            </button>
           </form>
+
+          <div class="jse-auth-notice">
+            <p class="jse-auth-notice-title">Authorized personnel only</p>
+            <p class="jse-auth-notice-sub">Contact your administrator for access.</p>
+          </div>
         </div>
 
-        <span style="--i:0;"></span>
-        <span style="--i:1;"></span>
-        <span style="--i:2;"></span>
-        <span style="--i:3;"></span>
-        <span style="--i:4;"></span>
-        <span style="--i:5;"></span>
-        <span style="--i:6;"></span>
-        <span style="--i:7;"></span>
-        <span style="--i:8;"></span>
-        <span style="--i:9;"></span>
-        <span style="--i:10;"></span>
-        <span style="--i:11;"></span>
-        <span style="--i:12;"></span>
-        <span style="--i:13;"></span>
-        <span style="--i:14;"></span>
-        <span style="--i:15;"></span>
-        <span style="--i:16;"></span>
-        <span style="--i:17;"></span>
-        <span style="--i:18;"></span>
-        <span style="--i:19;"></span>
-        <span style="--i:20;"></span>
-        <span style="--i:21;"></span>
-        <span style="--i:22;"></span>
-        <span style="--i:23;"></span>
-        <span style="--i:24;"></span>
-        <span style="--i:25;"></span>
-        <span style="--i:26;"></span>
-        <span style="--i:27;"></span>
-        <span style="--i:28;"></span>
-        <span style="--i:29;"></span>
-        <span style="--i:30;"></span>
-        <span style="--i:31;"></span>
-        <span style="--i:32;"></span>
-        <span style="--i:33;"></span>
-        <span style="--i:34;"></span>
-        <span style="--i:35;"></span>
-        <span style="--i:36;"></span>
-        <span style="--i:37;"></span>
-        <span style="--i:38;"></span>
-        <span style="--i:39;"></span>
-        <span style="--i:40;"></span>
-        <span style="--i:41;"></span>
-        <span style="--i:42;"></span>
-        <span style="--i:43;"></span>
-        <span style="--i:44;"></span>
-        <span style="--i:45;"></span>
-        <span style="--i:46;"></span>
-        <span style="--i:47;"></span>
-        <span style="--i:48;"></span>
-        <span style="--i:49;"></span>
-      </div>
+        <footer class="jse-auth-version-footer">
+          Jack Sparrow Points Maker &middot; V2.0
+        </footer>
+      </section>
     </div>
   </div>
 
-  <div class="app-container">
-    <!-- Top Header Banner - Exact Custom Graphic Banner -->
-    <header class="scrims-header scrims-header-img-wrap">
-      <img id="header-banner-img" src="assets/header_banner_blue_v2.jpg" alt="Free Fire Paid Scrims - JACK SPARROW ESPORTS Points Calculator" class="scrims-header-banner-img">
-    </header>
+  <div class="app-container" id="app-shell">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="jse-sidebar-backdrop" class="jse-sidebar-backdrop" aria-hidden="true"></div>
 
-    <!-- 3-LOBBY SELECTOR & MULTI-DATABASE CONTROLLER -->
-    <section class="lobby-selector-bar" id="lobby-selector-bar" aria-label="Lobby Multi-Database Selector">
-      <div class="lobby-bar-inner">
-        <div class="lobby-bar-label">
-          <span class="lobby-icon">⚡</span>
-          <span class="lobby-label-title">ACTIVE LOBBY:</span>
-          <span class="lobby-label-sub">SEPARATE CLOUD &amp; LOCAL DATABASE</span>
+    <!-- =====================================================================
+         LUXURY MINIMAL SAAS LEFT SIDEBAR
+         ===================================================================== -->
+    <aside id="app-sidebar" class="jse-sidebar" aria-label="Primary Navigation">
+      <div class="jse-sidebar-header">
+        <div class="jse-sidebar-brand">
+          <div class="jse-sidebar-monogram" aria-hidden="true">JS</div>
+          <div class="jse-sidebar-brand-text">
+            <span class="jse-sidebar-wordmark">Jack Sparrow Esports</span>
+            <span class="jse-sidebar-sublabel">Points Maker 2.0</span>
+          </div>
         </div>
+        <button
+          type="button"
+          id="btn-sidebar-collapse"
+          class="jse-sidebar-collapse-btn"
+          aria-label="Collapse sidebar"
+          aria-expanded="true"
+          title="Collapse / Expand Sidebar"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m15 18-6-6 6-6"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Lobby Workspace Selector -->
+      <section class="jse-sidebar-section jse-sidebar-lobbies" id="lobby-selector-bar" aria-label="Lobby Workspace Selector">
+        <span class="jse-sidebar-section-label">Lobbies</span>
         <div class="lobby-tabs-group" id="lobby-tabs-group" role="tablist" aria-label="Lobby Switcher">
           <button type="button" class="lobby-tab-btn active" id="btn-lobby-1" data-lobby="lobby1" role="tab" aria-selected="true" title="Switch to Lobby 1 (Database 1)">
-            <span class="lobby-tab-dot"></span>
+            <span class="lobby-tab-dot" aria-hidden="true"></span>
             <span class="lobby-tab-text">LOBBY 1</span>
             <span class="lobby-tab-db-tag">DB 1</span>
           </button>
           <button type="button" class="lobby-tab-btn" id="btn-lobby-2" data-lobby="lobby2" role="tab" aria-selected="false" title="Switch to Lobby 2 (Database 2)">
-            <span class="lobby-tab-dot"></span>
+            <span class="lobby-tab-dot" aria-hidden="true"></span>
             <span class="lobby-tab-text">LOBBY 2</span>
             <span class="lobby-tab-db-tag">DB 2</span>
           </button>
           <button type="button" class="lobby-tab-btn" id="btn-lobby-3" data-lobby="lobby3" role="tab" aria-selected="false" title="Switch to Lobby 3 (Database 3)">
-            <span class="lobby-tab-dot"></span>
+            <span class="lobby-tab-dot" aria-hidden="true"></span>
             <span class="lobby-tab-text">LOBBY 3</span>
             <span class="lobby-tab-db-tag">DB 3</span>
           </button>
         </div>
-        <div class="lobby-actions-group">
-          <!-- One-Click UI Theme Toggle Switch (Cyber Blue / Neon Crimson) -->
-          <button type="button" class="lobby-ui-theme-btn" id="btn-toggle-ui-theme" title="Switch UI Theme (Cyber Blue / Neon Crimson)">
-            <span class="ui-theme-icon">🎨</span>
-            <span class="ui-theme-text" id="ui-theme-btn-text">UI: CYBER BLUE</span>
+      </section>
+
+      <!-- Tournament Destinations -->
+      <nav class="jse-sidebar-section jse-sidebar-section--grow" aria-label="Tournament Navigation">
+        <span class="jse-sidebar-section-label">Workspace</span>
+        <div class="jse-sidebar-nav">
+          <button type="button" class="jse-nav-item active" id="nav-btn-setup" data-screen="setup" title="Tournament Configuration">
+            <span class="jse-nav-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+            </span>
+            <span class="jse-nav-label">Tournament Setup</span>
           </button>
-          <button type="button" class="lobby-cloud-sync-btn" id="btn-lobby-cloud-pull" title="Pull latest scores and teams from Google Drive onto this device">
-            <span class="sync-spin-icon" id="sync-spin-icon">🔄</span>
-            <span class="sync-btn-text" id="sync-btn-text">SYNC FROM CLOUD</span>
+
+          <button type="button" class="jse-nav-item tourney-nav-btn" id="tab-btn-matches" data-target="view-match-input" title="Match Data Input">
+            <span class="jse-nav-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            </span>
+            <span class="jse-nav-label">Match Input</span>
+            <span class="jse-nav-badge match-progress-badge" id="match-progress-badge">0 / 6</span>
           </button>
-          <button type="button" class="lobby-back-setup-btn" id="btn-back-setup" style="display: none;" title="Return to Configuration & Teams Setup">
-            <span>⚙️ EDIT SETUP</span>
+
+          <button type="button" class="jse-nav-item tourney-nav-btn" id="tab-btn-slot-list" data-target="view-slot-list" title="Slot List">
+            <span class="jse-nav-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="10" y1="6" x2="21" y2="6"/><line x1="10" y1="12" x2="21" y2="12"/><line x1="10" y1="18" x2="21" y2="18"/><path d="M4 6h1v4"/><path d="M4 10h2"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></svg>
+            </span>
+            <span class="jse-nav-label">Slot List</span>
           </button>
-          <button type="button" class="lobby-reset-btn" id="btn-reset-tournament" style="display: none;" title="Reset tournament for active lobby and start fresh">
-            <span class="reset-icon">🗑️</span>
-            <span class="reset-btn-text">RESET TOURNAMENT</span>
+
+          <button type="button" class="jse-nav-item tourney-nav-btn" id="tab-btn-leaderboard" data-target="view-leaderboard" title="Leaderboard Poster">
+            <span class="jse-nav-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            </span>
+            <span class="jse-nav-label">Leaderboard Poster</span>
           </button>
-          <button type="button" class="lobby-admin-btn" id="btn-open-admin-panel" style="display: none;" title="Super Admin: Manage Usernames &amp; Passwords">
-            <svg class="admin-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-              <circle cx="12" cy="11" r="2.5"/>
-            </svg>
-            <span>ADMIN</span>
+
+          <button type="button" class="jse-nav-item tourney-nav-btn" id="tab-btn-matrix" data-target="view-matrix" title="Cumulative Matrix">
+            <span class="jse-nav-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/></svg>
+            </span>
+            <span class="jse-nav-label">Cumulative Matrix</span>
           </button>
-          <button type="button" class="lobby-logout-btn" id="btn-gate-logout" style="display: none;" title="Sign out and return to Login">
-            <svg class="logout-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-            <span>LOGOUT</span>
-          </button>
-          <div class="lobby-sync-tag" id="lobby-active-sync-badge">
-            <span class="active-dot"></span>
-            <span id="lobby-active-badge-text">LOBBY 1 ACTIVE</span>
+        </div>
+      </nav>
+
+      <!-- Management & Account Footer -->
+      <div class="jse-sidebar-footer">
+        <div class="jse-sidebar-user-card" id="sidebar-user-card">
+          <div class="jse-user-avatar" id="sidebar-user-avatar" aria-hidden="true">JS</div>
+          <div class="jse-user-meta">
+            <span class="jse-user-name" id="sidebar-user-name">Account</span>
+            <span class="jse-user-role" id="sidebar-user-role">Signed out</span>
           </div>
         </div>
+        <div class="jse-sidebar-footer-actions">
+          <button type="button" class="jse-nav-item" id="btn-open-admin-panel" style="display: none;" title="Super Admin: Manage Users &amp; Lobbies">
+            <span class="jse-nav-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><circle cx="12" cy="11" r="2.5"/></svg>
+            </span>
+            <span class="jse-nav-label">Admin Panel</span>
+          </button>
+          <button type="button" class="jse-nav-item jse-nav-item--danger" id="btn-gate-logout" style="display: none;" title="Sign out and return to Login">
+            <span class="jse-nav-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            </span>
+            <span class="jse-nav-label">Sign out</span>
+          </button>
+        </div>
       </div>
-    </section>
+    </aside>
 
-    <!-- View-Only Mode Banner (shown when viewing an unassigned lobby) -->
-    <div id="lobby-readonly-banner" class="lobby-readonly-banner" role="status" aria-live="polite" style="display: none;">
-      <div class="lobby-readonly-banner-msg">
-        <span>🔒</span>
-        <span id="lobby-readonly-banner-text">VIEW-ONLY MODE — You are viewing this lobby in read-only mode.</span>
+    <!-- =====================================================================
+         MAIN WORKSPACE COLUMN (TOP HEADER + BANNER + CONTENT)
+         ===================================================================== -->
+    <div class="jse-main-shell">
+      <header id="app-top-header" class="jse-top-header">
+        <div class="jse-header-left">
+          <button
+            type="button"
+            id="btn-mobile-menu"
+            class="jse-mobile-menu-btn"
+            aria-label="Open navigation menu"
+            aria-expanded="false"
+            aria-controls="app-sidebar"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="4" y1="12" x2="20" y2="12"/>
+              <line x1="4" y1="6" x2="20" y2="6"/>
+              <line x1="4" y1="18" x2="20" y2="18"/>
+            </svg>
+          </button>
+          <div class="jse-header-title-group">
+            <div class="jse-header-breadcrumb">
+              <h1 class="jse-header-page-title" id="topbar-page-title">Tournament Setup</h1>
+              <div class="jse-header-lobby-pill" id="lobby-active-sync-badge">
+                <span class="active-dot" aria-hidden="true"></span>
+                <span id="lobby-active-badge-text">LOBBY 1 ACTIVE</span>
+              </div>
+            </div>
+            <div class="jse-header-context">
+              <span class="jse-header-tourney-name" id="topbar-tournament-name">JACK SPARROW PAID SCRIMS</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="jse-header-right">
+          <div class="jse-sync-status-pill" id="topbar-sync-status" data-sync-state="saved" role="status" aria-live="polite" title="Synchronization status">
+            <span class="jse-sync-status-dot" aria-hidden="true"></span>
+            <span class="jse-sync-status-label" id="topbar-sync-status-text">Saved</span>
+          </div>
+
+          <div class="jse-action-menu-wrap" id="tourney-actions-menu-wrap">
+            <button
+              type="button"
+              id="btn-tourney-actions"
+              class="jse-action-menu-trigger"
+              aria-haspopup="menu"
+              aria-expanded="false"
+              aria-controls="tourney-actions-dropdown"
+              title="Tournament Actions"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/>
+              </svg>
+              <span>Actions</span>
+            </button>
+            <div class="jse-action-dropdown" id="tourney-actions-dropdown" role="menu" aria-labelledby="btn-tourney-actions">
+              <button type="button" class="jse-action-item" id="btn-lobby-cloud-pull" role="menuitem" title="Pull latest scores and teams from cloud onto this device">
+                <span class="sync-spin-icon" id="sync-spin-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+                </span>
+                <span id="sync-btn-text">Sync from cloud</span>
+              </button>
+              <button type="button" class="jse-action-item" id="btn-back-setup" role="menuitem" style="display: none;" title="Return to Configuration &amp; Teams Setup">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+                <span>Edit tournament setup</span>
+              </button>
+              <div class="jse-action-divider" id="tourney-reset-divider" style="display: none;"></div>
+              <button type="button" class="jse-action-item jse-action-item--danger" id="btn-reset-tournament" role="menuitem" style="display: none;" title="Reset tournament for active lobby and start fresh">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                <span>Reset tournament</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="jse-header-user-pill" id="topbar-user-pill" style="display: none;">
+            <span id="topbar-user-name">User</span>
+            <span class="jse-header-user-role" id="topbar-user-role">Admin</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Read-Only Lobby Information Alert (shown when viewing an unassigned lobby) -->
+      <div id="lobby-readonly-banner" class="lobby-readonly-banner" role="status" aria-live="polite" style="display: none;">
+        <div class="lobby-readonly-banner-msg">
+          <span class="jse-readonly-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </span>
+          <span id="lobby-readonly-banner-text">Read-only lobby — Editing is not permitted for your account.</span>
+        </div>
+        <button type="button" id="btn-goto-assigned-lobby" class="lobby-goto-assigned-btn" style="display: none;">
+          Switch to my lobby &rarr;
+        </button>
       </div>
-      <button type="button" id="btn-goto-assigned-lobby" class="lobby-goto-assigned-btn" style="display: none;">
-        SWITCH TO MY LOBBY &rarr;
-      </button>
-    </div>
 
-    <!-- MAIN SCREENS CONTAINER -->
-    <main class="main-content">
+      <!-- MAIN SCREENS CONTAINER -->
+      <main class="main-content">
       
       <!-- SCREEN 1: TOURNAMENT SETUP -->
       <section id="setup-screen" class="screen-view active">
-        <div class="section-badge-bar">
-          <div class="badge-tag">TOURNAMENT CONFIGURATION</div>
-          <div class="badge-line"></div>
+        <div class="jse-setup-header">
+          <div class="jse-setup-title-group">
+            <h2 class="jse-setup-title">Tournament configuration</h2>
+            <p class="jse-setup-subtitle">Configure your matches and competing teams.</p>
+          </div>
+          <div class="jse-setup-stats" aria-label="Configuration summary">
+            <div class="jse-setup-stat-pill">
+              <span>Teams</span>
+              <strong id="setup-stat-teams">0 / 12</strong>
+            </div>
+            <div class="jse-setup-stat-pill">
+              <span>Matches</span>
+              <strong id="setup-stat-matches">3</strong>
+            </div>
+            <div class="jse-setup-stat-pill jse-setup-stat-pill--accent">
+              <span>Status</span>
+              <strong id="setup-stat-status">Draft</strong>
+            </div>
+          </div>
         </div>
 
         <div class="setup-grid">
-          <!-- Left Column: Tournament Configuration Details -->
+          <!-- Left Column: Match Settings, Scoring Rules & Quick Slot Importer -->
           <div class="setup-sidebar">
             <div class="cyber-card config-card">
               <div class="card-header">
-                <span class="card-icon">⚙️</span>
-                <h2>MATCH SETTINGS</h2>
+                <div class="header-title-group">
+                  <span class="card-icon-svg" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+                  </span>
+                  <h2>Match settings</h2>
+                </div>
               </div>
               <div class="card-body">
                 <!-- Tournament Title -->
                 <div class="form-group">
-                  <label for="tournament-name">TOURNAMENT / SCRIMS TITLE</label>
+                  <label for="tournament-name">Tournament name</label>
                   <div class="cyber-input-wrap">
-                    <input type="text" id="tournament-name" class="cyber-input" value="JACK SPARROW PAID SCRIMS - BATTLE 01" placeholder="Enter scrims title...">
-                    <span class="input-glow"></span>
+                    <input type="text" id="tournament-name" class="cyber-input" value="JACK SPARROW PAID SCRIMS - BATTLE 01" placeholder="Enter tournament title...">
                   </div>
                 </div>
 
                 <!-- Total Matches Input -->
                 <div class="form-group">
-                  <label for="total-matches">
-                    TOTAL NUMBER OF MATCHES 
-                    <span class="required-star">*</span>
-                  </label>
+                  <label for="total-matches">Number of matches (1–20)</label>
                   <div class="cyber-input-wrap match-count-wrap">
                     <input type="number" id="total-matches" class="cyber-input num-input" min="1" max="20" value="3" required>
-                    <span class="input-glow"></span>
                   </div>
-                  <div class="quick-match-chips">
-                    <button type="button" class="chip-btn active" data-matches="3">3 Matches</button>
-                    <button type="button" class="chip-btn" data-matches="4">4 Matches</button>
-                    <button type="button" class="chip-btn" data-matches="6">6 Matches</button>
-                    <button type="button" class="chip-btn" data-matches="8">8 Matches</button>
+                  <div class="quick-match-chips" role="group" aria-label="Quick match count">
+                    <button type="button" class="chip-btn active" data-matches="3">3 matches</button>
+                    <button type="button" class="chip-btn" data-matches="4">4 matches</button>
+                    <button type="button" class="chip-btn" data-matches="6">6 matches</button>
+                    <button type="button" class="chip-btn" data-matches="8">8 matches</button>
                   </div>
                   <p class="field-hint">Specify how many scrim matches will be scored in this tournament.</p>
                 </div>
 
-                <!-- Points System Rule Preview -->
-                <div class="scoring-preset-box">
-                  <div class="preset-title">
-                    <span>⚡ OFFICIAL FREE FIRE SCORING RULES</span>
+                <!-- Compact Collapsible Scoring Rules Table -->
+                <details class="jse-scoring-details">
+                  <summary class="jse-scoring-summary">
+                    <span>Scoring rules</span>
+                    <span class="jse-scoring-summary-meta">12 placements · +1/elim</span>
+                  </summary>
+                  <div class="jse-scoring-table-wrap">
+                    <table class="jse-scoring-table" aria-label="Official placement points table">
+                      <thead>
+                        <tr>
+                          <th scope="col">Placement</th>
+                          <th scope="col">Points</th>
+                        </tr>
+                      </thead>
+                      <tbody id="scoring-rules-tbody">
+                        <tr><td>#1 (Booyah)</td><td>12</td></tr>
+                        <tr><td>#2</td><td>9</td></tr>
+                        <tr><td>#3</td><td>8</td></tr>
+                        <tr><td>#4</td><td>7</td></tr>
+                        <tr><td>#5</td><td>6</td></tr>
+                        <tr><td>#6</td><td>5</td></tr>
+                        <tr><td>#7</td><td>4</td></tr>
+                        <tr><td>#8</td><td>3</td></tr>
+                        <tr><td>#9</td><td>2</td></tr>
+                        <tr><td>#10</td><td>1</td></tr>
+                        <tr><td>#11</td><td>0</td></tr>
+                        <tr><td>#12</td><td>0</td></tr>
+                      </tbody>
+                    </table>
+                    <div class="jse-scoring-kill-note">
+                      <span>Elimination points</span>
+                      <strong>1 elimination = +1 pt</strong>
+                    </div>
                   </div>
-                  <div class="preset-summary">
-                    <div class="rule-chip"><span class="k">#1 (Booyah)</span>: <span class="v">12 pts</span></div>
-                    <div class="rule-chip"><span class="k">#2</span>: <span class="v">9 pts</span></div>
-                    <div class="rule-chip"><span class="k">#3</span>: <span class="v">8 pts</span></div>
-                    <div class="rule-chip"><span class="k">#4</span>: <span class="v">7 pts</span></div>
-                    <div class="rule-chip"><span class="k">#5</span>: <span class="v">6 pts</span></div>
-                    <div class="rule-chip"><span class="k">#6</span>: <span class="v">5 pts</span></div>
-                    <div class="rule-chip"><span class="k">#7</span>: <span class="v">4 pts</span></div>
-                    <div class="rule-chip"><span class="k">#8</span>: <span class="v">3 pts</span></div>
-                    <div class="rule-chip"><span class="k">#9</span>: <span class="v">2 pts</span></div>
-                    <div class="rule-chip"><span class="k">#10</span>: <span class="v">1 pt</span></div>
-                    <div class="rule-chip"><span class="k">#11-#12</span>: <span class="v">0 pts</span></div>
-                    <div class="rule-chip kill-rule"><span class="k">💀 1 Kill</span>: <span class="v">+1 pt</span></div>
-                  </div>
-                </div>
+                </details>
               </div>
             </div>
 
-            <!-- Left Sidebar Dedicated Paste Box & Add to Competing Teams Area -->
+            <!-- Quick Slot Importer -->
             <div class="cyber-card paste-roster-sidebar-card" id="paste-roster-sidebar-card">
               <div class="card-header card-header-split">
                 <div class="header-title-group">
-                  <span class="card-icon">📋</span>
-                  <h2>PASTE SLOTS &amp; LINEUPS</h2>
+                  <span class="card-icon-svg" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  </span>
+                  <h2>Quick slot import</h2>
                 </div>
                 <button type="button" id="btn-paste-sample-messy" class="importer-sample-link" title="Load sample slot list and lineup">
-                  ⚡ Paste Sample
+                  Sample
                 </button>
               </div>
 
               <div class="card-body">
                 <p class="importer-card-hint">
-                  Paste WhatsApp or Discord slot messages below. Click <strong>ADD TO COMPETING TEAMS</strong> to automatically assign each team and their 4 players into Slots 01–12.
+                  Paste WhatsApp or Discord slot-list messages below to assign teams and 4-player lineups into Slots 01–12.
                 </p>
 
                 <div class="importer-textarea-container">
-                  <textarea id="messy-slot-textarea" class="messy-slot-textarea sidebar-importer-textarea" rows="9" placeholder="Paste slot list &amp; player lineups here...&#10;&#10;Example:&#10;Slot 1: Cg x E-Sports (3 Players)&#10;Dᴀʀᴇ☯Dᴇᴠɪʟ™&#10;15.Crushzz!&#10;15 Wᴏʟғ&#10;&#10;Slot 2: T2W ESPORTS 1 (4 Players)..."></textarea>
+                  <textarea id="messy-slot-textarea" class="messy-slot-textarea sidebar-importer-textarea" rows="7" placeholder="Paste slot list &amp; player lineups here...&#10;&#10;Example:&#10;Slot 1: Team Alpha&#10;Player 1&#10;Player 2&#10;Player 3&#10;Player 4"></textarea>
                 </div>
 
                 <div class="importer-sidebar-actions">
                   <button type="button" id="btn-clear-all-setup" class="action-ghost-btn danger clear-btn-sidebar" title="Clear pasted text and all slots">
-                    <span>🗑️ Clear</span>
+                    <span>Clear</span>
                   </button>
                   <button type="button" id="btn-clean-parse-slots" class="importer-clean-btn add-to-teams-btn">
-                    <span class="btn-clean-sparkle">➕</span>
-                    <span>ADD TO COMPETING TEAMS ➔</span>
+                    <span>Import teams</span>
                   </button>
                 </div>
 
+                <div id="paste-importer-feedback" class="jse-importer-feedback" role="status" aria-live="polite" style="display: none;"></div>
+
                 <div class="importer-sidebar-status">
-                  <span class="status-dot">●</span> Supports 'Slot 1:', '1)', player tags &amp; Tamil/Unicode fonts.
+                  Supports <code>Slot 1:</code>, <code>1)</code>, player tags, and Unicode fonts.
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- Right Column: Competing Teams Input Slots & Rosters -->
+          <!-- Right Column: Competing Teams & Expandable Player Rosters -->
           <div class="setup-main">
             <div class="cyber-card teams-card">
               <div class="card-header card-header-split">
                 <div class="header-title-group">
-                  <span class="card-icon">👥</span>
-                  <h2>COMPETING TEAMS &amp; PLAYER ROSTERS</h2>
+                  <span class="card-icon-svg" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                  </span>
+                  <h2>Competing teams &amp; rosters</h2>
                 </div>
-                <div class="roster-counter">
-                  <span id="teams-filled-count">0</span> REGISTERED TEAMS
+                <div class="jse-teams-header-actions">
+                  <button type="button" id="btn-expand-all-rosters" class="jse-roster-bulk-btn" title="Expand all player rosters">Expand all</button>
+                  <button type="button" id="btn-collapse-all-rosters" class="jse-roster-bulk-btn" title="Collapse all player rosters">Collapse all</button>
+                  <div class="roster-counter">
+                    <span id="teams-filled-count">0</span> / 12 teams
+                  </div>
                 </div>
               </div>
 
               <div class="card-body">
                 <p class="teams-instructions">
-                  Enter team names and their 4 players. You can register any number of teams (up to 12). During match scoring, player names will be shown to easily identify and score each team.
+                  Register up to 12 competing teams and optional 4-player rosters. Expand any team card to add or edit player names.
                 </p>
 
-                <!-- Toast / Notice banner when slot list is imported or pasted -->
-                <div id="roster-import-banner" class="match-alert-box success" style="display: none; margin-bottom: 1.25rem;">
-                  <span class="alert-icon">🎉</span>
-                  <span id="roster-import-message">12 Slots &amp; Player Lineups populated successfully!</span>
+                <!-- Import feedback banner -->
+                <div id="roster-import-banner" class="match-alert-box success" role="status" aria-live="polite" style="display: none;">
+                  <span id="roster-import-message">Slots &amp; lineups imported.</span>
                 </div>
 
                 <!-- 12 Slot Inputs Grid -->
                 <div class="teams-input-grid" id="teams-input-container">
-                  <!-- Generated dynamically by app.js with high-tech badge styling -->
+                  <!-- Generated dynamically by app.js -->
                 </div>
 
-                <!-- Start Tournament Action Bar -->
+                <!-- Start / Save Tournament Action Area -->
                 <div class="start-action-wrapper">
-                  <div class="validation-error" id="setup-error-msg"></div>
-                  <button type="button" id="btn-start-tournament" class="cyber-btn primary-start-btn">
-                    <span class="btn-cutout-left"></span>
-                    <span class="btn-content">
-                      <span class="btn-flame-icon">🔥</span>
-                      <span class="btn-text">START TOURNAMENT</span>
-                      <svg class="btn-arrow" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M5 13h11.86l-5.43 5.43 1.42 1.42L21.71 12l-8.86-7.85-1.42 1.42L16.86 11H5v2z"/>
-                      </svg>
-                    </span>
-                    <span class="btn-cutout-right"></span>
-                  </button>
+                  <div class="validation-error" id="setup-error-msg" role="alert" aria-live="polite"></div>
+                  <div class="jse-setup-action-bar">
+                    <div class="jse-setup-action-summary">
+                      <span><strong id="action-bar-teams-count">0</strong> teams ready</span>
+                      <span>&middot;</span>
+                      <span><strong id="action-bar-matches-count">3</strong> matches configured</span>
+                    </div>
+                    <div class="jse-setup-action-buttons">
+                      <button type="button" id="btn-start-tournament" class="cyber-btn primary-start-btn">
+                        <span class="btn-content">
+                          <span class="btn-text" id="btn-start-tournament-text">Start tournament</span>
+                          <svg class="btn-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M5 12h14"/>
+                            <path d="m12 5 7 7-7 7"/>
+                          </svg>
+                        </span>
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -418,147 +642,140 @@
           </div>
         </div>
 
-        <!-- Tournament Section Navigation Bar -->
-        <div class="tournament-nav-tabs">
-          <button type="button" class="tourney-nav-btn active" id="tab-btn-matches" data-target="view-match-input">
-            <span>⚔️ MATCH DATA INPUT</span>
-            <span class="match-progress-badge" id="match-progress-badge">0 / 6 SAVED</span>
-          </button>
-          <button type="button" class="tourney-nav-btn" id="tab-btn-slot-list" data-target="view-slot-list">
-            <span>📋 SLOT LIST</span>
-          </button>
-          <button type="button" class="tourney-nav-btn" id="tab-btn-leaderboard" data-target="view-leaderboard">
-            <span>🏆 LEADERBOARD POSTER</span>
-          </button>
-          <button type="button" class="tourney-nav-btn" id="tab-btn-matrix" data-target="view-matrix">
-            <span>📊 CUMULATIVE MATRIX</span>
-          </button>
-        </div>
+        <!-- Tournament Section Navigation moved to Sidebar -->
 
-        <!-- SECTION A: MATCH INPUT INTERFACE (Prompt 2) -->
+        <!-- SECTION A: MATCH INPUT INTERFACE -->
         <div id="view-match-input" class="tourney-subview active">
           <div class="cyber-card match-input-card">
-            <!-- Match Selector Bar (Dropdown + Tabs) -->
+            <!-- Match Scoring Header & Mode Switcher -->
             <div class="match-selector-header">
               <div class="selector-title-wrap">
-                <span class="selector-icon">🎯</span>
+                <span class="jse-scoring-icon-box" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                </span>
                 <div>
-                  <h3 class="selector-title">SELECT MATCH</h3>
-                  <span class="selector-subtitle">Choose match to enter placement & elimination data</span>
+                  <h3 class="selector-title">Match scoring</h3>
+                  <span class="selector-subtitle" id="scoring-match-subtitle">Select a match to record placements and eliminations</span>
                 </div>
               </div>
 
-              <!-- Quick Dropdown for Direct Selection -->
-              <div class="match-dropdown-wrap">
-                <label for="match-select-dropdown">JUMP TO:</label>
-                <select id="match-select-dropdown" class="cyber-select">
-                  <!-- Dynamically populated based on totalMatches -->
-                </select>
+              <div class="jse-scoring-toolbar-right">
+                <div class="match-dropdown-wrap">
+                  <label for="match-select-dropdown">Match</label>
+                  <select id="match-select-dropdown" class="cyber-select">
+                    <!-- Dynamically populated based on totalMatches -->
+                  </select>
+                </div>
+
+                <div class="match-mode-btns" role="group" aria-label="Scoring input mode">
+                  <button type="button" class="match-mode-btn active" id="btn-mode-manual">
+                    <span>Manual entry</span>
+                  </button>
+                  <button type="button" class="match-mode-btn" id="btn-mode-auto">
+                    <span>Auto-paste</span>
+                  </button>
+                </div>
               </div>
             </div>
 
-            <!-- Mode Switcher: MANUAL vs AUTO PASTE -->
-            <div class="match-mode-tabs-bar">
-              <span class="match-mode-label">INPUT METHOD:</span>
-              <div class="match-mode-btns">
-                <button type="button" class="match-mode-btn active" id="btn-mode-manual">
-                  <span class="mode-icon">✍️</span>
-                  <span>MANUAL INPUT (MATCH 1, 2, 3)</span>
-                </button>
-                <button type="button" class="match-mode-btn" id="btn-mode-auto">
-                  <span class="mode-icon">⚡</span>
-                  <span>AUTO PASTE (MATCH 1, 2, 3)</span>
-                </button>
-              </div>
-            </div>
-
-            <!-- Tab strip for matches (e.g. Match 1, Match 2...) -->
-            <div class="match-tabs-strip" id="match-tabs-container">
+            <!-- Compact Match Selector Strip (1–20 Matches) -->
+            <div class="match-tabs-strip" id="match-tabs-container" role="tablist" aria-label="Match selector">
               <!-- Dynamically populated buttons -->
             </div>
 
             <!-- Validation Error Alert Banner -->
-            <div id="match-validation-alert" class="match-alert-box error" style="display: none;">
-              <span class="alert-icon">⚠️</span>
-              <span id="match-alert-message">Placements must be unique for all 12 teams.</span>
+            <div id="match-validation-alert" class="match-alert-box error" role="alert" aria-live="polite" style="display: none;">
+              <span id="match-alert-message">Placements must be unique for all teams.</span>
             </div>
 
             <!-- Success Banner -->
-            <div id="match-success-alert" class="match-alert-box success" style="display: none;">
-              <span class="alert-icon">✅</span>
-              <span id="match-success-message">Match 1 data saved successfully! Standings updated.</span>
+            <div id="match-success-alert" class="match-alert-box success" role="status" aria-live="polite" style="display: none;">
+              <span id="match-success-message">Match data saved successfully. Standings updated.</span>
             </div>
 
-            <!-- 1. MANUAL ENTRY CONTAINER (12 Team Cards + Save Button) -->
+            <!-- 1. MANUAL ENTRY CONTAINER (Compact Scoring Table + Save Bar) -->
             <div id="manual-match-container" class="manual-match-container">
-              <!-- Form for 12 Teams Match Input Grid -->
-              <div class="match-teams-grid" id="match-teams-grid-container">
-                <!-- Dynamically populated 12 team forms -->
+              <div class="jse-scoring-table-shell">
+                <div class="jse-scoring-table-head" aria-hidden="true">
+                  <span class="col-num">Slot</span>
+                  <span>Team</span>
+                  <span>Placement</span>
+                  <span class="col-num">Place pts</span>
+                  <span class="col-num">Eliminations</span>
+                  <span class="col-num">Penalty</span>
+                  <span class="col-num">Total</span>
+                  <span class="col-num">Players</span>
+                </div>
+                <div class="match-teams-grid" id="match-teams-grid-container">
+                  <!-- Dynamically populated team scoring rows -->
+                </div>
               </div>
 
               <!-- Save Match Data Action Bar -->
               <div class="match-save-footer">
                 <div class="save-status-info" id="save-status-info">
-                  All 12 teams must have a unique Placement (1-12) and valid Kills.
+                  Assign unique placements and eliminations for all registered teams.
                 </div>
                 <button type="button" id="btn-save-match-data" class="cyber-btn primary-start-btn save-match-btn">
-                  <span class="btn-cutout-left"></span>
                   <span class="btn-content">
-                    <span class="btn-flame-icon" id="save-match-btn-icon">💾</span>
-                    <span class="btn-text" id="save-match-btn-text">SAVE MATCH DATA</span>
+                    <span class="btn-text" id="save-match-btn-text">Save match</span>
                   </span>
-                  <span class="btn-cutout-right"></span>
                 </button>
               </div>
             </div>
 
-            <!-- 2. AUTO ENTRY CONTAINER (Paste Match Results Table) -->
+            <!-- 2. AUTO ENTRY CONTAINER (Paste & Review Match Results Table) -->
             <div id="auto-match-container" class="auto-match-panel" style="display: none;">
               <div class="auto-paste-header">
                 <div class="auto-paste-title-wrap">
-                  <span class="auto-paste-icon">📋</span>
+                  <span class="jse-scoring-icon-box" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  </span>
                   <div>
-                    <h3 class="auto-paste-title" id="auto-paste-title">AUTO MATCH 1 DATA (PASTE TABLE)</h3>
-                    <span class="auto-paste-subtitle">Paste match results table from Excel, Google Sheets, or text format</span>
+                    <h3 class="auto-paste-title" id="auto-paste-title">Auto-paste Match 1 results</h3>
+                    <span class="auto-paste-subtitle">Paste match results from Excel, Google Sheets, or text format to review before applying.</span>
                   </div>
                 </div>
                 <button type="button" class="action-ghost-btn" id="btn-auto-sample-table" title="Load sample table format">
-                  <span>💡 Load Sample Format</span>
+                  <span>Load sample</span>
                 </button>
               </div>
 
               <div class="auto-paste-textarea-wrap">
-                <textarea id="auto-match-paste-input" class="cyber-textarea auto-paste-textarea" rows="8" placeholder="Paste your match results table here...&#10;&#10;Format:&#10; Rank	Team Name	Match Pos	Place Pts	Eliminations	Total Points&#10;1	JACK DANIELS	2nd	9	22	31&#10;2	SEVENSHOT ACADEMY	1st	12	13	25&#10;..."></textarea>
+                <textarea id="auto-match-paste-input" class="cyber-textarea auto-paste-textarea" rows="8" placeholder="Paste your match results table here...&#10;&#10;Format:&#10;Rank	Team Name	Match Pos	Place Pts	Eliminations	Total Points&#10;1	JACK DANIELS	2nd	9	22	31&#10;2	SEVENSHOT ACADEMY	1st	12	13	25"></textarea>
               </div>
 
               <div class="auto-paste-actions">
-                <button type="button" id="btn-parse-auto-match" class="cyber-btn primary-start-btn">
-                  <span class="btn-cutout-left"></span>
+                <button type="button" id="btn-parse-auto-match" class="cyber-btn primary-start-btn save-match-btn">
                   <span class="btn-content">
-                    <span class="btn-flame-icon">⚡</span>
-                    <span class="btn-text" id="btn-parse-auto-match-text">PARSE &amp; SAVE MATCH 1</span>
+                    <span class="btn-text" id="btn-parse-auto-match-text">Review Match 1 results</span>
                   </span>
-                  <span class="btn-cutout-right"></span>
                 </button>
                 <button type="button" id="btn-clear-auto-match" class="action-ghost-btn danger">
-                  <span>↺ Clear</span>
+                  <span>Clear</span>
                 </button>
               </div>
 
-              <div id="auto-match-alert" class="auto-paste-feedback-box" style="display: none;"></div>
+              <div id="auto-match-alert" class="auto-paste-feedback-box" role="status" aria-live="polite" style="display: none;"></div>
 
               <div id="auto-match-preview-wrap" class="auto-paste-preview-wrap" style="display: none;">
-                <h4 class="auto-preview-title">📊 PARSED MATCH DATA PREVIEW</h4>
+                <div class="auto-preview-header">
+                  <h4 class="auto-preview-title">Parsed match data preview</h4>
+                  <button type="button" id="btn-apply-auto-match" class="cyber-btn primary-start-btn save-match-btn">
+                    <span>Apply &amp; save match</span>
+                  </button>
+                </div>
+                <div id="auto-match-review-summary" class="jse-auto-review-summary"></div>
                 <div class="table-responsive">
                   <table class="auto-preview-table" id="auto-preview-table">
                     <thead>
                       <tr>
-                        <th>#</th>
-                        <th>TEAM NAME</th>
-                        <th>MATCH POS</th>
-                        <th>PLACE PTS</th>
-                        <th>ELIMINATIONS</th>
-                        <th>TOTAL PTS</th>
+                        <th>Status</th>
+                        <th>Team name</th>
+                        <th>Match pos</th>
+                        <th>Place pts</th>
+                        <th>Eliminations</th>
+                        <th>Total pts</th>
                       </tr>
                     </thead>
                     <tbody id="auto-preview-tbody">
@@ -570,128 +787,150 @@
           </div>
         </div>
 
-        <!-- SECTION: SLOT LIST POSTER VIEW -->
+        <!-- SECTION: SLOT LIST STUDIO -->
         <div id="view-slot-list" class="tourney-subview">
-          <!-- Slot List Theme Selector (5 Switchable Jack Sparrow Scrims Banners) -->
-          <div class="poster-theme-selector slot-list-theme-selector">
-            <span class="theme-select-label">SLOT LIST THEME:</span>
-            <div class="theme-select-buttons" id="slot-list-theme-buttons">
-              <button type="button" class="theme-pill-btn active" id="btn-slot-theme-crimson" data-slot-theme="crimson" title="Red Crimson Pirate Scrims">
-                <span class="theme-circle red-circle"></span>
-                <span>RED CRIMSON</span>
-              </button>
-              <button type="button" class="theme-pill-btn" id="btn-slot-theme-cyan" data-slot-theme="cyan" title="Cyber Cyan Storm Scrims">
-                <span class="theme-circle cyan-circle"></span>
-                <span>CYAN STORM</span>
-              </button>
-              <button type="button" class="theme-pill-btn" id="btn-slot-theme-purple" data-slot-theme="purple" title="Cyber Violet Moon Scrims">
-                <span class="theme-circle purple-circle"></span>
-                <span>CYBER VIOLET</span>
-              </button>
-              <button type="button" class="theme-pill-btn" id="btn-slot-theme-orange" data-slot-theme="orange" title="Fiery Flame Orange Scrims">
-                <span class="theme-circle orange-circle"></span>
-                <span>FLAME ORANGE</span>
-              </button>
-              <button type="button" class="theme-pill-btn" id="btn-slot-theme-military" data-slot-theme="military" title="Red Battleground Island Scrims">
-                <span class="theme-circle red-circle"></span>
-                <span>BATTLEGROUND</span>
-              </button>
+          <div class="jse-standings-card">
+            <div class="jse-standings-header">
+              <div>
+                <h2 class="jse-standings-title">Slot list studio</h2>
+                <p class="jse-standings-subtitle" id="slot-list-studio-subtitle">Confirmed team slots 01–12 and poster export</p>
+              </div>
+              <div class="jse-standings-meta">
+                <span class="jse-status-badge" id="slot-list-teams-badge">0 / 12 teams</span>
+              </div>
             </div>
-          </div>
 
-          <!-- The Slot List Poster Container -->
-          <div class="slot-list-exact-poster-container" id="slot-list-poster-capture">
-            <!-- Background Template Image -->
-            <img src="assets/slot_list_template.jpg" alt="Free Fire Scrims Slot List" class="slot-list-template-bg" id="slot-list-template-bg">
+            <div class="jse-studio-grid">
+              <!-- Left Control Panel -->
+              <div class="jse-studio-controls">
+                <div class="jse-studio-section">
+                  <span class="jse-studio-label">Luxury code templates</span>
+                  <div class="jse-theme-pills-grid">
+                    <button type="button" class="theme-pill-btn" data-slot-theme="luxury-gold" title="Luxury Gold Slot List">
+                      <span>Luxury Gold</span>
+                    </button>
+                    <button type="button" class="theme-pill-btn" data-slot-theme="platinum-silver" title="Platinum Silver Slot List">
+                      <span>Platinum Silver</span>
+                    </button>
+                    <button type="button" class="theme-pill-btn" data-slot-theme="minimal-crimson" title="Minimal Crimson Slot List">
+                      <span>Minimal Crimson</span>
+                    </button>
+                    <button type="button" class="theme-pill-btn" data-slot-theme="midnight-blue" title="Midnight Blue Slot List">
+                      <span>Midnight Blue</span>
+                    </button>
+                  </div>
 
-            <!-- Dynamic Slot Overlay (precisely mapped to the 12 template slots) -->
-            <div class="slot-list-overlay-slots" id="slot-list-overlay-rows">
-              <!-- Dynamically populated 12 overlay rows -->
+                  <span class="jse-studio-sublabel">Legacy poster templates</span>
+                  <div class="jse-theme-pills-grid" id="slot-list-theme-buttons">
+                    <button type="button" class="theme-pill-btn active" id="btn-slot-theme-crimson" data-slot-theme="crimson" title="Red Crimson Pirate Scrims">
+                      <span class="theme-circle red-circle"></span>
+                      <span>RED CRIMSON</span>
+                    </button>
+                    <button type="button" class="theme-pill-btn" id="btn-slot-theme-cyan" data-slot-theme="cyan" title="Cyber Cyan Storm Scrims">
+                      <span class="theme-circle cyan-circle"></span>
+                      <span>CYAN STORM</span>
+                    </button>
+                    <button type="button" class="theme-pill-btn" id="btn-slot-theme-purple" data-slot-theme="purple" title="Cyber Violet Moon Scrims">
+                      <span class="theme-circle purple-circle"></span>
+                      <span>CYBER VIOLET</span>
+                    </button>
+                    <button type="button" class="theme-pill-btn" id="btn-slot-theme-orange" data-slot-theme="orange" title="Fiery Flame Orange Scrims">
+                      <span class="theme-circle orange-circle"></span>
+                      <span>FLAME ORANGE</span>
+                    </button>
+                    <button type="button" class="theme-pill-btn" id="btn-slot-theme-military" data-slot-theme="military" title="Red Battleground Island Scrims">
+                      <span class="theme-circle red-circle"></span>
+                      <span>BATTLEGROUND</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="jse-studio-section">
+                  <span class="jse-studio-label">Export format</span>
+                  <div class="jse-aspect-pills" role="group" aria-label="Slot list export format">
+                    <button type="button" class="jse-aspect-btn active" id="btn-slot-fmt-jpg" data-slot-format="jpg">JPG</button>
+                    <button type="button" class="jse-aspect-btn" id="btn-slot-fmt-png" data-slot-format="png">PNG</button>
+                  </div>
+                </div>
+
+                <div class="jse-studio-section">
+                  <div class="jse-studio-actions-stack">
+                    <button type="button" id="btn-download-slot-list" class="jse-studio-btn-primary">
+                      <span class="btn-text" id="download-slot-list-btn-text">Download slot list</span>
+                    </button>
+                    <button type="button" id="btn-copy-slot-list-bottom" class="jse-studio-btn-secondary" title="Copy text format for WhatsApp / Discord">
+                      <span>Copy text format</span>
+                    </button>
+                  </div>
+                  <div id="slot-list-status-message" class="export-status-note" role="status" aria-live="polite"></div>
+                </div>
+              </div>
+
+              <!-- Right Preview Panel -->
+              <div class="jse-studio-preview-panel">
+                <div id="luxury-slot-canvas-wrap" class="jse-luxury-canvas-wrap" style="display: none;">
+                  <canvas id="luxury-slot-canvas" class="jse-luxury-canvas" aria-label="Luxury Slot List Poster Preview"></canvas>
+                </div>
+
+                <div class="slot-list-exact-poster-container" id="slot-list-poster-capture">
+                  <img src="assets/slot_list_template.jpg" alt="Free Fire Scrims Slot List" class="slot-list-template-bg" id="slot-list-template-bg">
+                  <div class="slot-list-overlay-slots" id="slot-list-overlay-rows"></div>
+                </div>
+              </div>
             </div>
-          </div>
-
-          <!-- Bottom Export Actions -->
-          <div class="slot-list-bottom-export-panel">
-            <div class="export-panel-buttons-only">
-              <button type="button" id="btn-download-slot-list" class="uiverse-download-btn">
-                <span class="uiverse-btn-content">
-                  <span class="btn-flame-icon">📸</span>
-                  <span class="btn-text" id="download-slot-list-btn-text">DOWNLOAD SLOT LIST</span>
-                  <svg class="btn-arrow" viewBox="0 0 24 24" fill="currentColor" width="20" height="20">
-                    <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z"/>
-                  </svg>
-                </span>
-              </button>
-
-              <button type="button" id="btn-copy-slot-list-bottom" class="cyber-btn share-results-prominent-btn" title="Copy text format for WhatsApp / Discord">
-                <span class="btn-content">
-                  <span class="btn-flame-icon">📋</span>
-                  <span>COPY TEXT FORMAT</span>
-                </span>
-              </button>
-            </div>
-            <div id="slot-list-status-message" class="export-status-note"></div>
           </div>
         </div>
 
-        <!-- SECTION B: FINAL LEADERBOARD RESULTS (Prompt 4) -->
+        <!-- SECTION B: OVERALL STANDINGS & LEADERBOARD POSTER STUDIO -->
         <div id="view-leaderboard" class="tourney-subview">
+          <!-- Overall Standings & Top-3 Showcase -->
+          <div class="jse-standings-card">
+            <div class="jse-standings-header">
+              <div>
+                <h2 class="jse-standings-title">Overall standings</h2>
+                <p class="jse-standings-subtitle" id="standings-subtitle">Tournament rankings derived from saved match results</p>
+              </div>
+              <div class="jse-standings-meta">
+                <span class="jse-status-badge" id="standings-matches-badge">0 / 3 matches</span>
+                <span class="jse-status-badge" id="standings-teams-badge">0 teams</span>
+                <span class="jse-status-badge jse-status-badge--provisional" id="standings-state-badge">Provisional</span>
+              </div>
+            </div>
 
-          <!-- Poster Template Theme Selector -->
-          <div class="poster-theme-selector">
-            <span class="theme-select-label">POSTER THEME:</span>
-            <div class="theme-select-buttons" id="poster-theme-buttons">
-              <button type="button" class="theme-pill-btn active" id="btn-theme-red" data-theme="red" title="Classic Crimson Red Poster">
-                <span class="theme-circle red-circle"></span>
-                <span>RED CRIMSON</span>
-              </button>
-              <button type="button" class="theme-pill-btn" id="btn-theme-cyan" data-theme="cyan" title="Cyber Cyan Storm Poster">
-                <span class="theme-circle cyan-circle"></span>
-                <span>CYAN STORM</span>
-              </button>
-              <button type="button" class="theme-pill-btn" id="btn-theme-green" data-theme="green" title="Toxic Neon Lime Green Poster">
-                <span class="theme-circle green-circle"></span>
-                <span>TOXIC GREEN</span>
-              </button>
-              <button type="button" class="theme-pill-btn" id="btn-theme-orange" data-theme="orange" title="Fiery Flame Orange Poster">
-                <span class="theme-circle orange-circle"></span>
-                <span>FLAME ORANGE</span>
-              </button>
-              <button type="button" class="theme-pill-btn" id="btn-theme-pink" data-theme="pink" title="Neon Magenta / Hot Pink Poster">
-                <span class="theme-circle pink-circle"></span>
-                <span>NEON MAGENTA</span>
-              </button>
-              <button type="button" class="theme-pill-btn" id="btn-theme-cyan-purple" data-theme="cyan-purple" title="Cyber Violet & Cyan Wave Poster">
-                <span class="theme-circle cyan-purple-circle"></span>
-                <span>CYBER VIOLET</span>
-              </button>
-              <button type="button" class="theme-pill-btn" id="btn-theme-purple-blue" data-theme="purple-blue" title="Royal Indigo & Deep Violet Poster">
-                <span class="theme-circle purple-blue-circle"></span>
-                <span>ROYAL INDIGO</span>
-              </button>
-              <button type="button" class="theme-pill-btn" id="btn-theme-nexis" data-theme="nexis" title="Nexis Esports Purple & Gold Standings Poster">
-                <span class="theme-circle nexis-circle"></span>
-                <span>NEXIS SCRIMS</span>
-              </button>
+            <!-- Compact Top-3 Showcase -->
+            <div class="jse-top3-grid" id="standings-top3-showcase" aria-label="Top three teams"></div>
+
+            <!-- Live Overall Standings Table -->
+            <div class="jse-standings-table-wrap">
+              <table class="jse-standings-table" id="standings-live-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Rank</th>
+                    <th scope="col">Team name</th>
+                    <th scope="col" class="num">Booyah</th>
+                    <th scope="col" class="num">Pos</th>
+                    <th scope="col" class="num">Elim</th>
+                    <th scope="col" class="num">Total</th>
+                  </tr>
+                </thead>
+                <tbody id="standings-live-tbody"></tbody>
+              </table>
             </div>
           </div>
 
-          <!-- TOURNAMENT MVP & TOP FRAGGERS SHOWCASE PANEL (Prompt Feature 2) -->
+          <!-- TOURNAMENT MVP & TOP FRAGGERS SHOWCASE PANEL -->
           <div class="mvp-showcase-panel" id="mvp-showcase-panel" style="display: none;">
             <div class="mvp-showcase-header">
               <div class="mvp-title-wrap">
-                <span class="mvp-crown-icon">👑</span>
-                <h3>TOURNAMENT MVP &amp; TOP FRAGGERS</h3>
+                <h3>MVP &amp; Top Fraggers</h3>
               </div>
-              <span class="mvp-live-tag">🔥 LIVE FRAG TRACKER</span>
+              <span class="mvp-live-tag" id="mvp-live-tag">Eliminations tracker</span>
             </div>
             <div class="mvp-showcase-body">
-              <!-- #1 Top Fragger Hero Card -->
               <div class="mvp-hero-card" id="mvp-hero-card">
                 <div class="mvp-hero-left">
-                  <div class="mvp-badge-avatar">🏆</div>
                   <div class="mvp-hero-info">
-                    <span class="mvp-hero-label">MOST VALUABLE PLAYER</span>
+                    <span class="mvp-hero-label">Top Fragger</span>
                     <h4 class="mvp-hero-name" id="mvp-hero-name">--</h4>
                     <span class="mvp-hero-team" id="mvp-hero-team">--</span>
                   </div>
@@ -699,92 +938,149 @@
                 <div class="mvp-hero-stats">
                   <div class="mvp-stat-box">
                     <span class="mvp-stat-val" id="mvp-hero-kills">0</span>
-                    <span class="mvp-stat-lbl">TOTAL KILLS 💀</span>
+                    <span class="mvp-stat-lbl">Eliminations</span>
                   </div>
                   <div class="mvp-stat-box">
                     <span class="mvp-stat-val" id="mvp-hero-peak">0</span>
-                    <span class="mvp-stat-lbl">PEAK MATCH 🔥</span>
+                    <span class="mvp-stat-lbl">Peak match</span>
                   </div>
                 </div>
               </div>
-              <!-- Top Fraggers Podium Strip -->
-              <div class="mvp-top-fraggers-strip" id="mvp-top-fraggers-strip">
-                <!-- Dynamically filled with top fraggers -->
+              <div class="mvp-top-fraggers-strip" id="mvp-top-fraggers-strip"></div>
+            </div>
+          </div>
+
+          <!-- LEADERBOARD POSTER STUDIO (Left Controls + Right Preview) -->
+          <div class="jse-standings-card" id="leaderboard-poster-studio">
+            <div class="jse-standings-header">
+              <div>
+                <h2 class="jse-standings-title">Leaderboard poster studio</h2>
+                <p class="jse-standings-subtitle">Select a luxury code-generated template or legacy poster theme to preview and export.</p>
+              </div>
+            </div>
+
+            <div class="jse-studio-grid">
+              <div class="jse-studio-controls">
+                <div class="jse-studio-section">
+                  <span class="jse-studio-label">Luxury code templates</span>
+                  <div class="jse-theme-pills-grid">
+                    <button type="button" class="theme-pill-btn" id="btn-theme-luxury-gold" data-theme="luxury-gold" title="Luxury Gold Monochrome Poster">
+                      <span>Luxury Gold</span>
+                    </button>
+                    <button type="button" class="theme-pill-btn" id="btn-theme-platinum-silver" data-theme="platinum-silver" title="Platinum Silver Monochrome Poster">
+                      <span>Platinum Silver</span>
+                    </button>
+                    <button type="button" class="theme-pill-btn" id="btn-theme-minimal-crimson" data-theme="minimal-crimson" title="Minimal Crimson Poster">
+                      <span>Minimal Crimson</span>
+                    </button>
+                    <button type="button" class="theme-pill-btn" id="btn-theme-midnight-blue" data-theme="midnight-blue" title="Midnight Blue Poster">
+                      <span>Midnight Blue</span>
+                    </button>
+                  </div>
+
+                  <span class="jse-studio-sublabel">Legacy poster themes (preserved)</span>
+                  <div class="jse-theme-pills-grid" id="poster-theme-buttons">
+                    <button type="button" class="theme-pill-btn active" id="btn-theme-red" data-theme="red" title="Classic Crimson Red Poster">
+                      <span class="theme-circle red-circle"></span>
+                      <span>RED CRIMSON</span>
+                    </button>
+                    <button type="button" class="theme-pill-btn" id="btn-theme-cyan" data-theme="cyan" title="Cyber Cyan Storm Poster">
+                      <span class="theme-circle cyan-circle"></span>
+                      <span>CYAN STORM</span>
+                    </button>
+                    <button type="button" class="theme-pill-btn" id="btn-theme-green" data-theme="green" title="Toxic Neon Lime Green Poster">
+                      <span class="theme-circle green-circle"></span>
+                      <span>TOXIC GREEN</span>
+                    </button>
+                    <button type="button" class="theme-pill-btn" id="btn-theme-orange" data-theme="orange" title="Fiery Flame Orange Poster">
+                      <span class="theme-circle orange-circle"></span>
+                      <span>FLAME ORANGE</span>
+                    </button>
+                    <button type="button" class="theme-pill-btn" id="btn-theme-pink" data-theme="pink" title="Neon Magenta / Hot Pink Poster">
+                      <span class="theme-circle pink-circle"></span>
+                      <span>NEON MAGENTA</span>
+                    </button>
+                    <button type="button" class="theme-pill-btn" id="btn-theme-cyan-purple" data-theme="cyan-purple" title="Cyber Violet & Cyan Wave Poster">
+                      <span class="theme-circle cyan-purple-circle"></span>
+                      <span>CYBER VIOLET</span>
+                    </button>
+                    <button type="button" class="theme-pill-btn" id="btn-theme-purple-blue" data-theme="purple-blue" title="Royal Indigo & Deep Violet Poster">
+                      <span class="theme-circle purple-blue-circle"></span>
+                      <span>ROYAL INDIGO</span>
+                    </button>
+                    <button type="button" class="theme-pill-btn" id="btn-theme-nexis" data-theme="nexis" title="Nexis Esports Purple & Gold Standings Poster">
+                      <span class="theme-circle nexis-circle"></span>
+                      <span>NEXIS SCRIMS</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="jse-studio-section">
+                  <span class="jse-studio-label">Aspect ratio (luxury templates)</span>
+                  <div class="jse-aspect-pills" id="poster-aspect-buttons" role="group" aria-label="Poster aspect ratio">
+                    <button type="button" class="jse-aspect-btn active" data-aspect="4:5">4:5</button>
+                    <button type="button" class="jse-aspect-btn" data-aspect="16:9">16:9</button>
+                    <button type="button" class="jse-aspect-btn" data-aspect="1:1">1:1</button>
+                  </div>
+                </div>
+
+                <div class="jse-studio-section">
+                  <span class="jse-studio-label">Export format</span>
+                  <div class="jse-aspect-pills" id="poster-format-buttons" role="group" aria-label="Poster export format">
+                    <button type="button" class="jse-aspect-btn active" data-poster-format="png">PNG</button>
+                    <button type="button" class="jse-aspect-btn" data-poster-format="jpg">JPG</button>
+                  </div>
+                </div>
+
+                <div class="jse-studio-section">
+                  <div class="jse-studio-actions-stack">
+                    <button type="button" id="btn-download-results-bottom" class="jse-studio-btn-primary">
+                      <span class="btn-text" id="download-results-btn-text">Download poster</span>
+                    </button>
+                    <button type="button" id="btn-copy-poster-image" class="jse-studio-btn-secondary">
+                      <span>Copy image</span>
+                    </button>
+                    <button type="button" id="btn-share-results-bottom" class="jse-studio-btn-secondary">
+                      <span>Share results</span>
+                    </button>
+                  </div>
+                  <div id="export-status-message" class="export-status-note" role="status" aria-live="polite"></div>
+                </div>
+              </div>
+
+              <div class="jse-studio-preview-panel">
+                <div id="luxury-poster-canvas-wrap" class="jse-luxury-canvas-wrap" style="display: none;">
+                  <canvas id="luxury-poster-canvas" class="jse-luxury-canvas" aria-label="Luxury Leaderboard Poster Preview"></canvas>
+                </div>
+
+                <div class="scrims-exact-poster-container theme-red" id="scrims-poster-capture">
+                  <img src="assets/jack_sparrow_template.png" alt="Free Fire Scrims Leaderboard" class="poster-template-bg" id="poster-template-bg">
+                  <div class="poster-overlay-slots" id="scrims-leaderboard-rows"></div>
+                </div>
               </div>
             </div>
           </div>
-
-          <!-- The Complete Final Poster Container -->
-          <div class="scrims-exact-poster-container theme-red" id="scrims-poster-capture">
-            <!-- Background Template Image -->
-            <img src="assets/jack_sparrow_template.png" alt="Free Fire Scrims Leaderboard" class="poster-template-bg" id="poster-template-bg">
-
-            <!-- Dynamic Leaderboard Data Overlay (precisely mapped to the 12 template slots) -->
-            <div class="poster-overlay-slots" id="scrims-leaderboard-rows">
-              <!-- Dynamically populated 12 overlay rows directly aligned over the image slots -->
-            </div>
-          </div>
-
-          <!-- PROMINENT BOTTOM EXPORT SECTION -->
-          <div class="leaderboard-bottom-export-panel">
-            <div class="export-panel-buttons-only">
-              <button type="button" id="btn-download-results-bottom" class="uiverse-download-btn">
-                <span class="uiverse-btn-content">
-                  <span class="btn-flame-icon">📸</span>
-                  <span class="btn-text" id="download-results-btn-text">DOWNLOAD RESULTS</span>
-                  <svg class="btn-arrow" viewBox="0 0 24 24" fill="currentColor" width="20" height="20">
-                    <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z"/>
-                  </svg>
-                </span>
-              </button>
-            </div>
-            <div id="export-status-message" class="export-status-note"></div>
-          </div>
         </div>
 
-        <!-- SECTION C: CUMULATIVE MATRIX & CALCULATION AUDIT (Prompt 3) -->
+        <!-- SECTION C: CUMULATIVE MATRIX & CALCULATION AUDIT -->
         <div id="view-matrix" class="tourney-subview">
           <div class="cyber-card matrix-card">
             <div class="card-header card-header-split">
               <div class="header-title-group">
-                <span class="card-icon">📊</span>
-                <h2>CUMULATIVE TOURNAMENT POINTS MATRIX</h2>
+                <h2>Cumulative matrix</h2>
               </div>
               <div class="scoring-formula-tag">
-                TOTAL = PLACEMENT PTS + KILL PTS (1 PT/KILL)
+                Total = Placement + Eliminations &minus; Penalties
               </div>
             </div>
 
             <div class="card-body">
-              <div class="matrix-rules-banner">
-                <div class="matrix-rules-title">⚡ SCORING RULES APPLIED:</div>
-                <div class="matrix-rules-grid">
-                  <span>#1: <b>12 pts</b></span>
-                  <span>#2: <b>9 pts</b></span>
-                  <span>#3: <b>8 pts</b></span>
-                  <span>#4: <b>7 pts</b></span>
-                  <span>#5: <b>6 pts</b></span>
-                  <span>#6: <b>5 pts</b></span>
-                  <span>#7: <b>4 pts</b></span>
-                  <span>#8: <b>3 pts</b></span>
-                  <span>#9: <b>2 pts</b></span>
-                  <span>#10: <b>1 pt</b></span>
-                  <span>#11-#12: <b>0 pts</b></span>
-                  <span>💀 Kills: <b>1 pt each</b></span>
-                </div>
-              </div>
-
-              <!-- Matrix Table Container -->
               <div class="table-responsive-matrix">
                 <table class="cyber-matrix-table" id="matrix-table">
                   <thead>
-                    <tr id="matrix-header-row">
-                      <!-- Dynamically generated columns for each match -->
-                    </tr>
+                    <tr id="matrix-header-row"></tr>
                   </thead>
-                  <tbody id="matrix-body-rows">
-                    <!-- Dynamically populated team rows -->
-                  </tbody>
+                  <tbody id="matrix-body-rows"></tbody>
                 </table>
               </div>
             </div>
@@ -876,9 +1172,69 @@
             </div>
           </div>
         </div>
+
+        <!-- Share Results Modal (Luxury Minimal SaaS) -->
+        <div id="share-results-modal-backdrop" class="modal-backdrop" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
+          <div class="modal-card share-modal-card">
+            <div class="modal-header share-modal-header">
+              <div class="modal-title-group">
+                <h3 id="share-modal-title">Share Tournament Results</h3>
+                <p class="share-modal-subtitle">Read-only snapshot link. Unverified shared snapshot — results may have been modified.</p>
+              </div>
+              <button type="button" class="modal-close-btn" id="btn-close-share-modal" aria-label="Close share dialog">Close</button>
+            </div>
+            <div class="modal-body share-modal-body">
+              <div class="share-overview-grid">
+                <div class="share-overview-item">
+                  <span class="share-overview-label">Tournament</span>
+                  <strong id="share-overview-title">--</strong>
+                </div>
+                <div class="share-overview-item">
+                  <span class="share-overview-label">Progress</span>
+                  <strong id="share-overview-status">--</strong>
+                </div>
+                <div class="share-overview-item">
+                  <span class="share-overview-label">Current Leader</span>
+                  <strong id="share-overview-leader">--</strong>
+                </div>
+                <div class="share-overview-item">
+                  <span class="share-overview-label">MVP</span>
+                  <strong id="share-overview-mvp">--</strong>
+                </div>
+                <div class="share-overview-item">
+                  <span class="share-overview-label">Poster Theme</span>
+                  <strong id="share-overview-theme">--</strong>
+                </div>
+              </div>
+
+              <div class="share-link-row">
+                <label class="share-overview-label" for="share-link-input">Shareable Snapshot URL</label>
+                <div class="share-link-input-group">
+                  <input type="text" id="share-link-input" class="share-link-input" readonly aria-label="Shareable snapshot URL">
+                  <button type="button" id="btn-copy-share-link" class="btn btn-primary">
+                    <span id="copy-share-icon" aria-hidden="true"></span>
+                    <span id="copy-share-text">Copy link</span>
+                  </button>
+                </div>
+                <p id="share-compression-note" class="share-compression-note"></p>
+                <p id="share-modal-feedback" class="share-modal-feedback" role="status" aria-live="polite"></p>
+              </div>
+
+              <div class="share-quick-actions">
+                <a id="btn-share-whatsapp" class="btn btn-outline" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+                <a id="btn-share-telegram" class="btn btn-outline" target="_blank" rel="noopener noreferrer">Telegram</a>
+                <button type="button" id="btn-share-discord" class="btn btn-outline">
+                  <span id="discord-share-text">Copy for Discord</span>
+                </button>
+                <button type="button" id="btn-done-share-modal" class="btn btn-secondary">Done</button>
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
 
     </main>
+    </div>
   </div>
 
   <!-- HTML2Canvas Library for High Quality Poster Export (Prompt 5) -->
@@ -891,6 +1247,9 @@
     }
   </script>
   <script src="assets/supabase.min.js"></script>
+  <script src="assets/icons.js?v=1"></script>
+  <script src="assets/luxury_posters.js?v=1"></script>
+  <script src="env.js?v=1"></script>
   <script src="auth.js?v=15"></script>
   <script src="app.js?v=22"></script>
 </body>

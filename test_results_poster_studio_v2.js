@@ -1,0 +1,146 @@
+/**
+ * Phase 6 — Overall Standings, Cumulative Matrix, Slot List & Poster Studio Tests
+ */
+const assert = require("assert");
+const fs = require("fs");
+const path = require("path");
+
+const root = __dirname;
+const indexHtml = fs.readFileSync(path.join(root, "index.html"), "utf8");
+const resultsCss = fs.readFileSync(path.join(root, "styles", "results.css"), "utf8");
+const studioCss = fs.readFileSync(path.join(root, "styles", "poster-studio.css"), "utf8");
+const scoringCss = fs.readFileSync(path.join(root, "styles", "scoring.css"), "utf8");
+const appJs = fs.readFileSync(path.join(root, "app.js"), "utf8");
+const luxuryPosters = require(path.join(root, "assets", "luxury_posters.js"));
+
+console.log("Running Phase 6 Results & Luxury Poster Studio Tests...");
+
+// 1. Luxury Posters module & 4 themes + 3 aspect ratios
+assert.deepStrictEqual(
+  Object.keys(luxuryPosters.LUXURY_THEMES),
+  ["luxury-gold", "platinum-silver", "minimal-crimson", "midnight-blue"],
+  "Must define all 4 luxury poster themes"
+);
+assert.strictEqual(luxuryPosters.ASPECT_RATIOS["4:5"].width, 1080);
+assert.strictEqual(luxuryPosters.ASPECT_RATIOS["4:5"].height, 1350);
+assert.strictEqual(luxuryPosters.ASPECT_RATIOS["16:9"].width, 1920);
+assert.strictEqual(luxuryPosters.ASPECT_RATIOS["16:9"].height, 1080);
+assert.strictEqual(luxuryPosters.ASPECT_RATIOS["1:1"].width, 1080);
+assert.strictEqual(luxuryPosters.ASPECT_RATIOS["1:1"].height, 1080);
+
+// Mock canvas rendering test for all 4 luxury themes & 3 aspect ratios + slot list
+const mockCtx = {
+  fillStyle: "",
+  strokeStyle: "",
+  lineWidth: 1,
+  font: "",
+  textAlign: "left",
+  textBaseline: "top",
+  fillRect: () => {},
+  beginPath: () => {},
+  moveTo: () => {},
+  lineTo: () => {},
+  arcTo: () => {},
+  closePath: () => {},
+  stroke: () => {},
+  fill: () => {},
+  measureText: (txt) => ({ width: String(txt || "").length * 10 }),
+  fillText: () => {}
+};
+const mockCanvas = { width: 0, height: 0, getContext: () => mockCtx };
+const sampleStandings = Array.from({ length: 12 }, (_, i) => ({
+  teamName: `Team ${i + 1} ™ Esports`,
+  booyahs: i === 0 ? 1 : 0,
+  placementPoints: 12 - i,
+  eliminationPoints: 5 + i,
+  totalPoints: 17
+}));
+Object.keys(luxuryPosters.LUXURY_THEMES).forEach((themeId) => {
+  Object.keys(luxuryPosters.ASPECT_RATIOS).forEach((aspect) => {
+    const out = luxuryPosters.drawLeaderboardPoster(mockCanvas, {
+      themeId,
+      aspectRatio: aspect,
+      tournamentTitle: "TEST CUP",
+      lobbyLabel: "LOBBY 1",
+      completedMatches: 2,
+      totalMatches: 3,
+      isFinalized: false,
+      standings: sampleStandings
+    });
+    assert(out, `Leaderboard draw failed for ${themeId} ${aspect}`);
+    assert.strictEqual(mockCanvas.width, luxuryPosters.ASPECT_RATIOS[aspect].width);
+    assert.strictEqual(mockCanvas.height, luxuryPosters.ASPECT_RATIOS[aspect].height);
+  });
+  const slotOut = luxuryPosters.drawSlotListPoster(mockCanvas, {
+    themeId,
+    tournamentTitle: "TEST SLOTS",
+    lobbyLabel: "LOBBY 1",
+    registeredCount: 12,
+    teams: sampleStandings.map((s) => s.teamName)
+  });
+  assert(slotOut, `Slot list draw failed for ${themeId}`);
+  assert.strictEqual(mockCanvas.width, 1080);
+  assert.strictEqual(mockCanvas.height, 1350);
+});
+console.log("✓ Luxury Gold, Platinum Silver, Minimal Crimson & Midnight Blue canvas rendering verified.");
+
+// 2. index.html required DOM IDs & preserved legacy themes
+assert(indexHtml.includes('href="styles/results.css?v=1"'));
+assert(indexHtml.includes('href="styles/poster-studio.css?v=1"'));
+assert(indexHtml.includes('src="assets/luxury_posters.js?v=1"'));
+[
+  "standings-top3-showcase",
+  "standings-live-table",
+  "standings-live-tbody",
+  "standings-matches-badge",
+  "standings-teams-badge",
+  "standings-state-badge",
+  "leaderboard-poster-studio",
+  "poster-theme-buttons",
+  "poster-aspect-buttons",
+  "share-results-modal-backdrop",
+  "share-link-input",
+  "btn-copy-share-link",
+  "btn-close-share-modal",
+  "btn-done-share-modal",
+  "share-modal-feedback",
+  "poster-format-buttons",
+  "luxury-poster-canvas-wrap",
+  "luxury-poster-canvas",
+  "scrims-poster-capture",
+  "scrims-leaderboard-rows",
+  "btn-download-results-bottom",
+  "btn-copy-poster-image",
+  "btn-share-results-bottom",
+  "slot-list-theme-buttons",
+  "luxury-slot-canvas-wrap",
+  "luxury-slot-canvas",
+  "slot-list-poster-capture",
+  "btn-download-slot-list",
+  "btn-copy-slot-list-bottom",
+  "matrix-table",
+  "matrix-header-row",
+  "matrix-body-rows"
+].forEach((id) => {
+  assert(indexHtml.includes(`id="${id}"`), `Missing Phase 6 id="${id}"`);
+});
+["red", "cyan", "green", "orange", "pink", "cyan-purple", "purple-blue", "nexis"].forEach((t) => {
+  assert(indexHtml.includes(`data-theme="${t}"`), `Legacy leaderboard theme ${t} must be preserved`);
+});
+["crimson", "cyan", "purple", "orange", "military"].forEach((t) => {
+  assert(indexHtml.includes(`data-slot-theme="${t}"`), `Legacy slot theme ${t} must be preserved`);
+});
+console.log("✓ All Phase 6 DOM IDs and 8 + 5 legacy themes preserved.");
+
+// 3. CSS static rules & Phase 5 button polish
+[resultsCss, studioCss].forEach((css) => {
+  assert(!/@keyframes/i.test(css), "Phase 6 CSS must not contain @keyframes");
+  assert(!/backdrop-filter/i.test(css), "Phase 6 CSS must not contain backdrop-filter");
+});
+assert(scoringCss.includes("#btn-parse-auto-match") && scoringCss.includes("clip-path: none"), "Phase 5 auto-paste button clip-path polish must exist");
+assert(appJs.includes("renderOverallStandingsUI"), "renderOverallStandingsUI must exist in app.js");
+assert(appJs.includes("handleCopyPosterImage"), "handleCopyPosterImage must exist in app.js");
+assert(appJs.includes("existingRow"), "Partial auto-paste unmatched-team preservation must exist");
+console.log("✓ CSS static rules, Phase 5 button polish, and partial-import safeguard verified.");
+
+console.log("\nALL PHASE 6 RESULTS & POSTER STUDIO TESTS PASSED!");
