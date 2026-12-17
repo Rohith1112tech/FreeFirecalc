@@ -2562,7 +2562,7 @@ function showTournamentScreen() {
 
   renderMatchSelectors();
   renderMatchTeamForms();
-  renderSavedMatchResultsTable(review.matchIdx);
+  renderSavedMatchResultsTable(state.selectedMatchIndex);
   updateProgressBadge();
   renderLeaderboardRows();
   renderMatrixTable();
@@ -3300,7 +3300,7 @@ function handleApplyReviewedAutoMatch() {
 
   renderMatchSelectors();
   renderMatchTeamForms();
-  renderSavedMatchResultsTable(review.matchIdx);
+  renderSavedMatchResultsTable(state.selectedMatchIndex);
   updateProgressBadge();
   renderLeaderboardRows();
   renderMatrixTable();
@@ -3568,7 +3568,7 @@ function renderMatchTeamForms() {
       const pts = PLACEMENT_POINTS[p] !== undefined ? PLACEMENT_POINTS[p] : 0;
       const opt = document.createElement("option");
       opt.value = p;
-      opt.textContent = p === 1 ? `#1 (Booyah · ${pts} pts)` : `#${p} (${pts} pts)`;
+      opt.textContent = p === 1 ? `1 (Booyah · ${pts} pts)` : `${p} (${pts} pts)`;
       if (String(existing.placement) === String(p)) {
         opt.selected = true;
       }
@@ -3576,6 +3576,7 @@ function renderMatchTeamForms() {
     }
 
     placementSelect.addEventListener("change", (e) => {
+      if (placementSelect.dataset && placementSelect.dataset.kbdNavigating === "1") return;
       const val = e.target.value ? parseInt(e.target.value, 10) : "";
       if (!currentMatch.teamData[teamIdx]) currentMatch.teamData[teamIdx] = { teamName, kills: 0, minus: 0 };
       currentMatch.teamData[teamIdx].placement = val;
@@ -3835,78 +3836,98 @@ function extractPlacementDigit(e) {
 
 function bindPlacementKeyboardSelection(selectEl, maxPlacement = 12) {
   if (!selectEl || (selectEl.dataset && selectEl.dataset.kbdPlacementBound === "1")) return;
-  if (selectEl.dataset) selectEl.dataset.kbdPlacementBound = "1";
+  if (selectEl.dataset) {
+    selectEl.dataset.kbdPlacementBound = "1";
+    selectEl.dataset.kbdNavigating = "0";
+  }
 
-  let buffer = "";
-  let bufferTimer = null;
+  let committedValue = selectEl.value || "";
 
-  const clearBuffer = () => {
-    buffer = "";
-    if (bufferTimer) {
-      clearTimeout(bufferTimer);
-      bufferTimer = null;
+  const setNavigating = (flag) => {
+    if (selectEl.dataset) selectEl.dataset.kbdNavigating = flag ? "1" : "0";
+  };
+
+  const cancelNavigation = () => {
+    if (selectEl.dataset && selectEl.dataset.kbdNavigating === "1") {
+      selectEl.value = committedValue;
+      setNavigating(false);
     }
   };
 
-  const applyPlacementValue = (num) => {
-    if (!Number.isInteger(num) || num < 1 || num > maxPlacement) return false;
-    const strVal = String(num);
-    if (selectEl.value !== strVal) {
-      selectEl.value = strVal;
-      if (typeof selectEl.dispatchEvent === "function" && typeof Event === "function") {
-        selectEl.dispatchEvent(new Event("change", { bubbles: true }));
-      }
-    }
-    return true;
-  };
+  const onesCycle = ["1", "10", "11", "12"].filter((v) => parseInt(v, 10) <= maxPlacement);
+
+  selectEl.addEventListener("focus", () => {
+    committedValue = selectEl.value || "";
+    setNavigating(false);
+  });
+
+  selectEl.addEventListener("mousedown", () => {
+    setNavigating(false);
+  });
+
+  selectEl.addEventListener("change", () => {
+    if (selectEl.dataset && selectEl.dataset.kbdNavigating === "1") return;
+    committedValue = selectEl.value || "";
+  });
 
   selectEl.addEventListener("keydown", (e) => {
     if (selectEl.disabled) return;
-    if (e.key === "Tab" || e.key === "Enter" || e.key === "Escape") {
-      clearBuffer();
+
+    if (e.key === "Escape") {
+      if (typeof e.preventDefault === "function") e.preventDefault();
+      cancelNavigation();
       return;
     }
+
+    if (e.key === "Tab") {
+      cancelNavigation();
+      return;
+    }
+
+    if (e.key === "Enter") {
+      setNavigating(false);
+      committedValue = selectEl.value || "";
+      if (typeof selectEl.dispatchEvent === "function" && typeof Event === "function") {
+        selectEl.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      return;
+    }
+
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      if (typeof e.preventDefault === "function") e.preventDefault();
+      setNavigating(true);
+      const len = selectEl.options ? selectEl.options.length : 0;
+      if (len > 0) {
+        const cur = typeof selectEl.selectedIndex === "number" && selectEl.selectedIndex >= 0 ? selectEl.selectedIndex : 0;
+        const next = e.key === "ArrowDown" ? Math.min(len - 1, cur + 1) : Math.max(0, cur - 1);
+        selectEl.selectedIndex = next;
+        if (selectEl.options[next]) selectEl.value = selectEl.options[next].value;
+      }
+      return;
+    }
+
     const digit = extractPlacementDigit(e);
     if (digit === null) return;
     if (typeof e.preventDefault === "function") e.preventDefault();
 
-    if (bufferTimer) {
-      clearTimeout(bufferTimer);
-      bufferTimer = null;
-    }
+    if (digit === "0") return;
 
-    if (buffer === "1") {
-      const twoDigit = parseInt(`1${digit}`, 10);
-      if (twoDigit >= 10 && twoDigit <= maxPlacement) {
-        applyPlacementValue(twoDigit);
-        buffer = "";
-        return;
-      }
-      buffer = "";
-      if (digit === "0") return;
-    }
-
-    if (digit === "0") {
-      buffer = "";
+    if (digit === "1") {
+      setNavigating(true);
+      const curIdx = onesCycle.indexOf(String(selectEl.value || ""));
+      const nextVal = curIdx === -1 ? onesCycle[0] : onesCycle[(curIdx + 1) % onesCycle.length];
+      if (nextVal) selectEl.value = nextVal;
       return;
     }
 
     const single = parseInt(digit, 10);
-    if (single >= 1 && single <= maxPlacement) {
-      applyPlacementValue(single);
-      if (digit === "1" && maxPlacement >= 10) {
-        buffer = "1";
-        bufferTimer = setTimeout(() => {
-          buffer = "";
-          bufferTimer = null;
-        }, 700);
-      } else {
-        buffer = "";
-      }
+    if (single >= 2 && single <= maxPlacement) {
+      setNavigating(true);
+      selectEl.value = String(single);
     }
   });
 
-  selectEl.addEventListener("blur", clearBuffer);
+  selectEl.addEventListener("blur", cancelNavigation);
 }
 
 function updateCardPointsPreview(teamIdx) {

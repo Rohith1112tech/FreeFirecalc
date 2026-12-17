@@ -389,6 +389,19 @@
   box-shadow: 0 0 0 2px rgba(201, 169, 110, 0.18);
 }
 
+#view-match-input .placement-select option {
+  background-color: var(--ds-bg-main, #101113);
+  color: var(--ds-text-primary, #f5f5f5);
+}
+
+#view-match-input .placement-select option:checked,
+#view-match-input .placement-select option:hover,
+#view-match-input .placement-select option:focus {
+  background-color: var(--ds-accent, #c9a96e);
+  color: #101113;
+  font-weight: 600;
+}
+
 #view-match-input .placement-select.input-error {
   border-color: var(--ds-error, #ef4444);
 }

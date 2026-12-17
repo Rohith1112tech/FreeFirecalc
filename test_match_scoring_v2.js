@@ -71,6 +71,8 @@ assert(scoringCss.includes("background-color: #22c55e;"), "Saved match dot must 
 assert(scoringCss.includes("background-color: #606168;"), "Unsaved match dot must be #606168");
 assert(appJs.includes("bindPlacementKeyboardSelection"), "bindPlacementKeyboardSelection must exist in app.js");
 assert(appJs.includes("extractPlacementDigit"), "extractPlacementDigit must exist in app.js");
+assert(appJs.includes('`1 (Booyah · ${pts} pts)`') && appJs.includes('`${p} (${pts} pts)`'), "Placement options must not include # symbol");
+assert(!appJs.includes("bufferTimer"), "Old 700ms buffer must be removed");
 console.log("✓ app.js scoring table, expandable player eliminations, auto-paste review, saved results, and keyboard placement selection verified.");
 assert(appJs.includes("isSavingMatchData"), "isSavingMatchData duplicate-submit guard must exist");
 assert(appJs.includes("parseMatchResultsTable"), "parseMatchResultsTable must be preserved");
