@@ -2563,9 +2563,7 @@ function showTournamentScreen() {
   updateProgressBadge();
   renderLeaderboardRows();
   renderMatrixTable();
-  if (slotListOverlayRowsEl) {
-    renderSlotListRows();
-  }
+  if (typeof renderSlotListRows === "function") renderSlotListRows();
   switchSubView(state.activeSubView || "view-match-input");
   if (typeof enforceLobbyReadOnlyState === "function") enforceLobbyReadOnlyState();
   if (typeof updateShellNavActiveState === "function") updateShellNavActiveState();
@@ -3203,9 +3201,7 @@ function handleApplyReviewedAutoMatch() {
   updateProgressBadge();
   renderLeaderboardRows();
   renderMatrixTable();
-  if (slotListOverlayRowsEl) {
-    renderSlotListRows();
-  }
+  if (typeof renderSlotListRows === "function") renderSlotListRows();
   saveState();
 
   if (isCompleteMatch) {
@@ -4584,6 +4580,10 @@ function renderLeaderboardRows(animate = true) {
   const cumulativeStats = calculateCumulativeStats();
   renderOverallStandingsUI(cumulativeStats);
   renderLuxuryLeaderboardPreview(cumulativeStats);
+  if (!scrimsLeaderboardRowsEl) {
+    updateMVPDisplay();
+    return;
+  }
   scrimsLeaderboardRowsEl.innerHTML = "";
 
   // Update Position Header label based on mode
@@ -7453,9 +7453,7 @@ function applyCloudPayloadToActiveState(targetLobby, sourceLabel = "Supabase") {
       updateProgressBadge();
       renderLeaderboardRows();
       renderMatrixTable();
-      if (typeof slotListOverlayRowsEl !== "undefined" && slotListOverlayRowsEl) {
-        renderSlotListRows();
-      }
+      if (typeof renderSlotListRows === "function") renderSlotListRows();
       updateActiveMatchBanner();
     } else {
       tournamentScreen.classList.remove("active");

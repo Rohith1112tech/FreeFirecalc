@@ -107,15 +107,12 @@ assert(indexHtml.includes('src="assets/luxury_posters.js?v=1"'));
   "poster-format-buttons",
   "luxury-poster-canvas-wrap",
   "luxury-poster-canvas",
-  "scrims-poster-capture",
-  "scrims-leaderboard-rows",
   "btn-download-results-bottom",
   "btn-copy-poster-image",
   "btn-share-results-bottom",
   "slot-list-theme-buttons",
   "luxury-slot-canvas-wrap",
   "luxury-slot-canvas",
-  "slot-list-poster-capture",
   "btn-download-slot-list",
   "btn-copy-slot-list-bottom",
   "matrix-table",
@@ -124,6 +121,8 @@ assert(indexHtml.includes('src="assets/luxury_posters.js?v=1"'));
 ].forEach((id) => {
   assert(indexHtml.includes(`id="${id}"`), `Missing Phase 6 id="${id}"`);
 });
+assert(!indexHtml.includes('id="slot-list-poster-capture"'), "Legacy slot-list-poster-capture preview must be removed");
+assert(!indexHtml.includes('id="scrims-poster-capture"'), "Legacy scrims-poster-capture preview must be removed");
 ["luxury-gold", "platinum-silver", "minimal-crimson", "midnight-blue"].forEach((t) => {
   assert(indexHtml.includes(`data-theme="${t}"`), `Luxury leaderboard theme ${t} must be present`);
   assert(indexHtml.includes(`data-slot-theme="${t}"`), `Luxury slot theme ${t} must be present`);
