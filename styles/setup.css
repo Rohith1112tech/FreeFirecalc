@@ -84,7 +84,7 @@
   display: grid;
   grid-template-columns: minmax(310px, 34%) minmax(0, 1fr);
   gap: 20px;
-  align-items: start;
+  align-items: stretch;
 }
 
 #setup-screen .setup-sidebar {
@@ -92,10 +92,43 @@
   flex-direction: column;
   gap: 20px;
   min-width: 0;
+  height: 100%;
 }
 
 #setup-screen .setup-main {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
+  height: 100%;
+}
+
+#setup-screen .paste-roster-sidebar-card,
+#setup-screen .teams-card {
+  display: flex;
+  flex-direction: column;
+}
+
+#setup-screen .paste-roster-sidebar-card {
+  flex: 1 1 auto;
+}
+
+#setup-screen .teams-card {
+  flex: 1 1 auto;
+  height: 100%;
+}
+
+#setup-screen .paste-roster-sidebar-card .card-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+#setup-screen .importer-textarea-container {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 
 /* ── SaaS Cards inside Setup ── */
@@ -372,7 +405,8 @@
 
 #setup-screen .messy-slot-textarea {
   width: 100%;
-  min-height: 150px;
+  flex: 1 1 auto;
+  min-height: 160px;
   padding: 12px;
   border-radius: 8px;
   border: 1px solid var(--ds-border, #2c2d32);

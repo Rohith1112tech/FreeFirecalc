@@ -43,6 +43,8 @@ requiredIds.forEach((id) => {
 assert(!indexHtml.includes('id="btn-paste-sample-messy"'), "Sample button must be removed from Quick slot import");
 assert(!indexHtml.includes("importer-sidebar-status"), "Helper text .importer-sidebar-status must be removed");
 assert(!indexHtml.includes("Paste slot list &amp; player lineups here"), "Slot import textarea placeholder must be removed");
+assert(!indexHtml.includes("Paste WhatsApp or Discord slot-list messages"), "Quick slot import hint description must be removed");
+assert(setupCss.includes("align-items: stretch;"), "Setup grid must use align-items: stretch for equal-height panels");
 console.log("✓ All 21 setup workspace DOM IDs and Slot Import UI cleanup verified.");
 
 // 2. Scoring rules table values preserved
