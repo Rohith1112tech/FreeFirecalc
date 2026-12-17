@@ -85,6 +85,9 @@ Object.keys(luxuryPosters.LUXURY_THEMES).forEach((themeId) => {
 const luxuryPostersSrc = fs.readFileSync(path.join(root, "assets", "luxury_posters.js"), "utf8");
 assert(!luxuryPostersSrc.includes("CONFIRMED LINEUP"), "CONFIRMED LINEUP footer text must be removed from luxury_posters.js");
 assert(luxuryPostersSrc.includes('fillText("JACK SPARROW POINTS MAKER 2.0", W / 2'), "Slot list footer must center JACK SPARROW POINTS MAKER 2.0");
+assert(luxuryPostersSrc.includes("const cardH = 106;"), "Slot list card height must be compact (106px, ~40% reduction)");
+assert(luxuryPostersSrc.includes("const badgeSize = 48;"), "Slot list badge size (48px) must be preserved");
+assert(luxuryPostersSrc.includes("ctx.fillText(tFit.lines[0], badgeX + badgeSize + 16, y + cardH / 2 + 1, maxTextW)"), "Slot list team names must be vertically centered and bounded by maxTextW");
 assert(luxuryPosters.getTournamentMonogram("Jack Sparrow Paid Scrims") === "JS", "Monogram for Jack Sparrow Paid Scrims must be JS");
 assert(luxuryPosters.getTournamentMonogram("Nexis Esports") === "NE", "Monogram for Nexis Esports must be NE");
 assert(luxuryPosters.getTournamentMonogram("Royal Gaming") === "RG", "Monogram for Royal Gaming must be RG");

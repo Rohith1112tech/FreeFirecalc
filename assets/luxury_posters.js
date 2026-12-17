@@ -330,7 +330,8 @@
     canvas.height = H;
 
     const fontStack = '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-    const pad = 52;
+    const pad = 56;
+    const headerY = 72;
 
     // Matte Background & Frame
     ctx.fillStyle = theme.bg;
@@ -342,7 +343,7 @@
 
     // Header
     ctx.fillStyle = theme.surface;
-    drawRoundedRect(ctx, pad, pad, 52, 52, 10);
+    drawRoundedRect(ctx, pad, headerY, 52, 52, 10);
     ctx.fill();
     ctx.strokeStyle = theme.accent;
     ctx.lineWidth = 2;
@@ -358,7 +359,7 @@
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     if (monogram) {
-      ctx.fillText(monogram, pad + 26, pad + 27);
+      ctx.fillText(monogram, pad + 26, headerY + 27);
     }
 
     const titleFit = fitText(ctx, rawTitle, W - pad * 2 - 220, 30, 700, fontStack);
@@ -366,24 +367,37 @@
     ctx.textBaseline = "middle";
     ctx.fillStyle = theme.text;
     ctx.font = `700 ${titleFit.size}px ${fontStack}`;
-    ctx.fillText(titleFit.lines[0], pad + 70, pad + 27);
+    ctx.fillText(titleFit.lines[0], pad + 70, headerY + 27, W - pad * 2 - 220);
 
     ctx.textBaseline = "top";
     ctx.textAlign = "right";
     ctx.fillStyle = theme.accent;
     ctx.font = `700 16px ${fontStack}`;
-    ctx.fillText("SLOT LIST", W - pad, pad + 8);
+    ctx.fillText("SLOT LIST", W - pad, headerY + 8);
     ctx.fillStyle = theme.muted;
     ctx.font = `600 15px ${fontStack}`;
-    ctx.fillText(`${payload.registeredCount || 0} / 12 TEAMS`, W - pad, pad + 32);
+    ctx.fillText(`${payload.registeredCount || 0} / 12 TEAMS`, W - pad, headerY + 32);
 
-    // 2-Column 12-Slot Grid (Slots 01-06 left, 07-12 right)
-    const gridTop = pad + 84;
-    const gridH = H - gridTop - 72;
+    // Subtle Header & Footer Dividers for Balanced Framing
+    const headerDividerY = headerY + 76;
+    const footerDividerY = H - 104;
+    ctx.strokeStyle = theme.border;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(pad, headerDividerY);
+    ctx.lineTo(W - pad, headerDividerY);
+    ctx.moveTo(pad, footerDividerY);
+    ctx.lineTo(W - pad, footerDividerY);
+    ctx.stroke();
+
+    // Compact 2-Column 12-Slot Grid (Slots 01-06 left, 07-12 right)
     const colGap = 24;
-    const rowGap = 16;
+    const rowGap = 32;
     const colW = (W - pad * 2 - colGap) / 2;
-    const cardH = (gridH - rowGap * 5) / 6;
+    const cardH = 106; // ~40% reduction from previous 177px stretched cards
+    const gridTotalH = cardH * 6 + rowGap * 5;
+    const availableZoneH = footerDividerY - headerDividerY;
+    const gridTop = headerDividerY + Math.round((availableZoneH - gridTotalH) / 2);
 
     const teams = Array.isArray(payload.teams) ? payload.teams : [];
     for (let i = 0; i < 12; i++) {
@@ -399,9 +413,9 @@
       ctx.lineWidth = 1.5;
       ctx.stroke();
 
-      // Slot Badge
+      // Slot Badge (Preserved 48x48 size & styling, vertically centered)
       const badgeSize = 48;
-      const badgeX = x + 18;
+      const badgeX = x + 16;
       const badgeY = y + (cardH - badgeSize) / 2;
       ctx.fillStyle = theme.elevated;
       drawRoundedRect(ctx, badgeX, badgeY, badgeSize, badgeSize, 8);
@@ -416,14 +430,16 @@
       ctx.textBaseline = "middle";
       ctx.fillText(String(i + 1).padStart(2, "0"), badgeX + badgeSize / 2, badgeY + badgeSize / 2 + 1);
 
-      // Team Name
+      // Team Name (Vertically centered, scaled + bounded to prevent clipping)
       const rawName = String(teams[i] || "").trim();
       const displayName = rawName || "Open Slot";
+      const maxTextW = colW - (16 + badgeSize + 16 + 16);
       ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
       ctx.fillStyle = rawName ? theme.text : theme.muted;
-      const tFit = fitText(ctx, displayName, colW - 104, 22, rawName ? 600 : 500, fontStack);
+      const tFit = fitText(ctx, displayName, maxTextW, 22, rawName ? 600 : 500, fontStack);
       ctx.font = `${rawName ? 600 : 500} ${tFit.size}px ${fontStack}`;
-      ctx.fillText(tFit.lines[0], badgeX + badgeSize + 18, y + cardH / 2 + 1);
+      ctx.fillText(tFit.lines[0], badgeX + badgeSize + 16, y + cardH / 2 + 1, maxTextW);
     }
 
     // Footer
@@ -431,7 +447,7 @@
     ctx.textBaseline = "middle";
     ctx.fillStyle = theme.muted;
     ctx.font = `600 14px ${fontStack}`;
-    ctx.fillText("JACK SPARROW POINTS MAKER 2.0", W / 2, H - 34);
+    ctx.fillText("JACK SPARROW POINTS MAKER 2.0", W / 2, H - 58);
 
     return canvas;
   }
