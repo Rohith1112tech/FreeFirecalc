@@ -62,6 +62,13 @@ assert(appJs.includes("handleApplyReviewedAutoMatch"), "handleApplyReviewedAutoM
 assert(appJs.includes("renderAutoMatchReviewSummary"), "renderAutoMatchReviewSummary must exist");
 assert(appJs.includes("clearAutoMatchTransientState"), "clearAutoMatchTransientState helper must exist");
 assert(appJs.includes("clearAutoMatchTransientState({ keepAlert: true })"), "Apply must auto-clear pasted text and preview while keeping feedback");
+assert(appJs.includes("renderSavedMatchResultsTable"), "renderSavedMatchResultsTable helper must exist");
+assert(indexHtml.includes('id="auto-saved-results-wrap"'), "Persistent saved results table container must exist");
+assert(!appJs.includes("To auto-sync into your Google Sheet, click"), "Legacy Google Sheet warning must be removed");
+assert(!appJs.includes('pillSpan.textContent = "Saved"'), "Redundant Saved badge must be removed from match tabs");
+assert(!appJs.includes('${isSaved ? "(Saved)" : "(Pending)"}'), "Redundant (Saved) suffix must be removed from match dropdown");
+assert(scoringCss.includes("background-color: #22c55e;"), "Saved match dot must be #22c55e");
+assert(scoringCss.includes("background-color: #606168;"), "Unsaved match dot must be #606168");
 assert(appJs.includes("isSavingMatchData"), "isSavingMatchData duplicate-submit guard must exist");
 assert(appJs.includes("parseMatchResultsTable"), "parseMatchResultsTable must be preserved");
 assert(appJs.includes("calculateTeamMatchScore"), "calculateTeamMatchScore must be preserved");

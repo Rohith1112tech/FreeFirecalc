@@ -2560,6 +2560,7 @@ function showTournamentScreen() {
 
   renderMatchSelectors();
   renderMatchTeamForms();
+  renderSavedMatchResultsTable(review.matchIdx);
   updateProgressBadge();
   renderLeaderboardRows();
   renderMatrixTable();
@@ -2626,7 +2627,7 @@ function renderMatchSelectors() {
     const option = document.createElement("option");
     option.value = i;
     const prefix = isAuto ? "Auto Match" : "Match";
-    option.textContent = `${prefix} ${matchNum} ${isSaved ? "(Saved)" : "(Pending)"}`;
+    option.textContent = `${prefix} ${matchNum}`;
     if (i === state.selectedMatchIndex) option.selected = true;
     matchSelectDropdown.appendChild(option);
 
@@ -2646,13 +2647,6 @@ function renderMatchSelectors() {
     const textSpan = document.createElement("span");
     textSpan.textContent = `Match ${matchNum}`;
     tabBtn.appendChild(textSpan);
-
-    if (isSaved) {
-      const pillSpan = document.createElement("span");
-      pillSpan.className = "tab-edit-pill";
-      pillSpan.textContent = "Saved";
-      tabBtn.appendChild(pillSpan);
-    }
 
     tabBtn.addEventListener("click", () => {
       selectMatch(i);
@@ -2711,6 +2705,112 @@ function updateAutoMatchView() {
   if (autoPreviewTbody) autoPreviewTbody.innerHTML = "";
   const reviewSummaryEl = typeof document !== "undefined" ? document.getElementById("auto-match-review-summary") : null;
   if (reviewSummaryEl) reviewSummaryEl.textContent = "";
+
+  renderSavedMatchResultsTable(state.selectedMatchIndex);
+}
+
+/**
+ * Render Persistent Read-Only Saved Results Table from stored scoring records
+ * (zero database writes, isolated per match & lobby)
+ */
+function renderSavedMatchResultsTable(matchIdx = state.selectedMatchIndex) {
+  if (typeof document === "undefined") return;
+  const wrap = document.getElementById("auto-saved-results-wrap");
+  const tbody = document.getElementById("auto-saved-results-tbody");
+  const titleEl = document.getElementById("auto-saved-results-title");
+  const metaEl = document.getElementById("auto-saved-results-meta");
+  const penaltyCol = document.getElementById("auto-saved-penalty-col");
+  if (!wrap || !tbody) return;
+
+  const matchData = Array.isArray(state.matches) ? state.matches[matchIdx] : null;
+  const rows = matchData && Array.isArray(matchData.teamData) ? matchData.teamData : [];
+  const hasStoredRecords = Boolean(
+    matchData &&
+    (matchData.isSaved ||
+      rows.some((r) => r && ((r.placement !== "" && r.placement !== null && r.placement !== undefined) || (parseInt(r.kills, 10) || 0) > 0 || (parseInt(r.minus, 10) || 0) > 0)))
+  );
+
+  if (!hasStoredRecords) {
+    wrap.style.display = "none";
+    tbody.innerHTML = "";
+    return;
+  }
+
+  const matchNum = matchIdx + 1;
+  if (titleEl) titleEl.textContent = `Saved Match ${matchNum} results`;
+
+  const computed = rows
+    .filter((r) => r && String(r.teamName || "").trim())
+    .map((r) => {
+      const hasPlacement = r.placement !== "" && r.placement !== null && r.placement !== undefined;
+      const placementNum = hasPlacement ? parseInt(r.placement, 10) : null;
+      const placePts = placementNum ? getPlacementPoints(placementNum) : 0;
+      const kills = Math.max(0, parseInt(r.kills, 10) || 0);
+      const minus = Math.max(0, parseInt(r.minus, 10) || 0);
+      const total = placePts + kills - minus;
+      return {
+        teamName: String(r.teamName),
+        placementNum,
+        placePts,
+        kills,
+        minus,
+        total
+      };
+    });
+
+  computed.sort((a, b) => {
+    const pA = a.placementNum || 999;
+    const pB = b.placementNum || 999;
+    if (pA !== pB) return pA - pB;
+    return b.total - a.total;
+  });
+
+  const hasPenalty = computed.some((c) => c.minus > 0);
+  if (penaltyCol) penaltyCol.style.display = hasPenalty ? "" : "none";
+  if (metaEl) {
+    const statusLabel = matchData.isSaved ? "Saved match records" : "Partial match records";
+    metaEl.textContent = `${statusLabel} · ${computed.length} teams · Read-only`;
+  }
+
+  tbody.innerHTML = "";
+  const fmtPos = (n) => {
+    if (!n) return "—";
+    const s = ["th", "st", "nd", "rd"];
+    const v = n % 100;
+    return `${n}${s[(v - 20) % 10] || s[v] || s[0]}`;
+  };
+
+  computed.forEach((item, idx) => {
+    const tr = document.createElement("tr");
+    const rankTd = document.createElement("td");
+    rankTd.textContent = `#${idx + 1}`;
+    const nameTd = document.createElement("td");
+    nameTd.textContent = item.teamName;
+    const posTd = document.createElement("td");
+    posTd.textContent = fmtPos(item.placementNum);
+    const placePtsTd = document.createElement("td");
+    placePtsTd.textContent = String(item.placePts);
+    const killsTd = document.createElement("td");
+    killsTd.textContent = String(item.kills);
+    const totalTd = document.createElement("td");
+    totalTd.className = "preview-total";
+    totalTd.textContent = String(item.total);
+
+    tr.appendChild(rankTd);
+    tr.appendChild(nameTd);
+    tr.appendChild(posTd);
+    tr.appendChild(placePtsTd);
+    tr.appendChild(killsTd);
+    if (hasPenalty) {
+      const penTd = document.createElement("td");
+      penTd.textContent = item.minus > 0 ? `-${item.minus}` : "0";
+      tr.appendChild(penTd);
+    }
+    tr.appendChild(totalTd);
+    tbody.appendChild(tr);
+  });
+
+  wrap.style.display = "block";
 }
 
 /**
@@ -3198,6 +3298,7 @@ function handleApplyReviewedAutoMatch() {
 
   renderMatchSelectors();
   renderMatchTeamForms();
+  renderSavedMatchResultsTable(review.matchIdx);
   updateProgressBadge();
   renderLeaderboardRows();
   renderMatrixTable();
@@ -3864,6 +3965,7 @@ function handleSaveMatchData() {
     updateActiveMatchBanner();
     updateProgressBadge();
     renderMatchSelectors();
+    renderSavedMatchResultsTable(state.selectedMatchIndex);
     renderLeaderboardRows();
     renderMatrixTable();
 
@@ -5991,6 +6093,9 @@ function clearTransientLobbyInputs() {
     autoMatchAlert.style.display = "none";
     autoMatchAlert.textContent = "";
   }
+  if (typeof renderSavedMatchResultsTable === "function") {
+    renderSavedMatchResultsTable(state.selectedMatchIndex);
+  }
   if (typeof clearError === "function") clearError();
 }
 
@@ -8028,7 +8133,9 @@ async function syncMatchScoresToGoogleSheets(matchNumber, teamData, options = {}
           clearBrowserOAuthToken();
           checkOAuthStatusUI();
           if (!silent && (!state || state.activeLobby === lobbyId)) {
-            showMatchAlert(`⚠️ Match ${matchNumber} saved locally, but Google Sheets permission is needed. Click '👤 GOOGLE ACCOUNT' to connect and grant spreadsheet access.`, "error");
+        if (typeof console !== "undefined") {
+          console.warn("[Google Sheets Direct Sync]: OAuth permission needed.");
+        }
           }
           return { success: false, error: "Authentication or scope error" };
         }
@@ -8064,11 +8171,8 @@ async function syncMatchScoresToGoogleSheets(matchNumber, teamData, options = {}
     console.warn("[Google Sheets] Backend endpoint offline or unreachable:", err.message);
   }
 
-  // If on static host and not signed in
-  if (!silent && (!state || state.activeLobby === lobbyId)) {
-    showMatchAlert(`⚠️ Match ${matchNumber} saved in browser! To auto-sync into your Google Sheet, click '👤 GOOGLE ACCOUNT' and Sign In.`, "error");
-  }
-  return { success: false, message: "Scores saved in local browser. Connect Google Account to sync to Sheets." };
+  // Legacy Google Sheets fallback disabled for Supabase-backed deployments
+  return { success: false, message: "Saved locally and synced via Supabase." };
 }
 
 /**
