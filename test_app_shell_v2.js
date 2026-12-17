@@ -78,6 +78,9 @@ assert(appJs.includes("updateShellAccountUI"), "updateShellAccountUI must exist 
 assert(appJs.includes("closeMobileDrawer"), "closeMobileDrawer must exist in app.js");
 assert(icons.ICON_NAMES.includes("chevron-left"), "JSEIcons must include chevron-left");
 assert(icons.ICON_NAMES.includes("more-vertical"), "JSEIcons must include more-vertical");
-console.log("✓ app.js shell wiring and JSEIcons shell icons verified.");
+assert(!indexHtml.includes('class="tournament-top-bar"'), "Legacy horizontal tournament summary banner must be removed");
+assert(!indexHtml.includes("LIVE TOURNAMENT"), "LIVE TOURNAMENT pill must be removed");
+assert(indexHtml.includes('id="topbar-sync-status"'), "Main topbar sync pill must be preserved");
+console.log("✓ app.js shell wiring, banner removal, and JSEIcons shell icons verified.");
 
 console.log("\nALL PHASE 3 APPLICATION SHELL TESTS PASSED!");

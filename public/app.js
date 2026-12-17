@@ -2555,8 +2555,8 @@ function showTournamentScreen() {
   }
   if (typeof updateRoleBasedControls === "function") updateRoleBasedControls();
 
-  activeTournamentTitleEl.textContent = state.tournamentTitle.toUpperCase();
-  displayTotalMatchesEl.textContent = state.totalMatches;
+  if (activeTournamentTitleEl) activeTournamentTitleEl.textContent = state.tournamentTitle.toUpperCase();
+  if (displayTotalMatchesEl) displayTotalMatchesEl.textContent = state.totalMatches;
 
   renderMatchSelectors();
   renderMatchTeamForms();
