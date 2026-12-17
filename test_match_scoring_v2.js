@@ -30,7 +30,6 @@ const requiredIds = [
   "save-match-btn-text",
   "auto-match-container",
   "auto-paste-title",
-  "btn-auto-sample-table",
   "auto-match-paste-input",
   "btn-parse-auto-match",
   "btn-parse-auto-match-text",
@@ -44,7 +43,10 @@ const requiredIds = [
 requiredIds.forEach((id) => {
   assert(indexHtml.includes(`id="${id}"`), `Required scoring DOM id="${id}" missing from index.html`);
 });
-console.log("✓ All 25 match scoring & auto-paste DOM IDs verified.");
+assert(!indexHtml.includes('id="btn-auto-sample-table"'), "Load sample button must be removed from Auto-paste");
+assert(!indexHtml.includes("Paste match results from Excel, Google Sheets, or text format"), "Auto-paste helper subtitle must be removed");
+assert(!indexHtml.includes("Paste your match results table here"), "Auto-paste textarea placeholder must be removed");
+console.log("✓ All 24 match scoring & auto-paste DOM IDs and UI cleanup verified.");
 
 // 2. styles/scoring.css table, responsive card layout & static rules
 assert(scoringCss.includes(".jse-scoring-table-head"), "Desktop scoring table header must exist");
@@ -58,6 +60,8 @@ assert(appJs.includes("expandedMatchPlayerRows"), "UI-only expandedMatchPlayerRo
 assert(appJs.includes("toggleMatchPlayerDetails"), "toggleMatchPlayerDetails must exist");
 assert(appJs.includes("handleApplyReviewedAutoMatch"), "handleApplyReviewedAutoMatch review confirmation must exist");
 assert(appJs.includes("renderAutoMatchReviewSummary"), "renderAutoMatchReviewSummary must exist");
+assert(appJs.includes("clearAutoMatchTransientState"), "clearAutoMatchTransientState helper must exist");
+assert(appJs.includes("clearAutoMatchTransientState({ keepAlert: true })"), "Apply must auto-clear pasted text and preview while keeping feedback");
 assert(appJs.includes("isSavingMatchData"), "isSavingMatchData duplicate-submit guard must exist");
 assert(appJs.includes("parseMatchResultsTable"), "parseMatchResultsTable must be preserved");
 assert(appJs.includes("calculateTeamMatchScore"), "calculateTeamMatchScore must be preserved");

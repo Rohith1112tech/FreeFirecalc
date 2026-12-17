@@ -327,9 +327,12 @@ function switchLobby(newLobbyId) {
     clearTimeout(debouncedDriveAutoSyncTimer);
     debouncedDriveAutoSyncTimer = null;
   }
-  // Clear any active alert banners immediately
+  // Clear any active alert banners and transient auto-paste state across lobbies
   if (typeof hideMatchAlerts === "function") {
     hideMatchAlerts();
+  }
+  if (typeof clearAutoMatchTransientState === "function") {
+    clearAutoMatchTransientState();
   }
 
   // 1. Flush departing lobby ONLY if it actually has unsaved user edits
@@ -2706,12 +2709,10 @@ function updateAutoMatchView() {
     autoMatchAlert.textContent = "";
   }
 
-  if (matchData && matchData.isSaved && Array.isArray(matchData.teamData) && matchData.teamData.length > 0) {
-    renderAutoMatchPreview(matchData.teamData);
-  } else {
-    if (autoMatchPreviewWrap) autoMatchPreviewWrap.style.display = "none";
-    if (autoPreviewTbody) autoPreviewTbody.innerHTML = "";
-  }
+  if (autoMatchPreviewWrap) autoMatchPreviewWrap.style.display = "none";
+  if (autoPreviewTbody) autoPreviewTbody.innerHTML = "";
+  const reviewSummaryEl = typeof document !== "undefined" ? document.getElementById("auto-match-review-summary") : null;
+  if (reviewSummaryEl) reviewSummaryEl.textContent = "";
 }
 
 /**
@@ -2759,11 +2760,31 @@ function showAutoMatchFeedback(msg, type = "success") {
 }
 
 /**
- * Clear auto match paste textarea
+ * Clear transient auto-paste textarea, parsed review data, preview table, and alert state
+ * without modifying any saved match scores.
+ */
+function clearAutoMatchTransientState({ keepAlert = false } = {}) {
+  if (autoMatchPasteInput) autoMatchPasteInput.value = "";
+  pendingAutoMatchReview = null;
+  if (autoMatchPreviewWrap) autoMatchPreviewWrap.style.display = "none";
+  if (autoPreviewTbody) autoPreviewTbody.innerHTML = "";
+  if (typeof document !== "undefined") {
+    const reviewSummaryEl = document.getElementById("auto-match-review-summary");
+    if (reviewSummaryEl) reviewSummaryEl.textContent = "";
+    const applyBtn = document.getElementById("btn-apply-auto-match");
+    if (applyBtn) applyBtn.disabled = false;
+  }
+  if (!keepAlert && autoMatchAlert) {
+    autoMatchAlert.style.display = "none";
+    autoMatchAlert.textContent = "";
+  }
+}
+
+/**
+ * Clear auto match paste textarea and temporary preview only (preserves saved match scores)
  */
 function handleClearAutoMatch() {
-  if (autoMatchPasteInput) autoMatchPasteInput.value = "";
-  if (autoMatchAlert) autoMatchAlert.style.display = "none";
+  clearAutoMatchTransientState();
 }
 
 /**
@@ -3175,9 +3196,8 @@ function handleApplyReviewedAutoMatch() {
   ).length;
   const isCompleteMatch = state.teams.length > 0 && placedAfterApply === state.teams.length;
   currentMatch.isSaved = isCompleteMatch;
-  pendingAutoMatchReview = null;
+  clearAutoMatchTransientState({ keepAlert: true });
 
-  renderAutoMatchPreview(currentMatch.teamData);
   renderMatchSelectors();
   renderMatchTeamForms();
   updateProgressBadge();
@@ -3243,6 +3263,18 @@ function renderCompletedMatchesManager() {
  */
 function selectMatch(matchIndex) {
   if (matchIndex < 0 || matchIndex >= state.totalMatches) return;
+  if (matchIndex !== state.selectedMatchIndex) {
+    const hasUnappliedReview = Boolean(pendingAutoMatchReview && pendingAutoMatchReview.matchIdx === state.selectedMatchIndex);
+    const hasUnappliedText = Boolean(autoMatchPasteInput && autoMatchPasteInput.value.trim());
+    if ((hasUnappliedReview || hasUnappliedText) && typeof confirm === "function") {
+      const proceed = confirm(`Match ${state.selectedMatchIndex + 1} has unapplied auto-paste results. Switch to Match ${matchIndex + 1} and discard them?`);
+      if (!proceed) {
+        if (matchSelectDropdown) matchSelectDropdown.value = state.selectedMatchIndex;
+        return;
+      }
+    }
+    clearAutoMatchTransientState();
+  }
   state.selectedMatchIndex = matchIndex;
 
   matchSelectDropdown.value = matchIndex;
