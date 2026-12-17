@@ -81,6 +81,8 @@ assert(icons.ICON_NAMES.includes("more-vertical"), "JSEIcons must include more-v
 assert(!indexHtml.includes('class="tournament-top-bar"'), "Legacy horizontal tournament summary banner must be removed");
 assert(!indexHtml.includes("LIVE TOURNAMENT"), "LIVE TOURNAMENT pill must be removed");
 assert(indexHtml.includes('id="topbar-sync-status"'), "Main topbar sync pill must be preserved");
+assert(!indexHtml.includes("tourney-nav-btn"), "Legacy slanted .tourney-nav-btn class must be removed from sidebar items");
+assert(!indexHtml.includes('class="jse-nav-badge match-progress-badge"'), "Legacy .match-progress-badge class must be removed from #match-progress-badge");
 console.log("✓ app.js shell wiring, banner removal, and JSEIcons shell icons verified.");
 
 console.log("\nALL PHASE 3 APPLICATION SHELL TESTS PASSED!");
