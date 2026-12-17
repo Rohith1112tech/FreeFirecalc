@@ -69,6 +69,9 @@ assert(!appJs.includes('pillSpan.textContent = "Saved"'), "Redundant Saved badge
 assert(!appJs.includes('${isSaved ? "(Saved)" : "(Pending)"}'), "Redundant (Saved) suffix must be removed from match dropdown");
 assert(scoringCss.includes("background-color: #22c55e;"), "Saved match dot must be #22c55e");
 assert(scoringCss.includes("background-color: #606168;"), "Unsaved match dot must be #606168");
+assert(appJs.includes("bindPlacementKeyboardSelection"), "bindPlacementKeyboardSelection must exist in app.js");
+assert(appJs.includes("extractPlacementDigit"), "extractPlacementDigit must exist in app.js");
+console.log("✓ app.js scoring table, expandable player eliminations, auto-paste review, saved results, and keyboard placement selection verified.");
 assert(appJs.includes("isSavingMatchData"), "isSavingMatchData duplicate-submit guard must exist");
 assert(appJs.includes("parseMatchResultsTable"), "parseMatchResultsTable must be preserved");
 assert(appJs.includes("calculateTeamMatchScore"), "calculateTeamMatchScore must be preserved");

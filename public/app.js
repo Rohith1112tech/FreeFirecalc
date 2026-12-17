@@ -3583,6 +3583,9 @@ function renderMatchTeamForms() {
       updateMatchCompletionStatus();
       triggerLiveMatchAutoSave();
     });
+    if (typeof bindPlacementKeyboardSelection === "function") {
+      bindPlacementKeyboardSelection(placementSelect, totalTeamsCount);
+    }
     placementBlock.appendChild(placementSelect);
     row.appendChild(placementBlock);
 
@@ -3818,6 +3821,92 @@ function renderMatchTeamForms() {
 /**
  * Update the points preview on a specific team row
  */
+function extractPlacementDigit(e) {
+  if (!e || e.ctrlKey || e.metaKey || e.altKey) return null;
+  if (typeof e.key === "string" && /^[0-9]$/.test(e.key)) return e.key;
+  if (typeof e.code === "string") {
+    const m = e.code.match(/^(?:Digit|Numpad)([0-9])$/);
+    if (m) return m[1];
+  }
+  return null;
+}
+
+function bindPlacementKeyboardSelection(selectEl, maxPlacement = 12) {
+  if (!selectEl || (selectEl.dataset && selectEl.dataset.kbdPlacementBound === "1")) return;
+  if (selectEl.dataset) selectEl.dataset.kbdPlacementBound = "1";
+
+  let buffer = "";
+  let bufferTimer = null;
+
+  const clearBuffer = () => {
+    buffer = "";
+    if (bufferTimer) {
+      clearTimeout(bufferTimer);
+      bufferTimer = null;
+    }
+  };
+
+  const applyPlacementValue = (num) => {
+    if (!Number.isInteger(num) || num < 1 || num > maxPlacement) return false;
+    const strVal = String(num);
+    if (selectEl.value !== strVal) {
+      selectEl.value = strVal;
+      if (typeof selectEl.dispatchEvent === "function" && typeof Event === "function") {
+        selectEl.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+    }
+    return true;
+  };
+
+  selectEl.addEventListener("keydown", (e) => {
+    if (selectEl.disabled) return;
+    if (e.key === "Tab" || e.key === "Enter" || e.key === "Escape") {
+      clearBuffer();
+      return;
+    }
+    const digit = extractPlacementDigit(e);
+    if (digit === null) return;
+    if (typeof e.preventDefault === "function") e.preventDefault();
+
+    if (bufferTimer) {
+      clearTimeout(bufferTimer);
+      bufferTimer = null;
+    }
+
+    if (buffer === "1") {
+      const twoDigit = parseInt(`1${digit}`, 10);
+      if (twoDigit >= 10 && twoDigit <= maxPlacement) {
+        applyPlacementValue(twoDigit);
+        buffer = "";
+        return;
+      }
+      buffer = "";
+      if (digit === "0") return;
+    }
+
+    if (digit === "0") {
+      buffer = "";
+      return;
+    }
+
+    const single = parseInt(digit, 10);
+    if (single >= 1 && single <= maxPlacement) {
+      applyPlacementValue(single);
+      if (digit === "1" && maxPlacement >= 10) {
+        buffer = "1";
+        bufferTimer = setTimeout(() => {
+          buffer = "";
+          bufferTimer = null;
+        }, 700);
+      } else {
+        buffer = "";
+      }
+    }
+  });
+
+  selectEl.addEventListener("blur", clearBuffer);
+}
+
 function updateCardPointsPreview(teamIdx) {
   const currentMatch = state.matches[state.selectedMatchIndex];
   if (!currentMatch || !currentMatch.teamData[teamIdx]) return;
@@ -8992,7 +9081,9 @@ if (typeof module !== "undefined" && module.exports) {
     closeAuthModal,
     updateAuthUI,
     SLOT_LIST_THEMES,
-    setSlotListTheme
+    setSlotListTheme,
+    bindPlacementKeyboardSelection,
+    extractPlacementDigit
   };
 }
 
