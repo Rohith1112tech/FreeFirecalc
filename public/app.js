@@ -1908,8 +1908,10 @@ function bindEvents() {
 
   // Tournament title input
   tournamentNameInput.addEventListener("input", (e) => {
-    state.tournamentTitle = e.target.value.trim() || "JACK SPARROW PAID SCRIMS";
+    state.tournamentTitle = e.target.value.trim();
     if (typeof updateShellNavActiveState === "function") updateShellNavActiveState();
+    if (typeof renderSlotListRows === "function") renderSlotListRows();
+    if (typeof renderLuxuryLeaderboardPreview === "function") renderLuxuryLeaderboardPreview();
     saveState();
   });
 
@@ -4713,7 +4715,7 @@ function renderLuxurySlotListPreview() {
     themeId: activeTheme,
     brandName: "JACK SPARROW ESPORTS",
     lobbyLabel: getActiveLobbyDisplayLabel(),
-    tournamentTitle: state.tournamentTitle || "OFFICIAL SLOT LIST",
+    tournamentTitle: state.tournamentTitle || "",
     registeredCount,
     teams
   });
@@ -5766,7 +5768,7 @@ async function handleDownloadSlotList(format = "jpg") {
         themeId: activeThemeKey,
         brandName: "JACK SPARROW ESPORTS",
         lobbyLabel: getActiveLobbyDisplayLabel(),
-        tournamentTitle: state.tournamentTitle || "OFFICIAL SLOT LIST",
+        tournamentTitle: state.tournamentTitle || "",
         registeredCount,
         teams
       });

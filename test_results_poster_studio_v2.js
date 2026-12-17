@@ -82,7 +82,25 @@ Object.keys(luxuryPosters.LUXURY_THEMES).forEach((themeId) => {
   assert.strictEqual(mockCanvas.width, 1080);
   assert.strictEqual(mockCanvas.height, 1350);
 });
-console.log("✓ Luxury Gold, Platinum Silver, Minimal Crimson & Midnight Blue canvas rendering verified.");
+const luxuryPostersSrc = fs.readFileSync(path.join(root, "assets", "luxury_posters.js"), "utf8");
+assert(!luxuryPostersSrc.includes("CONFIRMED LINEUP"), "CONFIRMED LINEUP footer text must be removed from luxury_posters.js");
+assert(luxuryPostersSrc.includes('fillText("JACK SPARROW POINTS MAKER 2.0", W / 2'), "Slot list footer must center JACK SPARROW POINTS MAKER 2.0");
+const capturedTexts = [];
+const slotCheckCtx = {
+  ...mockCtx,
+  fillText: (txt, x, y) => capturedTexts.push({ txt, x, y })
+};
+luxuryPosters.drawSlotListPoster({ width: 0, height: 0, getContext: () => slotCheckCtx }, {
+  themeId: "luxury-gold",
+  tournamentTitle: "Jack Sparrow Cup ™",
+  lobbyLabel: "LOBBY 2",
+  registeredCount: 12,
+  teams: sampleStandings.map((s) => s.teamName)
+});
+assert(capturedTexts.some((c) => c.txt === "Jack Sparrow Cup ™"), "Slot list poster must preserve exact mixed-case & Unicode tournament title");
+assert(!capturedTexts.some((c) => String(c.txt).includes("CONFIRMED LINEUP")), "CONFIRMED LINEUP must not be drawn");
+assert(capturedTexts.some((c) => c.txt === "JACK SPARROW POINTS MAKER 2.0" && c.x === 540), "JACK SPARROW POINTS MAKER 2.0 must be centered at x=540");
+console.log("✓ Luxury Gold, Platinum Silver, Minimal Crimson & Midnight Blue canvas rendering, exact title, and centered footer verified.");
 
 // 2. index.html required DOM IDs & preserved legacy themes
 assert(indexHtml.includes('href="styles/results.css?v=1"'));

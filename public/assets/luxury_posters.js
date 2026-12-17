@@ -348,11 +348,13 @@
     ctx.font = `600 16px ${fontStack}`;
     ctx.fillText(`${payload.brandName || "JACK SPARROW ESPORTS"}  ·  ${payload.lobbyLabel || "LOBBY 1"}`.toUpperCase(), pad + 70, pad + 2);
 
-    const title = String(payload.tournamentTitle || "OFFICIAL SLOT LIST").toUpperCase();
-    const titleFit = fitText(ctx, title, W - pad * 2 - 220, 30, 700, fontStack);
+    const rawTitle = (payload.tournamentTitle !== undefined && payload.tournamentTitle !== null)
+      ? String(payload.tournamentTitle).trim()
+      : "";
+    const titleFit = fitText(ctx, rawTitle, W - pad * 2 - 220, 30, 700, fontStack);
     ctx.fillStyle = theme.text;
     ctx.font = `700 ${titleFit.size}px ${fontStack}`;
-    ctx.fillText(title, pad + 70, pad + 24);
+    ctx.fillText(titleFit.lines[0], pad + 70, pad + 24);
 
     ctx.textAlign = "right";
     ctx.fillStyle = theme.accent;
@@ -412,13 +414,11 @@
     }
 
     // Footer
-    ctx.textAlign = "left";
+    ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillStyle = theme.muted;
-    ctx.font = `500 14px ${fontStack}`;
-    ctx.fillText("CONFIRMED LINEUP · SLOTS 01–12", pad, H - 30);
-    ctx.textAlign = "right";
-    ctx.fillText("JACK SPARROW POINTS MAKER 2.0", W - pad, H - 30);
+    ctx.font = `600 14px ${fontStack}`;
+    ctx.fillText("JACK SPARROW POINTS MAKER 2.0", W / 2, H - 34);
 
     return canvas;
   }
