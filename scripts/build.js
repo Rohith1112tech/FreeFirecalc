@@ -59,6 +59,82 @@ if (fs.existsSync(srcStyles)) {
   });
 }
 
+function minifyCss(css) {
+  return String(css || "")
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/\s+/g, " ")
+    .replace(/\s*([{}:;,])\s*/g, "$1")
+    .replace(/;}/g, "}")
+    .trim();
+}
+
+function bundleCss(files, outName) {
+  const parts = [];
+  let rawBytes = 0;
+  files.forEach((rel) => {
+    const full = path.join(rootDir, rel);
+    if (fs.existsSync(full)) {
+      const content = fs.readFileSync(full, "utf8");
+      rawBytes += Buffer.byteLength(content, "utf8");
+      parts.push(minifyCss(content));
+    }
+  });
+  const bundled = parts.join("\n");
+  const outPath = path.join(publicDir, outName);
+  fs.writeFileSync(outPath, bundled, "utf8");
+  const minBytes = Buffer.byteLength(bundled, "utf8");
+  console.log(`✓ Bundled & minified ${files.length} CSS files -> public/${outName} (${(rawBytes / 1024).toFixed(1)} KB -> ${(minBytes / 1024).toFixed(1)} KB)`);
+}
+
+bundleCss(
+  [
+    "style.css",
+    "styles/tokens.css",
+    "styles/base.css",
+    "styles/components.css",
+    "styles/utilities.css",
+    "styles/auth.css",
+    "styles/layout.css",
+    "styles/setup.css",
+    "styles/scoring.css",
+    "styles/results.css",
+    "styles/poster-studio.css"
+  ],
+  "styles.bundle.min.css"
+);
+
+bundleCss(
+  [
+    "styles/tokens.css",
+    "styles/base.css",
+    "styles/components.css",
+    "styles/utilities.css",
+    "styles/admin.css"
+  ],
+  "admin.bundle.min.css"
+);
+
+// Rewrite public/index.html & public/admin.html to use single bundled CSS request
+const publicIndexPath = path.join(publicDir, "index.html");
+if (fs.existsSync(publicIndexPath)) {
+  let idxHtml = fs.readFileSync(publicIndexPath, "utf8");
+  idxHtml = idxHtml.replace(
+    /\s*<link rel="stylesheet" href="style\.css\?v=\d+">[\s\S]*?<link rel="stylesheet" href="styles\/poster-studio\.css\?v=\d+">/,
+    '\n  <link rel="stylesheet" href="styles.bundle.min.css?v=1">'
+  );
+  fs.writeFileSync(publicIndexPath, idxHtml, "utf8");
+}
+
+const publicAdminPath = path.join(publicDir, "admin.html");
+if (fs.existsSync(publicAdminPath)) {
+  let admHtml = fs.readFileSync(publicAdminPath, "utf8");
+  admHtml = admHtml.replace(
+    /\s*<link rel="stylesheet" href="styles\/tokens\.css\?v=\d+">[\s\S]*?<link rel="stylesheet" href="styles\/admin\.css\?v=\d+">/,
+    '\n  <link rel="stylesheet" href="admin.bundle.min.css?v=1">'
+  );
+  fs.writeFileSync(publicAdminPath, admHtml, "utf8");
+}
+
 // Generate environment-specific runtime config (public/env.js)
 const jseEnv = String(process.env.JSE_ENV || 'production').trim().toLowerCase();
 const envSupabaseUrl = String(process.env.JSE_SUPABASE_URL || '').trim();

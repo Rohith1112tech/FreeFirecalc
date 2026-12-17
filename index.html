@@ -6,7 +6,7 @@
   <title>Free Fire Tournament Points Calculator | Scrims Engine</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@600;800;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=20">
   <link rel="stylesheet" href="styles/tokens.css?v=1">
   <link rel="stylesheet" href="styles/base.css?v=1">
@@ -19,7 +19,11 @@
   <link rel="stylesheet" href="styles/results.css?v=1">
   <link rel="stylesheet" href="styles/poster-studio.css?v=1">
 </head>
-<body class="auth-gate-locked">
+<body class="auth-gate-locked" data-auth-state="initializing">
+  <!-- Minimal Static Auth Initialization Screen (Obsidian, zero flicker) -->
+  <div id="jse-auth-init-screen" class="jse-auth-init-screen" role="status" aria-live="polite">
+    <span class="jse-auth-init-label">Restoring workspace...</span>
+  </div>
   <!-- Ambient Red Cyber Glow Effects -->
   <div class="ambient-glow glow-top-left"></div>
   <div class="ambient-glow glow-top-right"></div>
@@ -1171,12 +1175,11 @@
   </div>
 
   <!-- HTML2Canvas Library for High Quality Poster Export (Prompt 5) -->
-  <script src="assets/html2canvas.min.js"></script>
-  <script src="assets/supabase.min.js"></script>
-  <script src="assets/icons.js?v=1"></script>
-  <script src="assets/luxury_posters.js?v=1"></script>
-  <script src="env.js?v=1"></script>
-  <script src="auth.js?v=15"></script>
-  <script src="app.js?v=22"></script>
+  <script src="assets/supabase.min.js" defer></script>
+  <script src="assets/icons.js?v=2" defer></script>
+  <script src="assets/luxury_posters.js?v=1" defer></script>
+  <script src="env.js?v=1" defer></script>
+  <script src="auth.js?v=16" defer></script>
+  <script src="app.js?v=23" defer></script>
 </body>
 </html>

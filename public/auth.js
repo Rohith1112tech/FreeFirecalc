@@ -115,9 +115,72 @@
     };
   }
 
+  const AUTH_STATES = Object.freeze({
+    INITIALIZING: "INITIALIZING",
+    AUTHENTICATED: "AUTHENTICATED",
+    UNAUTHENTICATED: "UNAUTHENTICATED"
+  });
+
   let supabaseClientInstance = null;
   let inMemoryUser = null;
   let inMemoryToken = null;
+  let currentAuthState = AUTH_STATES.INITIALIZING;
+  let pendingSessionCheck = null;
+  let lastServerUserCheckAt = 0;
+  let authListenerBound = false;
+  const authStateListeners = new Set();
+
+  let cachedLobbiesConfig = null;
+  let cachedLobbiesAt = 0;
+  let cachedAssignmentsUserId = null;
+  let cachedAssignmentsResult = null;
+  let cachedAssignmentsAt = 0;
+  const CONFIG_CACHE_TTL_MS = 30000;
+
+  function invalidateLobbyCache() {
+    cachedLobbiesConfig = null;
+    cachedLobbiesAt = 0;
+    cachedAssignmentsUserId = null;
+    cachedAssignmentsResult = null;
+    cachedAssignmentsAt = 0;
+  }
+
+  function setAuthState(nextState) {
+    if (!nextState || currentAuthState === nextState) return;
+    currentAuthState = nextState;
+    authStateListeners.forEach((fn) => {
+      try { fn(currentAuthState, inMemoryUser); } catch (_) {}
+    });
+  }
+
+  function getAuthState() {
+    return currentAuthState;
+  }
+
+  function onAuthStateChange(listener) {
+    if (typeof listener !== "function") return () => {};
+    authStateListeners.add(listener);
+    return () => authStateListeners.delete(listener);
+  }
+
+  function bindSupabaseAuthListener(sb) {
+    if (!sb || authListenerBound || !sb.auth || typeof sb.auth.onAuthStateChange !== "function") return;
+    authListenerBound = true;
+    sb.auth.onAuthStateChange((event, session) => {
+      if (event === "TOKEN_REFRESHED" || event === "USER_UPDATED" || event === "SIGNED_IN") {
+        if (session && session.user) {
+          inMemoryUser = mapSupabaseUser(session.user);
+          inMemoryToken = session.access_token || inMemoryToken;
+          setAuthState(AUTH_STATES.AUTHENTICATED);
+        }
+      } else if (event === "SIGNED_OUT") {
+        inMemoryUser = null;
+        inMemoryToken = null;
+        invalidateLobbyCache();
+        setAuthState(AUTH_STATES.UNAUTHENTICATED);
+      }
+    });
+  }
 
   function getSupabaseClient() {
     if (supabaseClientInstance) return supabaseClientInstance;
@@ -139,6 +202,7 @@
           }
         }
       );
+      bindSupabaseAuthListener(supabaseClientInstance);
       return supabaseClientInstance;
     }
     return null;
@@ -208,6 +272,9 @@
           const mappedUser = mapSupabaseUser(data.user);
           inMemoryUser = mappedUser;
           inMemoryToken = data.session.access_token;
+          lastServerUserCheckAt = Date.now();
+          invalidateLobbyCache();
+          setAuthState(AUTH_STATES.AUTHENTICATED);
           return {
             success: true,
             session: mappedUser,
@@ -268,47 +335,84 @@
     }
     inMemoryUser = null;
     inMemoryToken = null;
+    lastServerUserCheckAt = 0;
+    invalidateLobbyCache();
+    setAuthState(AUTH_STATES.UNAUTHENTICATED);
     return { success: true };
   }
 
-  async function checkSession() {
-    const sb = getSupabaseClient();
-    if (sb) {
-      try {
-        const { data: sessionData } = await sb.auth.getSession();
-        if (sessionData && sessionData.session) {
-          const { data: userData, error: userErr } = await sb.auth.getUser();
-          if (!userErr && userData && userData.user) {
-            inMemoryUser = mapSupabaseUser(userData.user);
-            inMemoryToken = sessionData.session.access_token;
-            return inMemoryUser;
-          }
-          await sb.auth.signOut().catch(() => {});
-        }
-      } catch (_) {}
+  function verifySupabaseUserInBackground(sb) {
+    const now = Date.now();
+    if (!sb || now - lastServerUserCheckAt < 60000) return;
+    lastServerUserCheckAt = now;
+    sb.auth.getUser().then(({ data: userData, error: userErr }) => {
+      if (userErr || !userData || !userData.user) {
+        sb.auth.signOut().catch(() => {});
+        inMemoryUser = null;
+        inMemoryToken = null;
+        invalidateLobbyCache();
+        setAuthState(AUTH_STATES.UNAUTHENTICATED);
+      } else {
+        inMemoryUser = mapSupabaseUser(userData.user);
+      }
+    }).catch(() => {});
+  }
+
+  async function checkSession(options = {}) {
+    if (pendingSessionCheck && !options.force) {
+      return pendingSessionCheck;
     }
 
-    try {
-      const response = await fetchAuthEndpoint({
-        method: "GET",
-        headers: {
-          "Accept": "application/json",
-          ...(inMemoryToken ? { "Authorization": `Bearer ${inMemoryToken}` } : {})
-        },
-        credentials: "same-origin"
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        if (data.success && data.user) {
-          inMemoryUser = data.user;
-          return inMemoryUser;
-        }
+    pendingSessionCheck = (async () => {
+      const sb = getSupabaseClient();
+      if (sb) {
+        try {
+          const { data: sessionData } = await sb.auth.getSession();
+          const session = sessionData && sessionData.session ? sessionData.session : null;
+          if (session && session.user) {
+            inMemoryUser = mapSupabaseUser(session.user);
+            inMemoryToken = session.access_token;
+            setAuthState(AUTH_STATES.AUTHENTICATED);
+            verifySupabaseUserInBackground(sb);
+            return inMemoryUser;
+          }
+        } catch (_) {}
+        inMemoryUser = null;
+        inMemoryToken = null;
+        setAuthState(AUTH_STATES.UNAUTHENTICATED);
+        return null;
       }
-    } catch (_) {}
-    inMemoryUser = null;
-    inMemoryToken = null;
-    return null;
+
+      try {
+        const response = await fetchAuthEndpoint({
+          method: "GET",
+          headers: {
+            "Accept": "application/json",
+            ...(inMemoryToken ? { "Authorization": `Bearer ${inMemoryToken}` } : {})
+          },
+          credentials: "same-origin"
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          if (data.success && data.user) {
+            inMemoryUser = data.user;
+            setAuthState(AUTH_STATES.AUTHENTICATED);
+            return inMemoryUser;
+          }
+        }
+      } catch (_) {}
+      inMemoryUser = null;
+      inMemoryToken = null;
+      setAuthState(AUTH_STATES.UNAUTHENTICATED);
+      return null;
+    })();
+
+    try {
+      return await pendingSessionCheck;
+    } finally {
+      pendingSessionCheck = null;
+    }
   }
 
   function getActiveSession() {
@@ -368,6 +472,9 @@
           error: (data && data.error) || `Request failed with HTTP ${res.status}.`
         };
       }
+      if (payload && payload.action && payload.action !== "list") {
+        invalidateLobbyCache();
+      }
       return data;
     } catch (err) {
       return {
@@ -380,7 +487,11 @@
   /**
    * Fetch dynamic lobbies configuration from Supabase (`public.lobbies`).
    */
-  async function fetchLobbiesConfig() {
+  async function fetchLobbiesConfig(options = {}) {
+    const now = Date.now();
+    if (!options.force && cachedLobbiesConfig && (now - cachedLobbiesAt) < CONFIG_CACHE_TTL_MS) {
+      return { success: true, lobbies: cachedLobbiesConfig.slice(), cached: true };
+    }
     const sb = getSupabaseClient();
     if (!sb) return { success: false, lobbies: [] };
     try {
@@ -401,6 +512,8 @@
         dbTag: String(row.db_tag || row.id.toUpperCase()),
         sortOrder: Number(row.sort_order) || 0
       }));
+      cachedLobbiesConfig = lobbies;
+      cachedLobbiesAt = Date.now();
       return { success: true, lobbies };
     } catch (err) {
       return { success: false, lobbies: [], error: err && err.message };
@@ -411,11 +524,21 @@
    * Fetch editable lobby IDs for the currently signed-in user from `public.lobby_assignments`.
    * Super Admin receives ["*"] (full access to every lobby, present and future).
    */
-  async function fetchMyLobbyAssignments() {
+  async function fetchMyLobbyAssignments(options = {}) {
     const activeUser = inMemoryUser;
     if (!activeUser) return { success: false, lobbies: [] };
     if (activeUser.role === ROLES.SUPER_ADMIN) {
       return { success: true, isAll: true, lobbies: ["*"] };
+    }
+
+    const now = Date.now();
+    if (
+      !options.force &&
+      cachedAssignmentsResult &&
+      cachedAssignmentsUserId === activeUser.id &&
+      (now - cachedAssignmentsAt) < CONFIG_CACHE_TTL_MS
+    ) {
+      return cachedAssignmentsResult;
     }
 
     const sb = getSupabaseClient();
@@ -434,7 +557,11 @@
       }
 
       const ids = data.map((r) => String(r.lobby_id || "").trim()).filter(Boolean);
-      return { success: true, isAll: false, lobbies: ids };
+      const result = { success: true, isAll: false, lobbies: ids };
+      cachedAssignmentsUserId = activeUser.id;
+      cachedAssignmentsResult = result;
+      cachedAssignmentsAt = Date.now();
+      return result;
     } catch (err) {
       return { success: false, isAll: false, lobbies: [], error: err && err.message };
     }
@@ -574,6 +701,10 @@
   return {
     ROLES,
     PERMISSIONS,
+    AUTH_STATES,
+    getAuthState,
+    onAuthStateChange,
+    invalidateLobbyCache,
     login,
     logout,
     checkSession,

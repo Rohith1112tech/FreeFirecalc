@@ -13,6 +13,34 @@ body.auth-gate-locked .app-container {
   display: none !important;
 }
 
+.jse-auth-init-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--ds-bg-main, #101113);
+  color: var(--ds-text-secondary, #909095);
+  font-family: var(--ds-font-sans, "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+body[data-auth-state="initializing"] .jse-entry-gate {
+  display: none !important;
+}
+
+body[data-auth-state="unauthenticated"] .jse-auth-init-screen,
+body[data-auth-state="authenticated"] .jse-auth-init-screen {
+  display: none !important;
+}
+
+body[data-auth-state="authenticated"] .jse-entry-gate {
+  display: none !important;
+}
+
 .jse-entry-gate {
   position: fixed;
   inset: 0;

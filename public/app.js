@@ -613,8 +613,11 @@ function setGateSubmitState(submitting) {
 function showLoginStage() {
   if (!jseEntryGate) return;
   isGateUnlocked = false;
-  if (document.body && document.body.classList) {
-    document.body.classList.add("auth-gate-locked");
+  if (document.body) {
+    document.body.setAttribute("data-auth-state", "unauthenticated");
+    if (document.body.classList) {
+      document.body.classList.add("auth-gate-locked");
+    }
   }
   jseEntryGate.style.display = "flex";
   if (jseLoginStage) {
@@ -914,6 +917,29 @@ function startSupabaseRealtimeSync() {
     }
   );
 
+  if (
+    typeof JSEAuth !== "undefined" &&
+    typeof JSEAuth.invalidateLobbyCache === "function" &&
+    typeof channel.on === "function"
+  ) {
+    channel.on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "lobbies" },
+      () => {
+        JSEAuth.invalidateLobbyCache();
+        if (typeof applyLobbyAssignment === "function") applyLobbyAssignment();
+      }
+    );
+    channel.on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "lobby_assignments" },
+      () => {
+        JSEAuth.invalidateLobbyCache();
+        if (typeof applyLobbyAssignment === "function") applyLobbyAssignment();
+      }
+    );
+  }
+
   channel.on(
     "postgres_changes",
     { event: "*", schema: "public", table: "tournament_names" },
@@ -1017,7 +1043,8 @@ async function applyLobbyAssignment() {
         JSEAuth.fetchLobbiesConfig(),
         typeof JSEAuth.fetchMyLobbyAssignments === "function"
           ? JSEAuth.fetchMyLobbyAssignments()
-          : Promise.resolve({ success: false, lobbies: [] })
+          : Promise.resolve({ success: false, lobbies: [] }),
+        loadTournamentNamesCatalog()
       ]);
 
       if (lobbyRes && lobbyRes.success && Array.isArray(lobbyRes.lobbies) && lobbyRes.lobbies.length > 0) {
@@ -1046,7 +1073,7 @@ async function applyLobbyAssignment() {
 
   updateLobbyTabPermissions();
   enforceLobbyReadOnlyState();
-  loadTournamentNamesCatalog(true);
+  if (!activeUser) loadTournamentNamesCatalog();
   startSupabaseRealtimeSync();
 }
 
@@ -1167,8 +1194,11 @@ function focusActiveScreenPrimaryInput() {
 
 async function unlockMainAppFromGate(shouldAutoCloudPull = false) {
   isGateUnlocked = true;
-  if (document.body && document.body.classList) {
-    document.body.classList.remove("auth-gate-locked");
+  if (document.body) {
+    document.body.setAttribute("data-auth-state", "authenticated");
+    if (document.body.classList) {
+      document.body.classList.remove("auth-gate-locked");
+    }
   }
   if (jseEntryGate) {
     jseEntryGate.style.display = "none";
@@ -1277,6 +1307,36 @@ async function initEntryGate(hasShared = false) {
   showLoginStage();
 }
 
+let isAuthStateListenerBound = false;
+function bindAuthLifecycleListeners() {
+  if (isAuthStateListenerBound) return;
+  isAuthStateListenerBound = true;
+
+  if (typeof JSEAuth !== "undefined" && typeof JSEAuth.onAuthStateChange === "function") {
+    JSEAuth.onAuthStateChange((nextState) => {
+      if (state.isSharedView) return;
+      if (nextState === JSEAuth.AUTH_STATES.UNAUTHENTICATED && isGateUnlocked) {
+        stopSupabaseRealtimeSync();
+        dynamicEditableLobbies = null;
+        showLoginStage();
+      }
+    });
+  }
+
+  if (typeof window !== "undefined") {
+    window.addEventListener("pageshow", async (event) => {
+      if (!event || !event.persisted || state.isSharedView) return;
+      if (typeof JSEAuth !== "undefined" && typeof JSEAuth.checkSession === "function") {
+        const activeUser = await JSEAuth.checkSession({ force: true });
+        if (!activeUser || !activeUser.username) {
+          stopSupabaseRealtimeSync();
+          showLoginStage();
+        }
+      }
+    });
+  }
+}
+
 // Initialize application
 document.addEventListener("DOMContentLoaded", () => {
   isHydratingState = true;
@@ -1310,6 +1370,7 @@ document.addEventListener("DOMContentLoaded", () => {
     isHydratingState = false;
   }
 
+  bindAuthLifecycleListeners();
   initEntryGate(typeof checkForSharedResultsUrl === "function" ? state.isSharedView : false);
 });
 
@@ -2728,10 +2789,13 @@ function switchSubView(viewId) {
 
   if (viewId === "view-slot-list") {
     if (slotListOverlayRowsEl) {
-    renderSlotListRows();
-  }
+      renderSlotListRows();
+    } else {
+      renderLuxurySlotListPreview(true);
+    }
   } else if (viewId === "view-leaderboard") {
     renderLeaderboardRows(); // Automatically pulls latest calculated cumulative data
+    renderLuxuryLeaderboardPreview(undefined, true);
   } else if (viewId === "view-matrix") {
     renderMatrixTable();
   }
@@ -4843,8 +4907,12 @@ function renderOverallStandingsUI(cumulativeStats) {
   }
 }
 
-function renderLuxuryLeaderboardPreview(cumulativeStats) {
+let lastLeaderboardRenderSig = "";
+let lastSlotListRenderSig = "";
+
+function renderLuxuryLeaderboardPreview(cumulativeStats, force = false) {
   if (typeof document === "undefined" || typeof JSELuxuryPosters === "undefined") return;
+  if (!force && (state.activeScreen !== "tournament" || state.activeSubView !== "view-leaderboard")) return;
   const activeTheme = normalizeLuxuryPosterTheme(state.selectedPosterTheme);
   if (!JSELuxuryPosters.isLuxuryTheme(activeTheme)) return;
 
@@ -4853,6 +4921,9 @@ function renderLuxuryLeaderboardPreview(cumulativeStats) {
 
   const { totalMatches, savedMatches, isAllSaved } = getMatchProgressMetrics();
   const stats = Array.isArray(cumulativeStats) ? cumulativeStats : calculateCumulativeStats();
+  const sig = `${activeTheme}|${luxuryPosterAspect}|${state.tournamentTitle || ""}|${savedMatches}/${totalMatches}|${isAllSaved}|${stats.map((s) => `${s.teamName}:${s.totalPoints}:${s.booyahs}:${s.eliminationPoints}`).join(";")}`;
+  if (!force && canvas.width > 0 && lastLeaderboardRenderSig === sig) return;
+  lastLeaderboardRenderSig = sig;
 
   JSELuxuryPosters.drawLeaderboardPoster(canvas, {
     themeId: activeTheme,
@@ -4867,8 +4938,9 @@ function renderLuxuryLeaderboardPreview(cumulativeStats) {
   });
 }
 
-function renderLuxurySlotListPreview() {
+function renderLuxurySlotListPreview(force = false) {
   if (typeof document === "undefined" || typeof JSELuxuryPosters === "undefined") return;
+  if (!force && (state.activeScreen !== "tournament" || state.activeSubView !== "view-slot-list")) return;
   const activeTheme = normalizeLuxuryPosterTheme(state.selectedSlotListTheme);
   if (!JSELuxuryPosters.isLuxuryTheme(activeTheme)) return;
 
@@ -4877,6 +4949,9 @@ function renderLuxurySlotListPreview() {
 
   const teams = Array.isArray(state.teams) ? state.teams : [];
   const registeredCount = teams.filter((t) => String(t || "").trim()).length;
+  const sig = `${activeTheme}|${state.tournamentTitle || ""}|${registeredCount}|${teams.join("|")}`;
+  if (!force && canvas.width > 0 && lastSlotListRenderSig === sig) return;
+  lastSlotListRenderSig = sig;
 
   JSELuxuryPosters.drawSlotListPoster(canvas, {
     themeId: activeTheme,
@@ -5230,6 +5305,8 @@ async function handleExportResults(format = "png") {
       });
       const mime = ext === "png" ? "image/png" : "image/jpeg";
       triggerFileDownload(exportCanvas.toDataURL(mime, 0.95), filename);
+      exportCanvas.width = 0;
+      exportCanvas.height = 0;
       if (exportStatusMessage) {
         exportStatusMessage.textContent = "";
         exportStatusMessage.style.display = "none";
@@ -5946,6 +6023,8 @@ async function handleDownloadSlotList(format = "jpg") {
       });
       const mime = ext === "png" ? "image/png" : "image/jpeg";
       triggerFileDownload(exportCanvas.toDataURL(mime, ext === "png" ? 1.0 : 0.95), filename);
+      exportCanvas.width = 0;
+      exportCanvas.height = 0;
       if (slotListStatusMessage) {
         slotListStatusMessage.textContent = "";
         slotListStatusMessage.style.display = "none";
@@ -7893,6 +7972,9 @@ async function fetchTournamentFromCloud({ lobbyId = state.activeLobby, force = f
           .select("state_json, updated_at")
           .eq("lobby_id", targetLobby)
           .maybeSingle();
+        if (targetLobby !== state.activeLobby) {
+          return { success: false, reason: "lobby_switched" };
+        }
         if (!sbErr) {
           sbQueryHandled = true;
           if (sbRow && sbRow.updated_at) {
