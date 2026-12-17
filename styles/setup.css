@@ -407,7 +407,9 @@
   width: 100%;
   flex: 1 1 auto;
   min-height: 160px;
-  padding: 12px;
+  max-height: none;
+  height: auto;
+  padding: 12px 14px;
   border-radius: 8px;
   border: 1px solid var(--ds-border, #2c2d32);
   background-color: var(--ds-bg-main, #101113);
@@ -429,6 +431,7 @@
   align-items: center;
   gap: 10px;
   margin-top: 12px;
+  flex-shrink: 0;
 }
 
 #setup-screen .clear-btn-sidebar {
