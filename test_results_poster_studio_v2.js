@@ -113,7 +113,29 @@ const slotCheckCtx = {
   assert(!capturedTexts.some((c) => String(c.txt).includes("LOBBY 2")), `Lobby label must not appear in header for ${themeId}`);
   assert(!capturedTexts.some((c) => String(c.txt).includes("CONFIRMED LINEUP")), `CONFIRMED LINEUP must not be drawn for ${themeId}`);
   assert(capturedTexts.some((c) => c.txt === "JACK SPARROW POINTS MAKER 2.0" && c.x === 540), `Centered footer missing for ${themeId}`);
+
+  ["4:5", "16:9", "1:1"].forEach((aspect) => {
+    capturedTexts.length = 0;
+    const expectedCenter = luxuryPosters.ASPECT_RATIOS[aspect].width / 2;
+    luxuryPosters.drawLeaderboardPoster({ width: 0, height: 0, getContext: () => slotCheckCtx }, {
+      themeId,
+      aspectRatio: aspect,
+      tournamentTitle: "Nexis Cup ™",
+      lobbyLabel: "LOBBY 2",
+      completedMatches: 2,
+      totalMatches: 3,
+      isFinalized: false,
+      standings: sampleStandings
+    });
+    assert(capturedTexts.some((c) => c.txt === "NC"), `Leaderboard monogram NC missing for ${themeId} ${aspect}`);
+    assert(capturedTexts.some((c) => c.txt === "Nexis Cup ™"), `Leaderboard exact title missing for ${themeId} ${aspect}`);
+    assert(!capturedTexts.some((c) => String(c.txt).includes("JACK SPARROW ESPORTS")), `Leaderboard hardcoded brand must be removed for ${themeId} ${aspect}`);
+    assert(!capturedTexts.some((c) => String(c.txt).includes("LOBBY 2")), `Leaderboard lobby label must not appear for ${themeId} ${aspect}`);
+    assert(!capturedTexts.some((c) => String(c.txt).includes("OVERALL STANDINGS")), `Leaderboard OVERALL STANDINGS footer must be removed for ${themeId} ${aspect}`);
+    assert(capturedTexts.some((c) => c.txt === "JACK SPARROW POINTS MAKER 2.0" && c.x === expectedCenter), `Leaderboard centered footer missing for ${themeId} ${aspect}`);
+  });
 });
+assert(!luxuryPostersSrc.includes("OVERALL STANDINGS · PLACEMENT"), "OVERALL STANDINGS footer text must be removed from luxury_posters.js");
 console.log("✓ Luxury Gold, Platinum Silver, Minimal Crimson & Midnight Blue canvas rendering, dynamic monogram, exact title, and centered footer verified.");
 
 // 2. index.html required DOM IDs & preserved legacy themes

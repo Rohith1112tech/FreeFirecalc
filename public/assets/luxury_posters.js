@@ -158,29 +158,31 @@
     ctx.lineWidth = 2;
     ctx.stroke();
 
+    const rawTitle = (payload.tournamentTitle !== undefined && payload.tournamentTitle !== null)
+      ? String(payload.tournamentTitle).trim()
+      : "";
+    const monogram = getTournamentMonogram(rawTitle);
+
     ctx.fillStyle = theme.accent;
     ctx.font = `700 20px ${fontStack}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText("JS", pad + 26, headerY + 27);
+    if (monogram) {
+      ctx.fillText(monogram, pad + 26, headerY + 27);
+    }
 
-    // Brand & Tournament Title
+    // Dynamic Tournament Title (vertically centered with monogram box)
+    const titleFit = fitText(ctx, rawTitle, W - pad * 2 - 320, isLandscape ? 32 : 30, 700, fontStack);
     ctx.textAlign = "left";
-    ctx.textBaseline = "top";
-    ctx.fillStyle = theme.accent;
-    ctx.font = `600 16px ${fontStack}`;
-    const brandLine = `${payload.brandName || "JACK SPARROW ESPORTS"}  ·  ${payload.lobbyLabel || "LOBBY 1"}`;
-    ctx.fillText(brandLine.toUpperCase(), pad + 70, headerY + 2);
-
-    const titleText = String(payload.tournamentTitle || "TOURNAMENT STANDINGS").toUpperCase();
-    const titleFit = fitText(ctx, titleText, W - pad * 2 - 320, isLandscape ? 32 : 30, 700, fontStack);
+    ctx.textBaseline = "middle";
     ctx.fillStyle = theme.text;
     ctx.font = `700 ${titleFit.size}px ${fontStack}`;
-    ctx.fillText(titleText, pad + 70, headerY + 24);
+    ctx.fillText(titleFit.lines[0], pad + 70, headerY + 27);
 
     // Right Status Pill (Provisional / Final)
     const statusText = payload.isFinalized ? "FINAL STANDINGS" : "PROVISIONAL STANDINGS";
     const matchInfoText = `${payload.completedMatches || 0} / ${payload.totalMatches || 0} MATCHES`;
+    ctx.textBaseline = "top";
     ctx.textAlign = "right";
     ctx.fillStyle = theme.accent;
     ctx.font = `700 15px ${fontStack}`;
@@ -307,14 +309,11 @@
     });
 
     // 4. Footer
-    ctx.textAlign = "left";
+    ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillStyle = theme.muted;
-    ctx.font = `500 14px ${fontStack}`;
-    ctx.fillText("OVERALL STANDINGS · PLACEMENT + ELIMINATIONS − PENALTIES", pad, H - 28);
-
-    ctx.textAlign = "right";
-    ctx.fillText("JACK SPARROW POINTS MAKER 2.0", W - pad, H - 28);
+    ctx.font = `600 14px ${fontStack}`;
+    ctx.fillText("JACK SPARROW POINTS MAKER 2.0", W / 2, H - 34);
 
     return canvas;
   }
