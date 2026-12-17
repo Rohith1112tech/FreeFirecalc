@@ -80,10 +80,12 @@ assert.ok(
   "app.js must gate hidden poster renders, memoize signatures, and release export canvas memory"
 );
 assert.ok(
-  buildJs.includes("styles.bundle.min.css") &&
-    buildJs.includes("admin.bundle.min.css") &&
-    vercelJson.includes("styles\\\\.bundle\\\\.min\\\\.css"),
-  "scripts/build.js and vercel.json must bundle/minify CSS and configure static cache headers"
+  buildJs.includes("styles.bundle") &&
+    buildJs.includes("admin.bundle") &&
+    buildJs.includes("contentHash8") &&
+    vercelJson.includes("styles\\\\.bundle\\\\.[a-f0-9]+\\\\.min\\\\.css") &&
+    vercelJson.includes("immutable"),
+  "scripts/build.js and vercel.json must emit content-hashed CSS bundles, JS hashes, and immutable cache headers"
 );
 console.log("✓ Poster gating, canvas cleanup, font trimming, and CSS bundling verified.");
 
