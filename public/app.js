@@ -5069,7 +5069,10 @@ async function handleExportResults(format = "png") {
 
   if (btnTextEl) btnTextEl.textContent = "Generating...";
   if (btnDownloadResultsBottom) btnDownloadResultsBottom.classList.add("downloading");
-  if (exportStatusMessage) exportStatusMessage.textContent = "Generating high-resolution poster...";
+  if (exportStatusMessage) {
+    exportStatusMessage.textContent = "";
+    exportStatusMessage.style.display = "none";
+  }
 
   const safeTitle = (state.tournamentTitle || "Tournament").replace(/[^a-zA-Z0-9_-]/g, "_");
   const ext = format === "png" ? "png" : "jpg";
@@ -5098,7 +5101,8 @@ async function handleExportResults(format = "png") {
       const mime = ext === "png" ? "image/png" : "image/jpeg";
       triggerFileDownload(exportCanvas.toDataURL(mime, 0.95), filename);
       if (exportStatusMessage) {
-        exportStatusMessage.textContent = `Downloaded ${filename} (${exportCanvas.width}x${exportCanvas.height}).`;
+        exportStatusMessage.textContent = "";
+        exportStatusMessage.style.display = "none";
       }
     } else {
       fallbackCanvasExport(ext, filename);
@@ -5106,6 +5110,7 @@ async function handleExportResults(format = "png") {
   } catch (err) {
     console.error("Export error:", err);
     if (exportStatusMessage) {
+      exportStatusMessage.style.display = "block";
       exportStatusMessage.textContent = "Error generating image. Please try again.";
     }
   } finally {
@@ -5531,10 +5536,8 @@ function fallbackCanvasExport(format = "jpg", filename = "FreeFire_Leaderboard.j
     const mime = format === "png" ? "image/png" : "image/jpeg";
     triggerFileDownload(canvas.toDataURL(mime, 0.95), filename);
     if (exportStatusMessage) {
-      exportStatusMessage.textContent = "✅ Results poster saved successfully!";
-      setTimeout(() => {
-        if (exportStatusMessage) exportStatusMessage.textContent = "";
-      }, 5000);
+      exportStatusMessage.textContent = "";
+      exportStatusMessage.style.display = "none";
     }
   });
 }
@@ -5785,7 +5788,10 @@ async function handleDownloadSlotList(format = "jpg") {
 
   if (btnTextEl) btnTextEl.textContent = "GENERATING...";
   if (btnDownloadSlotList) btnDownloadSlotList.classList.add("downloading");
-  if (slotListStatusMessage) slotListStatusMessage.textContent = "⏳ Generating high-definition slot list poster...";
+  if (slotListStatusMessage) {
+    slotListStatusMessage.textContent = "";
+    slotListStatusMessage.style.display = "none";
+  }
 
   const safeTitle = (state.tournamentTitle || "Tournament").replace(/[^a-zA-Z0-9_-]/g, "_");
   const ext = format === "png" ? "png" : "jpg";
@@ -5811,7 +5817,8 @@ async function handleDownloadSlotList(format = "jpg") {
       const mime = ext === "png" ? "image/png" : "image/jpeg";
       triggerFileDownload(exportCanvas.toDataURL(mime, ext === "png" ? 1.0 : 0.95), filename);
       if (slotListStatusMessage) {
-        slotListStatusMessage.textContent = `Downloaded ${filename} (1080x1350).`;
+        slotListStatusMessage.textContent = "";
+        slotListStatusMessage.style.display = "none";
       }
       if (btnTextEl) btnTextEl.textContent = originalText;
       if (btnDownloadSlotList) btnDownloadSlotList.classList.remove("downloading");
@@ -5834,10 +5841,8 @@ async function handleDownloadSlotList(format = "jpg") {
       const dataUrl = canvas.toDataURL(mime, quality);
       triggerFileDownload(dataUrl, filename);
       if (slotListStatusMessage) {
-        slotListStatusMessage.textContent = `✅ Slot list poster downloaded (${filename})!`;
-        setTimeout(() => {
-          if (slotListStatusMessage) slotListStatusMessage.textContent = "";
-        }, 4000);
+        slotListStatusMessage.textContent = "";
+        slotListStatusMessage.style.display = "none";
       }
       if (btnTextEl) btnTextEl.textContent = originalText;
       if (btnDownloadSlotList) btnDownloadSlotList.classList.remove("downloading");
@@ -5847,9 +5852,15 @@ async function handleDownloadSlotList(format = "jpg") {
         drawSlotListCanvas(canvas, ctx, bgImg);
         const dataUrl = canvas.toDataURL("image/jpeg", 0.95);
         triggerFileDownload(dataUrl, filename);
-        if (slotListStatusMessage) slotListStatusMessage.textContent = "✅ Download complete!";
+        if (slotListStatusMessage) {
+          slotListStatusMessage.textContent = "";
+          slotListStatusMessage.style.display = "none";
+        }
       } else {
-        if (slotListStatusMessage) slotListStatusMessage.textContent = "⚠️ Error loading poster image.";
+        if (slotListStatusMessage) {
+          slotListStatusMessage.style.display = "block";
+          slotListStatusMessage.textContent = "⚠️ Error loading poster image.";
+        }
       }
       if (btnTextEl) btnTextEl.textContent = originalText;
       if (btnDownloadSlotList) btnDownloadSlotList.classList.remove("downloading");
@@ -5858,6 +5869,7 @@ async function handleDownloadSlotList(format = "jpg") {
   } catch (err) {
     console.error("Export error:", err);
     if (slotListStatusMessage) {
+      slotListStatusMessage.style.display = "block";
       slotListStatusMessage.textContent = "⚠️ Error generating image. Please try again.";
     }
     if (btnTextEl) btnTextEl.textContent = originalText;

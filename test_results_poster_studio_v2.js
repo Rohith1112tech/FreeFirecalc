@@ -204,6 +204,7 @@ assert(scoringCss.includes("#btn-parse-auto-match") && scoringCss.includes("clip
 assert(appJs.includes("renderOverallStandingsUI"), "renderOverallStandingsUI must exist in app.js");
 assert(appJs.includes("handleCopyPosterImage"), "handleCopyPosterImage must exist in app.js");
 assert(appJs.includes("existingRow"), "Partial auto-paste unmatched-team preservation must exist");
+assert(!appJs.includes("Downloaded ${filename}"), "Download success notifications must be removed from both poster studios");
 console.log("✓ CSS static rules, Phase 5 button polish, and partial-import safeguard verified.");
 
 console.log("\nALL PHASE 6 RESULTS & POSTER STUDIO TESTS PASSED!");
