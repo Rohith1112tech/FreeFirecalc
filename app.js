@@ -87,6 +87,15 @@ function getLobbyStorageKey(lobbyId = (typeof state !== "undefined" && state.act
 }
 
 // App State
+const LUXURY_POSTER_THEME_IDS = ["luxury-gold", "platinum-silver", "minimal-crimson", "midnight-blue"];
+
+function normalizeLuxuryPosterTheme(themeId) {
+  if (typeof JSELuxuryPosters !== "undefined" && typeof JSELuxuryPosters.isLuxuryTheme === "function") {
+    return JSELuxuryPosters.isLuxuryTheme(themeId) ? themeId : "luxury-gold";
+  }
+  return LUXURY_POSTER_THEME_IDS.includes(themeId) ? themeId : "luxury-gold";
+}
+
 const state = {
   activeLobby: "lobby1",
   tournamentTitle: "JACK SPARROW PAID SCRIMS - LOBBY 01",
@@ -96,8 +105,8 @@ const state = {
   activeScreen: "setup", // 'setup' | 'tournament'
   activeSubView: "view-match-input", // 'view-match-input' | 'view-leaderboard' | 'view-matrix'
   positionDisplayMode: "points", // 'points' (Cumulative Placement Points) | 'average' (Average Placement Rank)
-  selectedPosterTheme: "red", // 'red' (Red Crimson) | 'cyan' (Cyan Storm)
-  selectedSlotListTheme: "crimson", // 'crimson' | 'cyan' | 'purple' | 'orange' | 'military'
+  selectedPosterTheme: "luxury-gold", // 'luxury-gold' | 'platinum-silver' | 'minimal-crimson' | 'midnight-blue'
+  selectedSlotListTheme: "luxury-gold", // 'luxury-gold' | 'platinum-silver' | 'minimal-crimson' | 'midnight-blue'
   exportFormat: "jpg", // 'jpg' default
   selectedMatchIndex: 0, // 0-indexed (0 = Match 1)
   matchInputMode: "manual", // 'manual' | 'auto'
@@ -1182,8 +1191,8 @@ document.addEventListener("DOMContentLoaded", () => {
       const storedLobby = getActiveLobbyId();
       loadSavedState(storedLobby);
     }
-    setPosterTheme(state.selectedPosterTheme || "red");
-    setSlotListTheme(state.selectedSlotListTheme || "crimson");
+    setPosterTheme(normalizeLuxuryPosterTheme(state.selectedPosterTheme));
+    setSlotListTheme(normalizeLuxuryPosterTheme(state.selectedSlotListTheme));
     initMatchesState();
     renderTeamInputs();
     bindEvents();
@@ -4447,7 +4456,7 @@ function renderOverallStandingsUI(cumulativeStats) {
 
 function renderLuxuryLeaderboardPreview(cumulativeStats) {
   if (typeof document === "undefined" || typeof JSELuxuryPosters === "undefined") return;
-  const activeTheme = state.selectedPosterTheme || "red";
+  const activeTheme = normalizeLuxuryPosterTheme(state.selectedPosterTheme);
   if (!JSELuxuryPosters.isLuxuryTheme(activeTheme)) return;
 
   const canvas = document.getElementById("luxury-poster-canvas");
@@ -4472,7 +4481,7 @@ function renderLuxuryLeaderboardPreview(cumulativeStats) {
 
 function renderLuxurySlotListPreview() {
   if (typeof document === "undefined" || typeof JSELuxuryPosters === "undefined") return;
-  const activeTheme = state.selectedSlotListTheme || "crimson";
+  const activeTheme = normalizeLuxuryPosterTheme(state.selectedSlotListTheme);
   if (!JSELuxuryPosters.isLuxuryTheme(activeTheme)) return;
 
   const canvas = document.getElementById("luxury-slot-canvas");
@@ -4492,10 +4501,8 @@ function renderLuxurySlotListPreview() {
 }
 
 function setPosterTheme(theme) {
-  const isLux = typeof JSELuxuryPosters !== "undefined" && JSELuxuryPosters.isLuxuryTheme(theme);
-  if (!isLux && !POSTER_THEMES[theme]) {
-    theme = "red";
-  }
+  theme = normalizeLuxuryPosterTheme(theme);
+  const isLux = typeof JSELuxuryPosters !== "undefined" ? JSELuxuryPosters.isLuxuryTheme(theme) : true;
   state.selectedPosterTheme = theme;
 
   const luxWrap = document.getElementById("luxury-poster-canvas-wrap");
@@ -4810,7 +4817,7 @@ async function handleExportResults(format = "png") {
     if (document.fonts && document.fonts.ready) {
       await document.fonts.ready;
     }
-    const activeTheme = state.selectedPosterTheme || "red";
+    const activeTheme = normalizeLuxuryPosterTheme(state.selectedPosterTheme);
     if (typeof JSELuxuryPosters !== "undefined" && JSELuxuryPosters.isLuxuryTheme(activeTheme)) {
       const exportCanvas = document.createElement("canvas");
       const stats = calculateCumulativeStats();
@@ -4852,7 +4859,7 @@ async function handleCopyPosterImage() {
     return;
   }
   try {
-    const activeTheme = state.selectedPosterTheme || "red";
+    const activeTheme = normalizeLuxuryPosterTheme(state.selectedPosterTheme);
     const copyCanvas = (canvas) => new Promise((resolve, reject) => {
       canvas.toBlob(async (blob) => {
         if (!blob) {
@@ -5341,10 +5348,8 @@ const SLOT_LIST_THEMES = {
  * Switch Slot List Template Theme ('crimson' | 'cyan' | 'purple' | 'orange' | 'military')
  */
 function setSlotListTheme(themeKey) {
-  const isLux = typeof JSELuxuryPosters !== "undefined" && JSELuxuryPosters.isLuxuryTheme(themeKey);
-  if (!isLux && !SLOT_LIST_THEMES[themeKey]) {
-    themeKey = "crimson";
-  }
+  themeKey = normalizeLuxuryPosterTheme(themeKey);
+  const isLux = typeof JSELuxuryPosters !== "undefined" ? JSELuxuryPosters.isLuxuryTheme(themeKey) : true;
   state.selectedSlotListTheme = themeKey;
 
   try {
@@ -5529,7 +5534,7 @@ async function handleDownloadSlotList(format = "jpg") {
     if (document.fonts && document.fonts.ready) {
       await document.fonts.ready;
     }
-    const activeThemeKey = state.selectedSlotListTheme || "crimson";
+    const activeThemeKey = normalizeLuxuryPosterTheme(state.selectedSlotListTheme);
     if (typeof JSELuxuryPosters !== "undefined" && JSELuxuryPosters.isLuxuryTheme(activeThemeKey)) {
       const exportCanvas = document.createElement("canvas");
       const teams = Array.isArray(state.teams) ? state.teams : [];
@@ -5963,9 +5968,10 @@ function handleExecuteTournamentReset() {
   state.activeSubView = "view-match-input";
   state.selectedMatchIndex = 0;
   state.positionDisplayMode = "points";
-  state.selectedPosterTheme = "red";
-  state.selectedSlotListTheme = "crimson";
-  setSlotListTheme("crimson");
+  state.selectedPosterTheme = "luxury-gold";
+  state.selectedSlotListTheme = "luxury-gold";
+  setPosterTheme("luxury-gold");
+  setSlotListTheme("luxury-gold");
   state.exportFormat = "jpg";
   state.matches = [];
 
@@ -6051,8 +6057,8 @@ function saveState(options = {}) {
       activeSubView: state.activeSubView,
       selectedMatchIndex: state.selectedMatchIndex,
       positionDisplayMode: state.positionDisplayMode,
-      selectedPosterTheme: state.selectedPosterTheme || "red",
-      selectedSlotListTheme: state.selectedSlotListTheme || "crimson",
+      selectedPosterTheme: normalizeLuxuryPosterTheme(state.selectedPosterTheme),
+      selectedSlotListTheme: normalizeLuxuryPosterTheme(state.selectedSlotListTheme),
       exportFormat: state.exportFormat,
       matches: state.matches
     };
@@ -6116,8 +6122,8 @@ function loadSavedState(targetLobbyId) {
       state.activeSubView = parsed.activeSubView || "view-match-input";
       state.selectedMatchIndex = parsed.selectedMatchIndex !== undefined ? parsed.selectedMatchIndex : 0;
       state.positionDisplayMode = parsed.positionDisplayMode || "points";
-      state.selectedPosterTheme = parsed.selectedPosterTheme || "red";
-      state.selectedSlotListTheme = parsed.selectedSlotListTheme || "crimson";
+      state.selectedPosterTheme = normalizeLuxuryPosterTheme(parsed.selectedPosterTheme);
+      state.selectedSlotListTheme = normalizeLuxuryPosterTheme(parsed.selectedSlotListTheme);
       state.exportFormat = parsed.exportFormat || "jpg";
       state.matches = Array.isArray(parsed.matches) ? parsed.matches : [];
     } else {
@@ -6130,9 +6136,9 @@ function loadSavedState(targetLobbyId) {
       state.activeSubView = "view-match-input";
       state.selectedMatchIndex = 0;
       state.positionDisplayMode = "points";
-      state.selectedPosterTheme = "red";
-  state.selectedSlotListTheme = "crimson";
-  setSlotListTheme("crimson");
+      state.selectedPosterTheme = "luxury-gold";
+      state.selectedSlotListTheme = "luxury-gold";
+      setSlotListTheme("luxury-gold");
       state.exportFormat = "jpg";
       state.matches = [];
       initMatchesState();
@@ -6961,7 +6967,7 @@ function checkForSharedResultsUrl() {
     // Apply restored tournament to state
     state.tournamentTitle = restored.tournamentTitle || "SHARED TOURNAMENT";
     state.totalMatches = restored.totalMatches || 6;
-    state.selectedPosterTheme = restored.selectedPosterTheme || "red";
+    state.selectedPosterTheme = normalizeLuxuryPosterTheme(restored.selectedPosterTheme);
     state.teams = restored.teams || [];
     state.teamRosters = restored.teamRosters || {};
     state.matches = restored.matches || [];
@@ -8270,8 +8276,8 @@ async function autoSyncTournamentToDrive(options = {}) {
       activeScreen: state.activeScreen || "setup",
       activeSubView: state.activeSubView || "view-match-input",
       selectedMatchIndex: state.selectedMatchIndex || 0,
-      selectedPosterTheme: state.selectedPosterTheme || "red",
-      selectedSlotListTheme: state.selectedSlotListTheme || "crimson",
+      selectedPosterTheme: normalizeLuxuryPosterTheme(state.selectedPosterTheme),
+      selectedSlotListTheme: normalizeLuxuryPosterTheme(state.selectedSlotListTheme),
       exportFormat: state.exportFormat,
       positionDisplayMode: state.positionDisplayMode,
       savedAt: new Date().toISOString(),
