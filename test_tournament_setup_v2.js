@@ -82,6 +82,10 @@ assert(appJs.includes("hasPopulatedSetupSlots"), "hasPopulatedSetupSlots overwri
 assert(appJs.includes("isStartingTournament"), "isStartingTournament duplicate-submit guard must exist");
 assert(appJs.includes("savedBeyondNewLimit"), "Match-count truncation safeguard must exist");
 assert(!appJs.includes("roster-updated-glow"), "Legacy neon roster-updated-glow animation must be removed");
-console.log("✓ app.js expandable rosters, overwrite/truncation guards, and static polish verified.");
+assert(appJs.includes("clearTransientLobbyInputs"), "clearTransientLobbyInputs helper must exist in app.js");
+assert(appJs.includes("messySlotTextarea.value = \"\""), "Reset must clear messySlotTextarea");
+assert(appJs.includes("pasteLineupTextarea.value = \"\""), "Reset must clear pasteLineupTextarea");
+assert(appJs.includes("autoMatchPasteInput.value = \"\""), "Reset must clear autoMatchPasteInput");
+console.log("✓ app.js expandable rosters, overwrite/truncation guards, reset input cleanup, and static polish verified.");
 
 console.log("\nALL PHASE 4 TOURNAMENT CONFIGURATION & ROSTER TESTS PASSED!");

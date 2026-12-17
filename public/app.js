@@ -1728,10 +1728,10 @@ function showImporterFeedback(msg, tone = "info") {
   if (!msg) {
     el.style.display = "none";
     el.textContent = "";
-    el.removeAttribute("data-tone");
+    if (typeof el.removeAttribute === "function") el.removeAttribute("data-tone");
     return;
   }
-  el.setAttribute("data-tone", tone);
+  if (typeof el.setAttribute === "function") el.setAttribute("data-tone", tone);
   el.textContent = msg;
   el.style.display = "block";
 }
@@ -5931,6 +5931,37 @@ function closeResetConfirmationModal() {
   }
 }
 
+function clearTransientLobbyInputs() {
+  if (messySlotTextarea) messySlotTextarea.value = "";
+  if (pasteLineupTextarea) pasteLineupTextarea.value = "";
+  if (typeof updatePastePreviewUI === "function") updatePastePreviewUI();
+  if (typeof hideRosterImportBanner === "function") {
+    hideRosterImportBanner();
+  } else if (rosterImportBanner) {
+    rosterImportBanner.style.display = "none";
+  }
+
+  if (autoMatchPasteInput) autoMatchPasteInput.value = "";
+  pendingAutoMatchReview = null;
+  if (autoMatchPreviewWrap) autoMatchPreviewWrap.style.display = "none";
+  if (autoPreviewTbody) autoPreviewTbody.innerHTML = "";
+  if (typeof document !== "undefined") {
+    const reviewSummaryEl = document.getElementById("auto-match-review-summary");
+    if (reviewSummaryEl) reviewSummaryEl.textContent = "";
+    const slotStatusEl = document.getElementById("slot-list-status-message");
+    if (slotStatusEl) slotStatusEl.textContent = "";
+    const exportStatusEl = document.getElementById("export-status-message");
+    if (exportStatusEl) exportStatusEl.textContent = "";
+  }
+
+  if (typeof showImporterFeedback === "function") showImporterFeedback("");
+  if (autoMatchAlert) {
+    autoMatchAlert.style.display = "none";
+    autoMatchAlert.textContent = "";
+  }
+  if (typeof clearError === "function") clearError();
+}
+
 function handleExecuteTournamentReset() {
   if (!canResetTournament()) {
     closeResetConfirmationModal();
@@ -5948,6 +5979,12 @@ function handleExecuteTournamentReset() {
   if (sbResetClient && typeof JSEAuth.getActiveSession === "function" && JSEAuth.getActiveSession()) {
     sbResetClient.from("lobby_states").delete().eq("lobby_id", currentLobby).then(() => {}, () => {});
   }
+  lastSupabaseSyncSentAt[currentLobby] = null;
+  dirtyLobbies[currentLobby] = false;
+  if (typeof debouncedDriveSyncTimeout !== "undefined" && debouncedDriveSyncTimeout) {
+    clearTimeout(debouncedDriveSyncTimeout);
+    debouncedDriveSyncTimeout = null;
+  }
 
   // 1. Clear from browser localStorage for active lobby ONLY
   try {
@@ -5959,39 +5996,45 @@ function handleExecuteTournamentReset() {
     console.warn("Could not clear localStorage:", err);
   }
 
-  // 2. Reset app state back to defaults for active lobby
-  state.tournamentTitle = lobbyInfo.defaultTitle;
-  state.totalMatches = 3;
-  state.teams = Array(12).fill("");
-  state.teamRosters = {};
-  state.activeScreen = "setup";
-  state.activeSubView = "view-match-input";
-  state.selectedMatchIndex = 0;
-  state.positionDisplayMode = "points";
-  state.selectedPosterTheme = "luxury-gold";
-  state.selectedSlotListTheme = "luxury-gold";
-  setPosterTheme("luxury-gold");
-  setSlotListTheme("luxury-gold");
-  state.exportFormat = "jpg";
-  state.matches = [];
+  // 2. Reset app state back to defaults for active lobby without triggering unintended cloud writes
+  isHydratingState = true;
+  try {
+    state.tournamentTitle = lobbyInfo.defaultTitle;
+    state.totalMatches = 3;
+    state.teams = Array(12).fill("");
+    state.teamRosters = {};
+    state.activeScreen = "setup";
+    state.activeSubView = "view-match-input";
+    state.selectedMatchIndex = 0;
+    state.positionDisplayMode = "points";
+    state.selectedPosterTheme = "luxury-gold";
+    state.selectedSlotListTheme = "luxury-gold";
+    setPosterTheme("luxury-gold");
+    setSlotListTheme("luxury-gold");
+    state.exportFormat = "jpg";
+    state.matches = [];
 
-  // 3. Re-initialize match structures & setup inputs
-  initMatchesState();
-  renderTeamInputs();
-  updateFilledCount();
+    // 3. Re-initialize match structures, setup inputs, and clear all transient import/preview/feedback inputs
+    initMatchesState();
+    renderTeamInputs();
+    updateFilledCount();
+    clearTransientLobbyInputs();
 
-  if (tournamentNameInput) tournamentNameInput.value = state.tournamentTitle;
-  if (totalMatchesInput) totalMatchesInput.value = state.totalMatches;
+    if (tournamentNameInput) tournamentNameInput.value = state.tournamentTitle;
+    if (totalMatchesInput) totalMatchesInput.value = state.totalMatches;
 
-  matchChips.forEach((chip) => {
-    if (parseInt(chip.dataset.matches, 10) === 3) {
-      chip.classList.add("active");
-    } else {
-      chip.classList.remove("active");
-    }
-  });
+    matchChips.forEach((chip) => {
+      if (parseInt(chip.dataset.matches, 10) === 3) {
+        chip.classList.add("active");
+      } else {
+        chip.classList.remove("active");
+      }
+    });
 
-  saveState();
+    saveState({ skipDriveDebounce: true, markDirty: false });
+  } finally {
+    isHydratingState = false;
+  }
 
   // 4. Close dialog and return to setup screen
   closeResetConfirmationModal();
