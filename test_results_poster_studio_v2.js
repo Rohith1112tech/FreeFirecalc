@@ -85,22 +85,36 @@ Object.keys(luxuryPosters.LUXURY_THEMES).forEach((themeId) => {
 const luxuryPostersSrc = fs.readFileSync(path.join(root, "assets", "luxury_posters.js"), "utf8");
 assert(!luxuryPostersSrc.includes("CONFIRMED LINEUP"), "CONFIRMED LINEUP footer text must be removed from luxury_posters.js");
 assert(luxuryPostersSrc.includes('fillText("JACK SPARROW POINTS MAKER 2.0", W / 2'), "Slot list footer must center JACK SPARROW POINTS MAKER 2.0");
+assert(luxuryPosters.getTournamentMonogram("Jack Sparrow Paid Scrims") === "JS", "Monogram for Jack Sparrow Paid Scrims must be JS");
+assert(luxuryPosters.getTournamentMonogram("Nexis Esports") === "NE", "Monogram for Nexis Esports must be NE");
+assert(luxuryPosters.getTournamentMonogram("Royal Gaming") === "RG", "Monogram for Royal Gaming must be RG");
+assert(luxuryPosters.getTournamentMonogram("Free Fire Championship") === "FF", "Monogram for Free Fire Championship must be FF");
+assert(luxuryPosters.getTournamentMonogram("Titans") === "TI", "Monogram for Titans must be TI");
+assert(luxuryPosters.getTournamentMonogram("ns") === "NS", "Monogram for ns must be NS");
+assert(luxuryPosters.getTournamentMonogram("   ") === "", "Monogram for empty string must be empty");
+
 const capturedTexts = [];
 const slotCheckCtx = {
   ...mockCtx,
   fillText: (txt, x, y) => capturedTexts.push({ txt, x, y })
 };
-luxuryPosters.drawSlotListPoster({ width: 0, height: 0, getContext: () => slotCheckCtx }, {
-  themeId: "luxury-gold",
-  tournamentTitle: "Jack Sparrow Cup ™",
-  lobbyLabel: "LOBBY 2",
-  registeredCount: 12,
-  teams: sampleStandings.map((s) => s.teamName)
+["luxury-gold", "platinum-silver", "minimal-crimson", "midnight-blue"].forEach((themeId) => {
+  capturedTexts.length = 0;
+  luxuryPosters.drawSlotListPoster({ width: 0, height: 0, getContext: () => slotCheckCtx }, {
+    themeId,
+    tournamentTitle: "Nexis Cup ™",
+    lobbyLabel: "LOBBY 2",
+    registeredCount: 12,
+    teams: sampleStandings.map((s) => s.teamName)
+  });
+  assert(capturedTexts.some((c) => c.txt === "NC"), `Dynamic monogram NC missing for ${themeId}`);
+  assert(capturedTexts.some((c) => c.txt === "Nexis Cup ™"), `Exact title missing for ${themeId}`);
+  assert(!capturedTexts.some((c) => String(c.txt).includes("JACK SPARROW ESPORTS")), `Hardcoded header brand must be removed for ${themeId}`);
+  assert(!capturedTexts.some((c) => String(c.txt).includes("LOBBY 2")), `Lobby label must not appear in header for ${themeId}`);
+  assert(!capturedTexts.some((c) => String(c.txt).includes("CONFIRMED LINEUP")), `CONFIRMED LINEUP must not be drawn for ${themeId}`);
+  assert(capturedTexts.some((c) => c.txt === "JACK SPARROW POINTS MAKER 2.0" && c.x === 540), `Centered footer missing for ${themeId}`);
 });
-assert(capturedTexts.some((c) => c.txt === "Jack Sparrow Cup ™"), "Slot list poster must preserve exact mixed-case & Unicode tournament title");
-assert(!capturedTexts.some((c) => String(c.txt).includes("CONFIRMED LINEUP")), "CONFIRMED LINEUP must not be drawn");
-assert(capturedTexts.some((c) => c.txt === "JACK SPARROW POINTS MAKER 2.0" && c.x === 540), "JACK SPARROW POINTS MAKER 2.0 must be centered at x=540");
-console.log("✓ Luxury Gold, Platinum Silver, Minimal Crimson & Midnight Blue canvas rendering, exact title, and centered footer verified.");
+console.log("✓ Luxury Gold, Platinum Silver, Minimal Crimson & Midnight Blue canvas rendering, dynamic monogram, exact title, and centered footer verified.");
 
 // 2. index.html required DOM IDs & preserved legacy themes
 assert(indexHtml.includes('href="styles/results.css?v=1"'));

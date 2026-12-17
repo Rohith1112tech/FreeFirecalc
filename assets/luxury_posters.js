@@ -96,6 +96,19 @@
     ctx.closePath();
   }
 
+  function getTournamentMonogram(tournamentTitle) {
+    const clean = String(tournamentTitle || "").trim();
+    if (!clean) return "";
+    const words = clean.split(/\s+/).filter(Boolean);
+    if (words.length >= 2) {
+      const first = Array.from(words[0])[0] || "";
+      const second = Array.from(words[1])[0] || "";
+      return `${first}${second}`.toUpperCase();
+    }
+    const chars = Array.from(words[0] || "");
+    return chars.slice(0, 2).join("").toUpperCase();
+  }
+
   function fitText(ctx, text, maxWidth, baseSize, weight, family) {
     const clean = String(text || "");
     let size = baseSize;
@@ -336,26 +349,27 @@
     ctx.lineWidth = 2;
     ctx.stroke();
 
+    const rawTitle = (payload.tournamentTitle !== undefined && payload.tournamentTitle !== null)
+      ? String(payload.tournamentTitle).trim()
+      : "";
+    const monogram = getTournamentMonogram(rawTitle);
+
     ctx.fillStyle = theme.accent;
     ctx.font = `700 20px ${fontStack}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText("JS", pad + 26, pad + 27);
+    if (monogram) {
+      ctx.fillText(monogram, pad + 26, pad + 27);
+    }
 
-    ctx.textAlign = "left";
-    ctx.textBaseline = "top";
-    ctx.fillStyle = theme.accent;
-    ctx.font = `600 16px ${fontStack}`;
-    ctx.fillText(`${payload.brandName || "JACK SPARROW ESPORTS"}  ·  ${payload.lobbyLabel || "LOBBY 1"}`.toUpperCase(), pad + 70, pad + 2);
-
-    const rawTitle = (payload.tournamentTitle !== undefined && payload.tournamentTitle !== null)
-      ? String(payload.tournamentTitle).trim()
-      : "";
     const titleFit = fitText(ctx, rawTitle, W - pad * 2 - 220, 30, 700, fontStack);
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
     ctx.fillStyle = theme.text;
     ctx.font = `700 ${titleFit.size}px ${fontStack}`;
-    ctx.fillText(titleFit.lines[0], pad + 70, pad + 24);
+    ctx.fillText(titleFit.lines[0], pad + 70, pad + 27);
 
+    ctx.textBaseline = "top";
     ctx.textAlign = "right";
     ctx.fillStyle = theme.accent;
     ctx.font = `700 16px ${fontStack}`;
@@ -365,7 +379,7 @@
     ctx.fillText(`${payload.registeredCount || 0} / 12 TEAMS`, W - pad, pad + 32);
 
     // 2-Column 12-Slot Grid (Slots 01-06 left, 07-12 right)
-    const gridTop = pad + 96;
+    const gridTop = pad + 84;
     const gridH = H - gridTop - 72;
     const colGap = 24;
     const rowGap = 16;
@@ -429,6 +443,7 @@
     isLuxuryTheme,
     getTheme,
     getDimensions,
+    getTournamentMonogram,
     drawLeaderboardPoster,
     drawSlotListPoster
   };
